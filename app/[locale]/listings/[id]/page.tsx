@@ -1,0 +1,150 @@
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { Header } from "@/components/layout/header";
+import { Badge } from "@/components/ui/badge";
+import { getListingById } from "@/lib/db/queries";
+import { MapPin, Calendar, Mail, Phone, ChevronLeft } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { getTranslations } from "next-intl/server";
+import { Button } from "@/components/ui/button";
+
+type Props = {
+  params: Promise<{ id: string }>;
+};
+
+export default async function ListingDetailPage({ params }: Props) {
+  const ct = await getTranslations("common");
+  const { id } = await params;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let listing;
+  try {
+    listing = await getListingById(id);
+  } catch {
+    notFound();
+  }
+
+  const isOwner = user?.id === listing.user_id;
+
+  if (!listing || (listing.status !== "active" && !isOwner)) {
+    notFound();
+  }
+
+  const statusVariant =
+    listing.status === "active"
+      ? "success"
+      : listing.status === "sold"
+        ? "destructive"
+        : "warning";
+
+  return (
+    <>
+      <Header />
+      <main className="container mx-auto px-4 py-6">
+        <Link href={isOwner ? "/dashboard" : "/listings"}>
+          <Button variant="ghost" size="sm" className="mb-4 gap-2">
+            <ChevronLeft className="h-4 w-4" />
+            {ct("back")}
+          </Button>
+        </Link>
+
+        <div className="grid md:grid-cols-2 gap-8">
+          <div>
+            <div className="aspect-[4/3] bg-muted rounded-lg overflow-hidden">
+              {listing.images && listing.images.length > 0 ? (
+                <img
+                  src={listing.images[0].url}
+                  alt={listing.title}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  No image
+                </div>
+              )}
+            </div>
+
+            {listing.images && listing.images.length > 1 && (
+              <div className="flex gap-2 mt-4 overflow-x-auto">
+                {listing.images.map((img) => (
+                  <img
+                    key={img.id}
+                    src={img.url}
+                    alt=""
+                    className="w-20 h-20 object-cover rounded-md border flex-shrink-0"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-6">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge variant={statusVariant as "success" | "destructive" | "warning"}>
+                  {ct(listing.status)}
+                </Badge>
+                <Badge variant="outline">{listing.category?.name}</Badge>
+              </div>
+              <h1 className="text-3xl font-bold">{listing.title}</h1>
+            </div>
+
+            <p className="text-3xl font-bold text-primary">
+              {listing.currency} {Number(listing.price).toLocaleString()}
+            </p>
+
+            <p className="text-muted-foreground whitespace-pre-wrap">
+              {listing.description}
+            </p>
+
+            <div className="space-y-2 text-sm text-muted-foreground">
+              {listing.location && (
+                <p className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4" />
+                  {listing.location}
+                </p>
+              )}
+              <p className="flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                {new Date(listing.created_at).toLocaleDateString()}
+              </p>
+              <p>
+                {ct("condition")}: {ct(listing.condition)}
+              </p>
+            </div>
+
+            {(listing.contact_email || listing.contact_phone) && (
+              <div className="border-t pt-6 space-y-3">
+                <h3 className="font-semibold">{ct("contact")}</h3>
+                {listing.contact_email && (
+                  <p className="flex items-center gap-2 text-sm">
+                    <Mail className="h-4 w-4" />
+                    {listing.contact_email}
+                  </p>
+                )}
+                {listing.contact_phone && (
+                  <p className="flex items-center gap-2 text-sm">
+                    <Phone className="h-4 w-4" />
+                    {listing.contact_phone}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {isOwner && (
+              <div className="border-t pt-4">
+                <Link href={`/dashboard/${listing.id}/edit`}>
+                  <Button variant="outline">{ct("edit")}</Button>
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
