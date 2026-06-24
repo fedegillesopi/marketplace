@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { listingFormSchema } from "@/lib/db/schema";
 import { uploadImage } from "@/lib/supabase/storage";
-import type { ListingFormValues } from "@/lib/db/schema";
 
 export async function createListing(formData: FormData) {
   const supabase = await createClient();

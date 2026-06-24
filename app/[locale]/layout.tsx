@@ -42,7 +42,13 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased min-h-screen flex flex-col`}>
+      <body
+        className={`${geistSans.className} ${geistSans.variable} antialiased min-h-screen flex flex-col`}
+        style={{
+          "--font-heading": "var(--font-geist-sans)",
+          "--font-body": "var(--font-geist-sans)",
+        } as React.CSSProperties}
+      >
         <NextIntlClientProvider messages={messages}>
           {children}
           <Toaster />

@@ -10,7 +10,6 @@ type Props = {
 
 export function ListingCard({ listing }: Props) {
   const mainImage = listing.images?.find((img) => img.order === 0)?.url;
-  const hasImages = listing.images && listing.images.length > 0;
 
   return (
     <Link href={`/listings/${listing.id}`}>

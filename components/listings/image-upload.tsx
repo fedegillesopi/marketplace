@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Button } from "@/components/ui/button";
 import { ImagePlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
