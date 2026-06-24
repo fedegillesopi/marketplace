@@ -1,4 +1,3 @@
-import { Header } from "@/components/layout/header";
 import { ListingGrid } from "@/components/listings/listing-grid";
 import { CategoryFilter } from "@/components/filters/category-filter";
 import { PriceRangeFilter } from "@/components/filters/price-range-filter";
@@ -22,7 +21,6 @@ export default async function HomePage({ searchParams }: Props) {
 
   return (
     <>
-      <Header />
       <main className="flex-1">
         <section className="bg-gradient-to-b from-primary/5 to-background py-16 md:py-24">
           <div className="container mx-auto px-4 text-center">

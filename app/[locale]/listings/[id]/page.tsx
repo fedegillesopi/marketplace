@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Header } from "@/components/layout/header";
 import { Badge } from "@/components/ui/badge";
 import { getListingById } from "@/lib/db/queries";
 import { MapPin, Calendar, Mail, Phone, ChevronLeft } from "lucide-react";
@@ -43,7 +42,6 @@ export default async function ListingDetailPage({ params }: Props) {
 
   return (
     <>
-      <Header />
       <main className="container mx-auto px-4 py-6">
         <Link href={isOwner ? "/dashboard" : "/listings"}>
           <Button variant="ghost" size="sm" className="mb-4 gap-2">

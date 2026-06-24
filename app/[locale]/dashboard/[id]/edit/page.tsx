@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
-import { Header } from "@/components/layout/header";
 import { ListingForm } from "@/components/listings/listing-form";
 import { getCategories, getSubcategories } from "@/lib/db/queries";
 import { getTranslations } from "next-intl/server";
@@ -56,7 +55,6 @@ export default async function EditListingPage({ params }: Props) {
 
   return (
     <>
-      <Header />
       <main className="container mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-8">{t("editTitle")}</h1>
         <ListingForm

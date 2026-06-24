@@ -55,6 +55,7 @@
     "uploadImages": "Upload Images",
     "dragDrop": "Drag & drop or click to upload",
     "maxImages": "Maximum 5 images",
+    "comingSoon": "Coming soon",
     "categories": {
       "electronics": "Electronics",
       "vehicles": "Vehicles",
@@ -121,5 +122,28 @@
     "draft": "Draft ({count})",
     "sold": "Sold ({count})",
     "expired": "Expired ({count})"
+  },
+  "navigation": {
+    "developers": "Developers",
+    "developments": "Developments",
+    "listings": "Listings"
+  },
+  "footer": {
+    "live_support": "Live Support",
+    "follow_us": "Follow Us",
+    "quick_search": "Quick Search",
+    "home": "Home",
+    "listings": "Listings",
+    "developments": "Developments",
+    "developers": "Developers",
+    "communities": "Communities",
+    "legal": "Legal",
+    "terms": "Terms & Conditions",
+    "privacy": "Privacy Policy",
+    "contact": "Contact Us",
+    "faq": "FAQ",
+    "other_links": "Other Links",
+    "market_news": "Market News",
+    "copyright": "© 2026 Off Plan International. All rights reserved."
   }
 }

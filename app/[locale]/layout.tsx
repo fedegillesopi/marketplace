@@ -3,6 +3,8 @@ import { Geist } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { Toaster } from "sonner";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 import { routing } from "@/i18n/routing";
 import { notFound } from "next/navigation";
 import "../globals.css";
@@ -27,6 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(defaultUrl),
     title: "Dubai Market - Buy and Sell in Dubai",
     description: "Classified marketplace for Dubai, UAE",
+    icons: {
+      icon: "/favicon/favicon-32x32.png",
+      apple: "/favicon/favicon-256x256.png",
+    },
   };
 }
 
@@ -50,7 +56,9 @@ export default async function LocaleLayout({ children, params }: Props) {
         } as React.CSSProperties}
       >
         <NextIntlClientProvider messages={messages}>
+          <Navbar />
           {children}
+          <Footer />
           <Toaster />
         </NextIntlClientProvider>
       </body>

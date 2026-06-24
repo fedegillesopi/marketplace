@@ -19,8 +19,8 @@ export function LocaleSwitcher() {
 
   return (
     <Button variant="ghost" size="sm" onClick={toggleLocale} className="gap-2">
-      <Languages className="h-4 w-4" />
-      {locale === "en" ? "EN" : "AR"}
+      <Languages className="h-4 w-4 text-white" />
+      <span className="text-white">{locale === "en" ? "EN" : "AR"}</span>
     </Button>
   );
 }

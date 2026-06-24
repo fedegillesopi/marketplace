@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { Header } from "@/components/layout/header";
 import { DashboardListingCard } from "@/components/listings/dashboard-listing-card";
 import { getUserListings } from "@/lib/db/queries";
 import { getTranslations } from "next-intl/server";
@@ -28,7 +27,6 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <Header />
       <main className="container mx-auto px-4 py-8 space-y-8">
         <div className="flex items-center justify-between">
           <div>

@@ -55,6 +55,7 @@
     "uploadImages": "رفع الصور",
     "dragDrop": "اسحب وأفلت أو انقر للرفع",
     "maxImages": "الحد الأقصى 5 صور",
+    "comingSoon": "قريباً",
     "categories": {
       "electronics": "الإلكترونيات",
       "vehicles": "المركبات",
@@ -121,5 +122,28 @@
     "draft": "مسودة ({count})",
     "sold": "تم البيع ({count})",
     "expired": "منتهي ({count})"
+  },
+  "navigation": {
+    "developers": "المطورون",
+    "developments": "المشاريع",
+    "listings": "الإعلانات"
+  },
+  "footer": {
+    "live_support": "الدعم المباشر",
+    "follow_us": "تابعنا",
+    "quick_search": "بحث سريع",
+    "home": "الرئيسية",
+    "listings": "الإعلانات",
+    "developments": "المشاريع",
+    "developers": "المطورون",
+    "communities": "المجتمعات",
+    "legal": "قانوني",
+    "terms": "الشروط والأحكام",
+    "privacy": "سياسة الخصوصية",
+    "contact": "اتصل بنا",
+    "faq": "الأسئلة الشائعة",
+    "other_links": "روابط أخرى",
+    "market_news": "أخبار السوق",
+    "copyright": "© 2026 أوف بلان إنترناشيونال. جميع الحقوق محفوظة."
   }
 }
