@@ -4,10 +4,8 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
-import { LocaleSwitcher } from "./locale-switcher";
-import { CurrencySwitcher } from "@/components/currency/currency-switcher";
 import { createClient } from "@/lib/supabase/client";
-import { Plus, LogOut, LayoutDashboard, Menu, X, CircleUser, Heart, Bell, ShoppingCart, ChevronDown } from "lucide-react";
+import { Search, ChevronDown, Plus, LogOut, LayoutDashboard, Menu, X, CircleUser, Heart, Bell, ShoppingCart } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -16,6 +14,17 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import type { User } from "@supabase/supabase-js";
+
+const categories = [
+  { key: "electronics", slug: "electronics" },
+  { key: "vehicles", slug: "vehicles" },
+  { key: "property", slug: "property" },
+  { key: "fashion", slug: "fashion" },
+  { key: "home_garden", slug: "home-garden" },
+  { key: "jobs", slug: "jobs" },
+  { key: "services", slug: "services" },
+  { key: "community", slug: "community" },
+];
 
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -45,21 +54,79 @@ export function Navbar() {
     router.refresh();
   };
 
-  return (
-    <header className="sticky top-0 z-50 w-full bg-text-primary py-2">
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-2 py-2 md:px-6">
-        <Link href="/">
-          <Image
-            src="/brand/IsoLogotype-White-Color.png"
-            alt="Off Plan International"
-            width={180}
-            height={45}
-            className="h-[30px] w-auto"
-            priority
-          />
-        </Link>
+  const handleSell = () => {
+    if (user) {
+      router.push("/dashboard/new");
+    } else {
+      router.push("/auth/login");
+    }
+  };
 
-        <div className="flex items-center gap-2">
+  return (
+    <header className="sticky top-0 z-50 w-full bg-text-primary">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-3 items-center px-2 py-4 md:px-6">
+        <div className="flex items-center gap-6">
+          <Link href="/">
+            <Image
+              src="/brand/IsoLogotype-White-Color.png"
+              alt="Off Plan International"
+              width={180}
+              height={45}
+              className="h-[30px] w-auto"
+              priority
+            />
+          </Link>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="hidden items-center gap-1 text-sm text-others-white hover:text-primary-main transition-colors md:flex"
+              >
+                All Categories
+                <ChevronDown className="h-3 w-3" strokeWidth={1} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="rounded-none">
+              <DropdownMenuItem asChild>
+                <Link href="/listings" className="cursor-pointer">
+                  All Categories
+                </Link>
+              </DropdownMenuItem>
+              {categories.map((cat) => (
+                <DropdownMenuItem key={cat.key} asChild>
+                  <Link
+                    href={`/listings?category=${cat.slug}`}
+                    className="cursor-pointer"
+                  >
+                    {ct(`categories.${cat.key}`)}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <button
+            type="button"
+            onClick={handleSell}
+            className="hidden text-sm text-others-white hover:text-primary-main transition-colors md:block"
+          >
+            Sell
+          </button>
+        </div>
+
+        <div className="flex justify-center">
+          <div className="relative w-full max-w-md">
+            <Search className="absolute left-2 top-1/2 h-6 w-6 -translate-y-1/2 text-others-grey-300" />
+            <input
+              type="text"
+              placeholder="Search..."
+              className="w-full rounded-none border border-others-grey-100 bg-white py-2 pl-8 pr-2 text-sm text-text-primary placeholder:text-others-grey-300 focus:outline-none focus:border-primary-main"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2">
           <div className="hidden items-center gap-6 md:flex">
             {user && !isCompletingSignup ? (
               <div className="flex items-center gap-5">
@@ -223,10 +290,6 @@ export function Navbar() {
                 </>
               )}
               <div className="border-t border-others-grey-50/20 mx-4 my-2" />
-              <div className="flex items-center gap-4 px-4 py-3">
-                <CurrencySwitcher />
-                <LocaleSwitcher />
-              </div>
             </nav>
           </div>
         </div>
