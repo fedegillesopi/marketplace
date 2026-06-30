@@ -35,7 +35,7 @@ export function SignUpEmailForm({
     const result = await signUpWithEmail(email, locale);
 
     if (result?.exists) {
-      setError("Correo ya registrado");
+      setError("This email is already registered");
       setIsLoading(false);
       return;
     }
@@ -73,21 +73,9 @@ export function SignUpEmailForm({
                 />
               </div>
               {error && (
-                <p className="text-sm text-red-500">
-                  {error}
-                  {error === "Correo ya registrado" && (
-                    <>{" "}
-                      <Link
-                        href="/auth/login"
-                        className="underline underline-offset-4"
-                      >
-                        Login
-                      </Link>
-                    </>
-                  )}
-                </p>
+                <p className="text-sm text-red-500">{error}</p>
               )}
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button type="submit" className="w-full bg-text-primary text-others-white" disabled={isLoading}>
                 {isLoading ? "Please wait..." : "Continue"}
               </Button>
             </div>
@@ -102,7 +90,7 @@ export function SignUpEmailForm({
           </div>
           <Button
             variant="outline"
-            className="w-full gap-2"
+            className="w-full gap-2 bg-text-primary text-others-white"
             disabled
           >
             <Chrome className="h-4 w-4" />

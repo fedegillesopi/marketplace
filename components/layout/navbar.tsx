@@ -3,12 +3,18 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
-import { Button } from "@/components/ui/button";
+import { Link, useRouter, usePathname } from "@/i18n/navigation";
 import { LocaleSwitcher } from "./locale-switcher";
 import { CurrencySwitcher } from "@/components/currency/currency-switcher";
 import { createClient } from "@/lib/supabase/client";
-import { Plus, LogOut, LayoutDashboard } from "lucide-react";
+import { Plus, LogOut, LayoutDashboard, Menu, X, CircleUser, Heart, Bell, ShoppingCart, ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import type { User } from "@supabase/supabase-js";
 
 export function Navbar() {
@@ -16,7 +22,10 @@ export function Navbar() {
   const [user, setUser] = useState<User | null>(null);
   const ct = useTranslations("common");
   const router = useRouter();
+  const pathname = usePathname();
   const supabase = createClient();
+
+  const isCompletingSignup = pathname.includes("/auth/complete-signup");
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
@@ -52,32 +61,54 @@ export function Navbar() {
 
         <div className="flex items-center gap-2">
           <div className="hidden items-center gap-6 md:flex">
-            {user ? (
-              <>
-                <Link href="/dashboard/new">
-                  <Button
-                    variant="default"
-                    size="sm"
-                    className="gap-2 bg-primary-main text-text-primary hover:bg-primary-main/90"
-                  >
-                    <Plus className="h-4 w-4" />
-                    {ct("createListing")}
-                  </Button>
-                </Link>
-                <Link href="/dashboard">
-                  <Button variant="ghost" size="icon" className="text-others-white hover:text-primary-main">
-                    <LayoutDashboard className="h-5 w-5" />
-                  </Button>
-                </Link>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleLogout}
-                  className="text-others-white hover:text-primary-main"
+            {user && !isCompletingSignup ? (
+              <div className="flex items-center gap-5">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 text-others-white hover:text-primary-main transition-colors"
+                    >
+                      <CircleUser className="h-5 w-5" strokeWidth={1} />
+                      <span className="max-w-[100px] truncate text-sm">
+                        {user.user_metadata?.full_name || "User"}
+                      </span>
+                      <ChevronDown className="h-3 w-3" strokeWidth={1} />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="rounded-none w-[200px]">
+                    <DropdownMenuItem onClick={() => router.push("/dashboard")}>
+                      Dashboard
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => router.push("/dashboard/new")}>
+                      Publish your AD
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout}>
+                      <LogOut className="h-4 w-4" strokeWidth={1} />
+                      Logout
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Link
+                  href="/favourites"
+                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
                 >
-                  <LogOut className="h-5 w-5" />
-                </Button>
-              </>
+                  <Heart className="h-5 w-5" strokeWidth={1} />
+                </Link>
+                <button
+                  type="button"
+                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
+                >
+                  <Bell className="h-5 w-5" strokeWidth={1} />
+                </button>
+                <button
+                  type="button"
+                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
+                >
+                  <ShoppingCart className="h-5 w-5" strokeWidth={1} />
+                </button>
+              </div>
             ) : (
               <>
                 <Link href="/auth/signup" className="text-sm text-others-white hover:text-primary-main transition-colors duration-200">
@@ -88,8 +119,6 @@ export function Navbar() {
                 </Link>
               </>
             )}
-            <CurrencySwitcher />
-            <LocaleSwitcher />
           </div>
 
           <button
@@ -97,15 +126,7 @@ export function Navbar() {
             onClick={() => setMenuOpen(true)}
             aria-label="Open menu"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z" />
-            </svg>
+            <Menu className="h-5 w-5" strokeWidth={1} />
           </button>
         </div>
       </div>
@@ -118,34 +139,58 @@ export function Navbar() {
               onClick={() => setMenuOpen(false)}
               aria-label="Close menu"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-              </svg>
+              <X className="h-5 w-5" strokeWidth={1} />
             </button>
             <nav className="flex flex-col pt-16">
               <div className="border-t border-others-grey-50/20 mx-4 my-2" />
-              {user ? (
+              {user && !isCompletingSignup ? (
                 <>
-                  <Link
-                    href="/dashboard/new"
-                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    {ct("createListing")}
-                  </Link>
+                  <div className="flex items-center gap-6 px-4 py-3">
+                    <Link
+                      href="/favourites"
+                      className="text-others-white hover:text-primary-main transition-colors"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <Heart className="h-5 w-5" strokeWidth={1} />
+                    </Link>
+                    <button
+                      type="button"
+                      className="text-others-white hover:text-primary-main transition-colors"
+                    >
+                      <Bell className="h-5 w-5" strokeWidth={1} />
+                    </button>
+                    <button
+                      type="button"
+                      className="text-others-white hover:text-primary-main transition-colors"
+                    >
+                      <ShoppingCart className="h-5 w-5" strokeWidth={1} />
+                    </button>
+                  </div>
+
+                  <div className="border-t border-others-grey-50/20 mx-4 my-2" />
+
                   <Link
                     href="/dashboard"
                     className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
                     onClick={() => setMenuOpen(false)}
                   >
-                    {ct("dashboard")}
+                    <span className="flex items-center gap-2">
+                      <LayoutDashboard className="h-4 w-4" strokeWidth={1} />
+                      {ct("dashboard")}
+                    </span>
                   </Link>
+
+                  <Link
+                    href="/dashboard/new"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Plus className="h-4 w-4" strokeWidth={1} />
+                      Publish your AD
+                    </span>
+                  </Link>
+
                   <button
                     onClick={() => {
                       handleLogout();
@@ -153,7 +198,10 @@ export function Navbar() {
                     }}
                     className="font-heading px-4 py-3 text-base font-light text-others-white text-left hover:text-primary-main"
                   >
-                    {ct("logout")}
+                    <span className="flex items-center gap-2">
+                      <LogOut className="h-4 w-4" strokeWidth={1} />
+                      {ct("logout")}
+                    </span>
                   </button>
                 </>
               ) : (

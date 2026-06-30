@@ -64,7 +64,7 @@ export function CompleteSignUpForm({
       });
 
       if (error) throw error;
-      router.push("/dashboard");
+      router.push("/");
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
@@ -120,7 +120,7 @@ export function CompleteSignUpForm({
                 />
               </div>
               {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button type="submit" className="w-full bg-text-primary text-others-white" disabled={isLoading}>
                 {isLoading ? "Creating account..." : "Create account"}
               </Button>
             </div>

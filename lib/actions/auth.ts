@@ -9,7 +9,7 @@ export async function signUpWithEmail(email: string, locale: string = "en") {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password: tempPassword,
     options: {
@@ -17,12 +17,16 @@ export async function signUpWithEmail(email: string, locale: string = "en") {
     },
   });
 
-  if (error?.message?.toLowerCase().includes("already registered")) {
-    return { exists: true };
+  if (error) {
+    const msg = typeof error === "string" ? error : error.message ?? "";
+    if (msg.toLowerCase().includes("already registered")) {
+      return { exists: true };
+    }
+    return { error: msg };
   }
 
-  if (error) {
-    return { error: error.message };
+  if (!data.user || (Array.isArray(data.user.identities) && data.user.identities.length === 0)) {
+    return { exists: true };
   }
 
   return { success: true };
