@@ -14,7 +14,6 @@ import type { User } from "@supabase/supabase-js";
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const t = useTranslations("navigation");
   const ct = useTranslations("common");
   const router = useRouter();
   const supabase = createClient();
@@ -38,7 +37,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-text-primary">
+    <header className="sticky top-0 z-50 w-full bg-text-primary py-2">
       <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-2 py-2 md:px-6">
         <Link href="/">
           <Image
@@ -52,9 +51,7 @@ export function Navbar() {
         </Link>
 
         <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-3 md:flex">
-            <LocaleSwitcher />
-            <CurrencySwitcher />
+          <div className="hidden items-center gap-6 md:flex">
             {user ? (
               <>
                 <Link href="/dashboard/new">
@@ -83,18 +80,16 @@ export function Navbar() {
               </>
             ) : (
               <>
-                <Link href="/auth/login">
-                  <Button variant="ghost" className="text-others-white hover:text-primary-main">
-                    {ct("login")}
-                  </Button>
+                <Link href="/auth/signup" className="text-sm text-others-white hover:text-primary-main transition-colors duration-200">
+                  {ct("signup")}
                 </Link>
-                <Link href="/auth/signup">
-                  <Button className="bg-primary-main text-text-primary hover:bg-primary-main/90">
-                    {ct("signup")}
-                  </Button>
+                <Link href="/auth/login" className="text-sm text-others-white hover:text-primary-main transition-colors duration-200">
+                  {ct("login")}
                 </Link>
               </>
             )}
+            <CurrencySwitcher />
+            <LocaleSwitcher />
           </div>
 
           <button
@@ -181,8 +176,8 @@ export function Navbar() {
               )}
               <div className="border-t border-others-grey-50/20 mx-4 my-2" />
               <div className="flex items-center gap-4 px-4 py-3">
-                <LocaleSwitcher />
                 <CurrencySwitcher />
+                <LocaleSwitcher />
               </div>
             </nav>
           </div>
