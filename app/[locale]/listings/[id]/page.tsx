@@ -3,10 +3,11 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { getListingById, getListings } from "@/lib/db/queries";
 import { ListingGrid } from "@/components/listings/listing-grid";
-import { MapPin, Calendar, Mail, Phone, ChevronLeft } from "lucide-react";
+import { MapPin, Calendar, ChevronLeft } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
+import { ContactSellerButton } from "@/components/chat/contact-seller-button";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -116,28 +117,20 @@ export default async function ListingDetailPage({ params }: Props) {
               </p>
             </div>
 
-            {(listing.contact_email || listing.contact_phone) && (
-              <div className="border-t pt-6 space-y-3">
-                <h3 className="font-semibold">{ct("contact")}</h3>
-                {listing.contact_email && (
-                  <p className="flex items-center gap-2 text-sm">
-                    <Mail className="h-4 w-4" />
-                    {listing.contact_email}
-                  </p>
-                )}
-                {listing.contact_phone && (
-                  <p className="flex items-center gap-2 text-sm">
-                    <Phone className="h-4 w-4" />
-                    {listing.contact_phone}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {isOwner && (
+            {isOwner ? (
               <div className="border-t pt-4">
                 <Link href={`/dashboard/${listing.id}/edit`}>
                   <Button variant="outline">{ct("edit")}</Button>
+                </Link>
+              </div>
+            ) : user ? (
+              <div className="border-t pt-4">
+                <ContactSellerButton listingId={listing.id} />
+              </div>
+            ) : (
+              <div className="border-t pt-4">
+                <Link href="/auth/login">
+                  <Button className="w-full">Log in to contact seller</Button>
                 </Link>
               </div>
             )}

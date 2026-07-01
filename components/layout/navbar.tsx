@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Search, ChevronDown, Plus, LogOut, LayoutDashboard, Menu, X, CircleUser, Heart, Bell, ShoppingCart } from "lucide-react";
+import { Search, ChevronDown, Plus, LogOut, LayoutDashboard, Menu, X, CircleUser, Heart, Bell, MessageCircle } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -29,6 +29,7 @@ const categories = [
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const ct = useTranslations("common");
   const router = useRouter();
   const pathname = usePathname();
@@ -37,15 +38,42 @@ export function Navbar() {
   const isCompletingSignup = pathname.includes("/auth/complete-signup");
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUser(data.user));
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user);
+      if (data.user) {
+        import("@/lib/actions/chat").then(({ fetchUnreadCount }) =>
+          fetchUnreadCount().then(setUnreadCount),
+        );
+      }
+    });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      if (session?.user) {
+        import("@/lib/actions/chat").then(({ fetchUnreadCount }) =>
+          fetchUnreadCount().then(setUnreadCount),
+        );
+      } else {
+        setUnreadCount(0);
+      }
     });
 
-    return () => subscription.unsubscribe();
+    const interval = setInterval(async () => {
+      const {
+        data: { user: currentUser },
+      } = await supabase.auth.getUser();
+      if (currentUser) {
+        const { fetchUnreadCount } = await import("@/lib/actions/chat");
+        setUnreadCount(await fetchUnreadCount());
+      }
+    }, 30000);
+
+    return () => {
+      subscription.unsubscribe();
+      clearInterval(interval);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -172,12 +200,17 @@ export function Navbar() {
                 >
                   <Bell className="h-5 w-5" strokeWidth={1} />
                 </button>
-                <button
-                  type="button"
-                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
+                <Link
+                  href="/profile/chats"
+                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors relative"
                 >
-                  <ShoppingCart className="h-5 w-5" strokeWidth={1} />
-                </button>
+                  <MessageCircle className="h-5 w-5" strokeWidth={1} />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-primary-main text-white">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  )}
+                </Link>
               </div>
             ) : (
               <>
@@ -229,12 +262,13 @@ export function Navbar() {
                     >
                       <Bell className="h-5 w-5" strokeWidth={1} />
                     </button>
-                    <button
-                      type="button"
+                    <Link
+                      href="/profile/chats"
                       className="text-others-white hover:text-primary-main transition-colors"
+                      onClick={() => setMenuOpen(false)}
                     >
-                      <ShoppingCart className="h-5 w-5" strokeWidth={1} />
-                    </button>
+                      <MessageCircle className="h-5 w-5" strokeWidth={1} />
+                    </Link>
                   </div>
 
                   <div className="border-t border-others-grey-50/20 mx-4 my-2" />
