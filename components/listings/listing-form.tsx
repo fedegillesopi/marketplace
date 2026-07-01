@@ -1,16 +1,28 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ImageUpload } from "./image-upload";
 import { createListing, updateListing } from "@/lib/actions/listings";
+import { listingFormSchema } from "@/lib/db/schema";
 import type { Category } from "@/lib/db/types";
 import { DUBAI_AREAS } from "@/lib/constants";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 type Props = {
   categories: Category[];
@@ -29,56 +41,121 @@ type Props = {
   };
 };
 
+type FormValues = {
+  title: string;
+  description: string;
+  price: number;
+  currency: string;
+  condition: string;
+  category_id: string;
+  location?: string;
+  contact_email?: string;
+  contact_phone?: string;
+};
+
 export function ListingForm({ categories, subcategories, initialData }: Props) {
   const t = useTranslations("common");
+  const router = useRouter();
   const isEditing = !!initialData;
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, setIsPending] = useState(false);
+  const [removedImages, setRemovedImages] = useState<string[]>([]);
 
-  const [state, formAction, pending] = useActionState(
-    async (_prev: unknown, formData: FormData) => {
-      if (isEditing && initialData) {
-        return updateListing(initialData.id, formData);
-      }
-      return createListing(formData);
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: zodResolver(listingFormSchema) as any,
+    defaultValues: {
+      title: initialData?.title ?? "",
+      description: initialData?.description ?? "",
+      price: initialData?.price ?? undefined,
+      currency: "AED",
+      condition: initialData?.condition ?? "new",
+      category_id: initialData?.category_id ?? "",
+      location: initialData?.location ?? "",
+      contact_email: initialData?.contact_email ?? "",
+      contact_phone: initialData?.contact_phone ?? "",
     },
-    null,
-  );
+  });
 
-  const errorMessage =
-    state && typeof state === "object" && "error" in state
-      ? (state as { error: { _form?: string[] } | string }).error
-      : null;
+  const onSubmit = async (values: FormValues) => {
+    setServerError(null);
+    setIsPending(true);
 
-  const displayError =
-    errorMessage
-      ? typeof errorMessage === "string"
-        ? errorMessage
-        : errorMessage._form?.join(", ") || "An error occurred"
-      : null;
+    try {
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(values)) {
+        if (value !== undefined && value !== "") {
+          formData.append(key, String(value));
+        }
+      }
+
+      if (removedImages.length > 0) {
+        formData.append("removedImages", JSON.stringify(removedImages));
+      }
+
+      const imageInput = document.querySelector<HTMLInputElement>(
+        'input[name="images"]',
+      );
+      if (imageInput?.files && imageInput.files.length > 0) {
+        for (const file of Array.from(imageInput.files)) {
+          formData.append("images", file);
+        }
+      }
+
+      let result;
+      if (isEditing && initialData) {
+        result = await updateListing(initialData.id, formData);
+      } else {
+        result = await createListing(formData);
+      }
+
+      if (result && typeof result === "object" && "error" in result) {
+        const err = result.error;
+        const msg =
+          typeof err === "string" ? err : "Please check the form fields for errors";
+        setServerError(msg);
+        return;
+      }
+
+      toast.success(isEditing ? t("listingUpdated") : t("listingCreated"));
+      router.push("/dashboard");
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
+      setIsPending(false);
+    }
+  };
 
   return (
-    <form action={formAction} className="space-y-8 max-w-2xl">
+    <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-8 max-w-2xl">
       <div className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="title">{t("title")}</Label>
           <Input
             id="title"
-            name="title"
-            defaultValue={initialData?.title}
-            required
             placeholder="e.g. iPhone 15 Pro Max 256GB"
+            {...register("title")}
           />
+          {errors.title && (
+            <p className="text-sm text-destructive">{errors.title.message}</p>
+          )}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="description">{t("description")}</Label>
           <Textarea
             id="description"
-            name="description"
-            defaultValue={initialData?.description}
-            required
             rows={5}
             placeholder="Describe your item in detail..."
+            {...register("description")}
           />
+          {errors.description && (
+            <p className="text-sm text-destructive">{errors.description.message}</p>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -86,68 +163,90 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
             <Label htmlFor="price">{t("price")} (AED)</Label>
             <Input
               id="price"
-              name="price"
               type="number"
               min="0"
               step="0.01"
-              defaultValue={initialData?.price}
-              required
               placeholder="0.00"
+              {...register("price")}
             />
-            <input type="hidden" name="currency" value="AED" />
+            {errors.price && (
+              <p className="text-sm text-destructive">{errors.price.message}</p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="condition">{t("condition")}</Label>
-            <select
-              id="condition"
+            <Label>{t("condition")}</Label>
+            <Controller
               name="condition"
-              defaultValue={initialData?.condition ?? "new"}
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
-            >
-              <option value="new">{t("new")}</option>
-              <option value="used">{t("used")}</option>
-            </select>
+              control={control}
+              render={({ field }) => (
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">{t("new")}</SelectItem>
+                    <SelectItem value="used">{t("used")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t("category")}</Label>
-            <select
+            <Controller
               name="category_id"
-              defaultValue={initialData?.category_id}
-              required
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
-            >
-              <option value="">Select category</option>
-              {categories.map((cat) => (
-                <optgroup key={cat.id} label={cat.name}>
-                  {subcategories[cat.id]?.map((sub) => (
-                    <option key={sub.id} value={sub.id}>
-                      {sub.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+              control={control}
+              render={({ field }) => (
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t("allCategories")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((cat) => (
+                      <div key={cat.id}>
+                        <p className="px-2 py-1 text-xs font-semibold text-muted-foreground">
+                          {cat.name}
+                        </p>
+                        {subcategories[cat.id]?.map((sub) => (
+                          <SelectItem key={sub.id} value={sub.id}>
+                            {sub.name}
+                          </SelectItem>
+                        ))}
+                      </div>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            {errors.category_id && (
+              <p className="text-sm text-destructive">{errors.category_id.message}</p>
+            )}
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="location">{t("location")}</Label>
-            <select
-              id="location"
+            <Controller
               name="location"
-              defaultValue={initialData?.location ?? ""}
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
-            >
-              <option value="">Select area</option>
-              {DUBAI_AREAS.map((area) => (
-                <option key={area} value={area}>
-                  {area}
-                </option>
-              ))}
-            </select>
+              control={control}
+              render={({ field }) => (
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select area" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DUBAI_AREAS.map((area) => (
+                      <SelectItem key={area} value={area}>
+                        {area}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </div>
         </div>
 
@@ -156,10 +255,9 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
             <Label htmlFor="contact_email">{t("email")}</Label>
             <Input
               id="contact_email"
-              name="contact_email"
               type="email"
-              defaultValue={initialData?.contact_email ?? ""}
               placeholder="optional"
+              {...register("contact_email")}
             />
           </div>
 
@@ -167,15 +265,12 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
             <Label htmlFor="contact_phone">{t("phone")}</Label>
             <Input
               id="contact_phone"
-              name="contact_phone"
               type="tel"
-              defaultValue={initialData?.contact_phone ?? ""}
               placeholder="+971 XX XXX XXXX"
+              {...register("contact_phone")}
             />
           </div>
         </div>
-
-        <input type="hidden" name="status" value="active" />
 
         <div className="space-y-2">
           <Label>{t("images")}</Label>
@@ -199,19 +294,20 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
                 document.body.appendChild(input);
               }
             }}
+            onRemoveExisting={(url) => setRemovedImages((prev: string[]) => [...prev, url])}
             existingImages={initialData?.images?.map((img) => img.url)}
           />
         </div>
       </div>
 
-      {displayError && (
+      {serverError && (
         <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-md">
-          {displayError}
+          {serverError}
         </div>
       )}
 
-      <Button type="submit" disabled={pending} className="w-full">
-        {pending ? (
+      <Button type="submit" disabled={isPending} className="w-full">
+        {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
             {t("loading")}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,11 +16,12 @@ type Props = {
 };
 
 export function DashboardListingCard({ listing }: Props) {
+  const t = useTranslations("common");
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this listing?")) return;
+    if (!confirm(t("deleteConfirmation"))) return;
     setDeleting(true);
     await deleteListing(listing.id);
     router.refresh();

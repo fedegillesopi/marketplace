@@ -2,7 +2,7 @@
 
 ## 1. Estado actual del proyecto
 
-**Última actualización:** 2026-06-24
+**Última actualización:** 2026-06-30
 
 **Features completadas:**
 - Autenticación con Supabase (login, signup, logout, sesión por cookies)
@@ -10,9 +10,11 @@
 - Dashboard de usuario con listados agrupados (active, draft, sold)
 - Subida de imágenes a Supabase Storage con previsualización
 - Filtros por categoría y rango de precio (vía URL search params)
-- i18n inglés/árabe con next-intl, detección por `Accept-Language`, soporte RTL
+- i18n inglés/árabe con next-intl, `localeDetection: false` (default siempre `/en`), soporte RTL
 - Design system base con colores brand, tipografías y spacing custom
 - Container queries via `@tailwindcss/container-queries`
+- **Navbar redesign** con layout `grid-cols-3`, DropdownMenu para categorías/profile/currency/locale, logged-in state con iconos (Heart, Bell, ShoppingCart), Search centrado con bg-white
+- **Multi-step signup flow** (1. Email → 2. Check email → 3. Name + Password + Confirm), server action `signUpWithEmail()`, callback route en `auth/callback/route.ts`
 
 **Features en progreso:**
 - Ninguna activa
@@ -23,6 +25,8 @@
 - Los colores de `sidebar` en tailwind config están definidos pero no hay implementación de sidebar
 - ESLint ignora `.next/` — no se lintcan los source maps de build
 - `hasEnvVars` en `lib/utils.ts` es un check tutorial que podría eliminarse
+- `LocaleSwitcher` y `CurrencySwitcher` existen como componentes standalone pero ya no se usan en el navbar — decidir si se eliminan o se colocan en otro lado (ej. footer)
+- `localeDetection: false` está seteado en `i18n/routing.ts` — la ruta raíz `/` siempre redirige a `/en`. Si se quiere detección por navegador, hay que re-activarlo
 
 ---
 
@@ -70,7 +74,7 @@
 ### Decisiones técnicas (ADRs)
 
 1. **shadcn/ui + Tailwind + CSS variables** — Se eligió CSS variables para los colores del design system (en vez de tokens fijos) para permitir dark mode sin duplicar clases. Los colores brand se agregaron como valores fijos en tailwind config.
-2. **next-intl para i18n** — Se usó `localePrefix: "as-needed"` para que la ruta raíz `/` detecte el idioma del navegador. Árabe usa `dir: "rtl"`.
+2. **next-intl para i18n** — Se usó `localePrefix: "as-needed"`. `localeDetection: false` para que la ruta raíz `/` redirija siempre a `/en` (no detecta navegador). Árabe usa `dir: "rtl"`.
 3. **Supabase para todo el backend** — Base de datos PostgreSQL, autenticación y storage de imágenes. No hay Sanity ni CMS externo.
 4. **Server Components por defecto** — Solo se usa `"use client"` cuando es necesario (interactividad del usuario, hooks de estado/efecto, contextos).
 5. **Spacing custom con prefijo `space-`** — Para no romper la escala default de Tailwind (usada por shadcn/ui), los valores de spacing del design system se definieron como `space-0` a `space-10`.
@@ -79,7 +83,7 @@
 
 ## 3. Arquitectura de componentes
 
-Total: **20 componentes** (7 Server, 13 Client)
+Total: **23 componentes** (8 Server, 15 Client)
 
 ### UI primitives (shadcn/ui) — Server / Props only
 
@@ -111,10 +115,27 @@ Total: **20 componentes** (7 Server, 13 Client)
 | `ImageUpload` | `components/listings/image-upload.tsx` | Client | `{ onChange, existingImages?, maxImages? }` | Props + local state |
 | `CategoryFilter` | `components/filters/category-filter.tsx` | Client | `{ categories, current? }` | URL search params + i18n |
 | `PriceRangeFilter` | `components/filters/price-range-filter.tsx` | Client | Ninguna | URL search params + i18n |
-| `Header` | `components/layout/header.tsx` | Client | Ninguna | Supabase auth + i18n |
-| `LocaleSwitcher` | `components/layout/locale-switcher.tsx` | Client | Ninguna | next-intl locale + URL helpers |
-| `LoginForm` | `components/login-form.tsx` | Client | div attrs | Supabase auth |
-| `SignUpForm` | `components/sign-up-form.tsx` | Client | div attrs | Supabase auth |
+| `Navbar` | `components/layout/navbar.tsx` | Client | Ninguna | `supabase.auth.getUser()`, `onAuthStateChange` subscription |
+| `LocaleSwitcher` | `components/layout/locale-switcher.tsx` | Client | Ninguna | next-intl locale + URL helpers — **standalone, no se usa en el navbar** |
+| `CurrencySwitcher` | `components/currency/currency-switcher.tsx` | Client | Ninguna | Estado local `useState("AED")` — **standalone, no se usa en el navbar** |
+| `InstagramIcon` | `components/ui/icons.tsx` | Server | `{ className? }` | Props |
+| `LinkedInIcon` | `components/ui/icons.tsx` | Server | `{ className? }` | Props |
+| `LoginForm` | `components/login-form.tsx` | Client | div attrs | Supabase auth — redirect a `/` |
+| `SignUpEmailForm` | `components/sign-up-email-form.tsx` | Client | div attrs | Server action `signUpWithEmail()` — solo email + Google disabled |
+| `CheckEmailCard` | `components/check-email-card.tsx` | Client | `{ email: string }` | Server action `signUpWithEmail()` (resend) |
+| `CompleteSignUpForm` | `components/complete-signup-form.tsx` | Client | div attrs | `supabase.auth.updateUser()` (name + password) |
+
+### Navbar — comportamiento interno
+
+El navbar (`components/layout/navbar.tsx`) tiene tres estados visuales:
+
+| Estado | Qué muestra |
+|--------|-------------|
+| **No autenticado** | Logo + "All Categories" dropdown + "Sell" link (left), Search centrado (center), Sign Up / Login links (right). Mobile: menú hamburguesa con X (lucide-react) |
+| **Autenticado + complete-signup** | Logo + categorías + sell + search (sin iconos de usuario) |
+| **Autenticado** | Logo + categorías + sell + search (center) + profile DropdownMenu (CircleUser + name + Dashboard/Logout), Heart, Bell, ShoppingCart (right). Mobile: los mismos iconos + dashboard/publish/logout links |
+
+Layout: `grid-cols-3` con `max-w-[1440px]`. Search input: `bg-white`, íconos con `strokeWidth={1}`.
 
 ---
 
@@ -201,13 +222,19 @@ Definidas en `lib/db/queries.ts`:
 
 ### Server actions
 
-Definidas en `lib/actions/listings.ts`:
+**Listings** (`lib/actions/listings.ts`):
 
 | Acción | Propósito |
 |--------|-----------|
 | `createListing(formData)` | Crea listing + sube imágenes a Storage. Valida con Zod. Revalida `/listings` y `/dashboard` |
 | `updateListing(id, formData)` | Actualiza listing + sube nuevas imágenes. Revalida rutas afectadas |
 | `deleteListing(id)` | Elimina listing. Solo el dueño puede eliminar |
+
+**Auth** (`lib/actions/auth.ts`):
+
+| Acción | Propósito |
+|--------|-----------|
+| `signUpWithEmail(email, locale?)` | Crea usuario en Supabase Auth con password temporal + redirect a callback. Devuelve `{ exists: true }` si el email ya está registrado |
 
 ### Storage
 
@@ -227,29 +254,42 @@ Bucket: `listing-images` (público). Las imágenes se suben con path `{userId}/{
 |----------|---------|-------------|
 | `NEXT_PUBLIC_SUPABASE_URL` | ✅ Sí | URL del proyecto Supabase (ej: `https://xxxx.supabase.co`) |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✅ Sí | Publishable (o anon) key de Supabase |
+| `NEXT_PUBLIC_SITE_URL` | ✅ Sí | URL base del sitio (ej: `http://localhost:3000`). Usada en `signUpWithEmail()` para armar el `emailRedirectTo` del callback |
 | `VERCEL_URL` | ❌ No | Seteada automáticamente en Vercel. Usada como fallback para `metadataBase` |
 
 ---
 
 ## 6. Rutas del sitio
 
-Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-needed"`, la ruta raíz `/` detecta el idioma del navegador.
+Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-needed"` y `localeDetection: false`, la ruta raíz `/` redirige siempre a `/en`.
 
 | Ruta | Tipo | Data fetch | Componentes clave |
 |------|------|-----------|-------------------|
-| `/` | Dinámica (searchParams) | `getCategories()`, `getListings()` | Header, CategoryFilter, PriceRangeFilter, ListingGrid |
-| `/[locale]/listings` | Dinámica (searchParams) | `getCategories()`, `getListings()` | Header, CategoryFilter, PriceRangeFilter, ListingGrid |
-| `/[locale]/listings/[id]` | Dinámica (params) | `getListingById(id)`, `supabase.auth.getUser()` | Header, Badge, galería, info de contacto |
-| `/[locale]/dashboard` | Dinámica (auth) | `supabase.auth.getUser()`, `getUserListings()` | Header, DashboardListingCard |
-| `/[locale]/dashboard/new` | Dinámica (auth) | `supabase.auth.getUser()`, `getCategories()`, subcategorías | Header, ListingForm (create) |
-| `/[locale]/dashboard/[id]/edit` | Dinámica (params + auth) | `supabase.auth.getUser()`, listing query, `getCategories()`, subcategorías | Header, ListingForm (edit) |
-| `/[locale]/auth/login` | Estática | Ninguno | LoginForm |
-| `/[locale]/auth/signup` | Estática | Ninguno | SignUpForm |
+| `/` | Dinámica (searchParams) | `getCategories()`, `getListings()` | Navbar, CategoryFilter, PriceRangeFilter, ListingGrid |
+| `/[locale]/listings` | Dinámica (searchParams) | `getCategories()`, `getListings()` | Navbar, CategoryFilter, PriceRangeFilter, ListingGrid |
+| `/[locale]/listings/[id]` | Dinámica (params) | `getListingById(id)`, `supabase.auth.getUser()` | Navbar, Badge, galería, info de contacto |
+| `/[locale]/dashboard` | Dinámica (auth) | `supabase.auth.getUser()`, `getUserListings()` | Navbar, DashboardListingCard |
+| `/[locale]/dashboard/new` | Dinámica (auth) | `supabase.auth.getUser()`, `getCategories()`, subcategorías | Navbar, ListingForm (create) |
+| `/[locale]/dashboard/[id]/edit` | Dinámica (params + auth) | `supabase.auth.getUser()`, listing query, `getCategories()`, subcategorías | Navbar, ListingForm (edit) |
+| `/[locale]/auth/login` | Estática | Ninguno | LoginForm (redirect a `/`) |
+| `/[locale]/auth/signup` | Estática | Ninguno | SignUpEmailForm (solo email) |
+| `/[locale]/auth/signup/check-email` | Dinámica (searchParams) | Ninguno (lee `?email=` de URL) | CheckEmailCard |
+| `/[locale]/auth/complete-signup` | Dinámica (auth) | `supabase.auth.getUser()` en useEffect | CompleteSignUpForm (redirect a `/`) |
 
 ### Protección de rutas
 - `/dashboard/*`: redirige a `/auth/login` si no hay sesión
 - `/listings/[id]`: muestra 404 si no está activo y el usuario no es el dueño
 - `/dashboard/[id]/edit`: muestra 404 si el listing no pertenece al usuario
+- `/auth/complete-signup`: redirige a `/auth/signup` si no hay usuario logueado (verificado en `CompleteSignUpForm` useEffect)
+- `/auth/signup/check-email`: no requiere auth (es pantalla intermedia post registro)
+
+### Flujo de registro
+1. `GET /auth/signup` → SignUpEmailForm (ingresa email)
+2. `POST` via `signUpWithEmail(email, locale)` → crea usuario con password temporal en Supabase, envía email con magic link
+3. `GET /auth/signup/check-email?email=X` → CheckEmailCard (pantalla "Revisa tu casilla")
+4. Usuario hace clic en el link del email → `GET /auth/callback` → intercambia code por session → redirect a `/auth/complete-signup`
+5. `GET /auth/complete-signup` → CompleteSignUpForm (setea password + full_name)
+6. `POST` via `supabase.auth.updateUser()` → redirect a `/`
 
 ---
 
@@ -259,13 +299,13 @@ Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-nee
 
 | Token | Valor | Uso |
 |-------|-------|-----|
-| `primary-main` | `#ebc03f` | Dorado principal (marcas, CTAs) |
+| `primary-main` | `#ebc03f` | Dorado principal (marcas, CTAs, hover navbar) |
 | `primary-dark` | `#827254` | Dorado oscuro |
 | `primary-light` | `#f9ecc5` | Dorado claro / fondos |
-| `text-primary` | `#1c1c1c` | Texto principal |
+| `text-primary` | `#1c1c1c` | Texto principal (también usado como bg de botones en forms) |
 | `text-secondary` | `#333333` | Texto secundario |
 | `text-hint` | `whitesmoke` | Texto de ayuda / placeholder |
-| `others-white` | `#ffffff` | Blanco |
+| `others-white` | `#ffffff` | Blanco (texto en navbar, texto de botones) |
 | `others-black` | `#000000` | Negro |
 | `others-grey-50/100/200/300/400/500` | `#dbdbdb` → `#242424` | Escala de grises |
 
@@ -351,6 +391,9 @@ Escala custom (no reemplaza la default de Tailwind):
 - [ ] **hasEnvVars check**: `lib/utils.ts` tiene un check `hasEnvVars` que es boilerplate del starter. Decidir si mantenerlo o eliminarlo.
 - [ ] **Colores brand vs shadcn**: La paleta `primary-main/dark/light` coexiste con `primary` (shadcn). Definir si se unifican o se mantienen separados.
 - [ ] **Container queries**: El plugin `@tailwindcss/container-queries` está instalado pero no se usa aún. Definir dónde aplicarlo.
+- [ ] **LocaleSwitcher / CurrencySwitcher huérfanos**: Ambos componentes existen como standalone pero ya no se renderizan en el navbar. Decidir si eliminarlos, moverlos al footer, o dejarlos para uso futuro.
+- [ ] **localeDetection disabled**: `localeDetection: false` en `i18n/routing.ts` hace que la raíz `/` siempre cargue `/en`. Si se quiere detección por `Accept-Language`, hay que re-activarlo.
+- [ ] **Root layout duplicado corregido**: `app/layout.tsx` solía tener tags `<html>` y `<body>` duplicados (por el template del starter). Se corrigió a un layout mínimo que solo retorna `children`. El HTML real está en `app/[locale]/layout.tsx`.
 
 ---
 
@@ -363,3 +406,8 @@ Escala custom (no reemplaza la default de Tailwind):
 | 2026-06-24 | **Agentes opencode creados:** `docwriter` (guardián de documentación) y `reviewer` (calidad de código) en `.opencode/agents/`. |
 | 2026-06-24 | **Lint cleanup:** Se agregó `.next` a eslint ignore. Se eliminaron imports sin uso. |
 | 2026-06-24 | **Documentación inicial** creada (este archivo). |
+| 2026-06-30 | **Navbar redesign:** Se reemplazó `components/layout/header.tsx` por `components/layout/navbar.tsx` con layout `grid-cols-3`. LocaleSwitcher y CurrencySwitcher eliminados del navbar (quedan standalone). Login/Signup convertidos a Link con hover color. Search con bg-white centrado. Todos los icons con `strokeWidth={1}`. Logged-in: profile DropdownMenu (CircleUser + name) + Heart + Bell + ShoppingCart. Mobile menu con Menu/X de lucide-react. SubNavbar eliminado. |
+| 2026-06-30 | **Multi-step signup flow:** Se reemplazó `SignUpForm` por `SignUpEmailForm` (solo email + Google disabled), `CheckEmailCard`, `CompleteSignUpForm` (Name + Password + Confirm). Nuevas rutas `/auth/signup/check-email` y `/auth/complete-signup`. Server action `signUpWithEmail()` en `lib/actions/auth.ts`. Callback route movida a `app/[locale]/auth/callback/route.ts`. Login y CompleteSignUp redirigen a `/` en vez de `/dashboard`. Botones de forms con `bg-text-primary text-others-white`. |
+| 2026-06-30 | **localeDetection: false** seteado en `i18n/routing.ts` — la raíz `/` redirige siempre a `/en`. |
+| 2026-06-30 | **Root layout corregido:** `app/layout.tsx` simplificado (eliminados html/body duplicados, solo retorna children). |
+| 2026-06-30 | **Assets agregados:** Brand images en `/public/brand/`, favicons en `/public/favicon/`, iconos SVG de Instagram/LinkedIn en `components/ui/icons.tsx`. |

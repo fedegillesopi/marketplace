@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ListingCard } from "./listing-card";
 import type { ListingWithDetails } from "@/lib/db/types";
 
@@ -6,10 +7,12 @@ type Props = {
 };
 
 export function ListingGrid({ listings }: Props) {
+  const t = useTranslations("common");
+
   if (listings.length === 0) {
     return (
       <div className="text-center py-20 text-muted-foreground">
-        <p className="text-lg">No listings found</p>
+        <p className="text-lg">{t("noResults")}</p>
       </div>
     );
   }

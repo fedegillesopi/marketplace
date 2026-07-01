@@ -3,8 +3,13 @@
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Languages } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import { Languages, Check, ChevronDown } from "lucide-react";
 
 export function LocaleSwitcher() {
   const pathname = usePathname();
@@ -12,15 +17,32 @@ export function LocaleSwitcher() {
   const locale = useLocale();
   const searchParams = useSearchParams();
 
-  const toggleLocale = () => {
-    const next = locale === "en" ? "ar" : "en";
+  const switchLocale = (next: string) => {
     router.replace(`${pathname}?${searchParams.toString()}`, { locale: next });
   };
 
   return (
-    <Button variant="ghost" size="sm" onClick={toggleLocale} className="gap-2">
-      <Languages className="h-4 w-4" />
-      {locale === "en" ? "EN" : "AR"}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-2 text-xs font-heading text-base font-light text-others-white hover:text-primary-main transition-colors duration-200"
+        >
+          <Languages className="h-4 w-4" />
+          <span className="text-xs font-medium">{locale === "en" ? "EN" : "AR"}</span>
+          <ChevronDown className="h-3 w-3" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => switchLocale("en")}>
+          English
+          {locale === "en" && <Check className="ml-auto h-4 w-4" />}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => switchLocale("ar")}>
+          العربية
+          {locale === "ar" && <Check className="ml-auto h-4 w-4" />}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

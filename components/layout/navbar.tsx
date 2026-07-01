@@ -1,0 +1,313 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { Link, useRouter, usePathname } from "@/i18n/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { Search, ChevronDown, Plus, LogOut, LayoutDashboard, Menu, X, CircleUser, Heart, Bell, ShoppingCart } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import type { User } from "@supabase/supabase-js";
+
+const categories = [
+  { key: "electronics", slug: "electronics" },
+  { key: "vehicles", slug: "vehicles" },
+  { key: "property", slug: "property" },
+  { key: "fashion", slug: "fashion" },
+  { key: "home_garden", slug: "home-garden" },
+  { key: "jobs", slug: "jobs" },
+  { key: "services", slug: "services" },
+  { key: "community", slug: "community" },
+];
+
+export function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const ct = useTranslations("common");
+  const router = useRouter();
+  const pathname = usePathname();
+  const supabase = createClient();
+
+  const isCompletingSignup = pathname.includes("/auth/complete-signup");
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setUser(data.user));
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push("/");
+    router.refresh();
+  };
+
+  const handleSell = () => {
+    if (user) {
+      router.push("/dashboard/new");
+    } else {
+      router.push("/auth/login");
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-50 w-full bg-text-primary">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-3 items-center px-2 py-4 md:px-6">
+        <div className="flex items-center gap-6">
+          <Link href="/">
+            <Image
+              src="/brand/IsoLogotype-White-Color.png"
+              alt="Off Plan International"
+              width={180}
+              height={45}
+              className="h-[30px] w-auto"
+              priority
+            />
+          </Link>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="hidden items-center gap-1 text-sm text-others-white hover:text-primary-main transition-colors md:flex"
+              >
+                All Categories
+                <ChevronDown className="h-3 w-3" strokeWidth={1} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="rounded-none">
+              <DropdownMenuItem asChild>
+                <Link href="/listings" className="cursor-pointer">
+                  All Categories
+                </Link>
+              </DropdownMenuItem>
+              {categories.map((cat) => (
+                <DropdownMenuItem key={cat.key} asChild>
+                  <Link
+                    href={`/listings?category=${cat.slug}`}
+                    className="cursor-pointer"
+                  >
+                    {ct(`categories.${cat.key}`)}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <button
+            type="button"
+            onClick={handleSell}
+            className="hidden text-sm text-others-white hover:text-primary-main transition-colors md:block"
+          >
+            Sell
+          </button>
+        </div>
+
+        <div className="flex justify-center">
+          <div className="relative w-full max-w-md">
+            <Search className="absolute left-2 top-1/2 h-6 w-6 -translate-y-1/2 text-others-grey-300" />
+            <input
+              type="text"
+              placeholder="Search..."
+              className="w-full rounded-none border border-others-grey-100 bg-white py-2 pl-8 pr-2 text-sm text-text-primary placeholder:text-others-grey-300 focus:outline-none focus:border-primary-main"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2">
+          <div className="hidden items-center gap-6 md:flex">
+            {user && !isCompletingSignup ? (
+              <div className="flex items-center gap-5">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 text-others-white hover:text-primary-main transition-colors"
+                    >
+                      <CircleUser className="h-5 w-5" strokeWidth={1} />
+                      <span className="max-w-[100px] truncate text-sm">
+                        {user.user_metadata?.full_name || "User"}
+                      </span>
+                      <ChevronDown className="h-3 w-3" strokeWidth={1} />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="rounded-none w-[200px]">
+                    <DropdownMenuItem onClick={() => router.push("/profile")}>
+                      Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => router.push("/dashboard")}>
+                      Dashboard
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => router.push("/dashboard/new")}>
+                      Publish your AD
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout}>
+                      <LogOut className="h-4 w-4" strokeWidth={1} />
+                      Logout
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Link
+                  href="/favourites"
+                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
+                >
+                  <Heart className="h-5 w-5" strokeWidth={1} />
+                </Link>
+                <button
+                  type="button"
+                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
+                >
+                  <Bell className="h-5 w-5" strokeWidth={1} />
+                </button>
+                <button
+                  type="button"
+                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
+                >
+                  <ShoppingCart className="h-5 w-5" strokeWidth={1} />
+                </button>
+              </div>
+            ) : (
+              <>
+                <Link href="/auth/signup" className="text-sm text-others-white hover:text-primary-main transition-colors duration-200">
+                  {ct("signup")}
+                </Link>
+                <Link href="/auth/login" className="text-sm text-others-white hover:text-primary-main transition-colors duration-200">
+                  {ct("login")}
+                </Link>
+              </>
+            )}
+          </div>
+
+          <button
+            className="flex size-8 items-center justify-center text-others-white md:hidden"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" strokeWidth={1} />
+          </button>
+        </div>
+      </div>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 flex bg-text-primary md:hidden">
+          <div className="relative flex w-full flex-col">
+            <button
+              className="absolute right-2 top-2 flex size-8 items-center justify-center text-others-white"
+              onClick={() => setMenuOpen(false)}
+              aria-label="Close menu"
+            >
+              <X className="h-5 w-5" strokeWidth={1} />
+            </button>
+            <nav className="flex flex-col pt-16">
+              <div className="border-t border-others-grey-50/20 mx-4 my-2" />
+              {user && !isCompletingSignup ? (
+                <>
+                  <div className="flex items-center gap-6 px-4 py-3">
+                    <Link
+                      href="/favourites"
+                      className="text-others-white hover:text-primary-main transition-colors"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <Heart className="h-5 w-5" strokeWidth={1} />
+                    </Link>
+                    <button
+                      type="button"
+                      className="text-others-white hover:text-primary-main transition-colors"
+                    >
+                      <Bell className="h-5 w-5" strokeWidth={1} />
+                    </button>
+                    <button
+                      type="button"
+                      className="text-others-white hover:text-primary-main transition-colors"
+                    >
+                      <ShoppingCart className="h-5 w-5" strokeWidth={1} />
+                    </button>
+                  </div>
+
+                  <div className="border-t border-others-grey-50/20 mx-4 my-2" />
+
+                  <Link
+                    href="/profile"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="flex items-center gap-2">
+                      <CircleUser className="h-4 w-4" strokeWidth={1} />
+                      Profile
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/dashboard"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="flex items-center gap-2">
+                      <LayoutDashboard className="h-4 w-4" strokeWidth={1} />
+                      {ct("dashboard")}
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/dashboard/new"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Plus className="h-4 w-4" strokeWidth={1} />
+                      Publish your AD
+                    </span>
+                  </Link>
+
+                  <button
+                    onClick={() => {
+                      handleLogout();
+                      setMenuOpen(false);
+                    }}
+                    className="font-heading px-4 py-3 text-base font-light text-others-white text-left hover:text-primary-main"
+                  >
+                    <span className="flex items-center gap-2">
+                      <LogOut className="h-4 w-4" strokeWidth={1} />
+                      {ct("logout")}
+                    </span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/auth/login"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {ct("login")}
+                  </Link>
+                  <Link
+                    href="/auth/signup"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {ct("signup")}
+                  </Link>
+                </>
+              )}
+              <div className="border-t border-others-grey-50/20 mx-4 my-2" />
+            </nav>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

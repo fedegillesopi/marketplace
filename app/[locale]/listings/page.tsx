@@ -1,4 +1,3 @@
-import { Header } from "@/components/layout/header";
 import { ListingGrid } from "@/components/listings/listing-grid";
 import { CategoryFilter } from "@/components/filters/category-filter";
 import { PriceRangeFilter } from "@/components/filters/price-range-filter";
@@ -22,7 +21,6 @@ export default async function ListingsPage({ searchParams }: Props) {
 
   return (
     <>
-      <Header />
       <main className="container mx-auto px-4 py-8 space-y-6">
         <h1 className="text-2xl font-bold">{t("listings")}</h1>
 
