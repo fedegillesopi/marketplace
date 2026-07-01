@@ -144,6 +144,9 @@ export function Navbar() {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="rounded-none w-[200px]">
+                    <DropdownMenuItem onClick={() => router.push("/profile")}>
+                      Profile
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => router.push("/dashboard")}>
                       Dashboard
                     </DropdownMenuItem>
@@ -235,6 +238,17 @@ export function Navbar() {
                   </div>
 
                   <div className="border-t border-others-grey-50/20 mx-4 my-2" />
+
+                  <Link
+                    href="/profile"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="flex items-center gap-2">
+                      <CircleUser className="h-4 w-4" strokeWidth={1} />
+                      Profile
+                    </span>
+                  </Link>
 
                   <Link
                     href="/dashboard"

@@ -128,6 +128,13 @@
     "developments": "المشاريع",
     "listings": "الإعلانات"
   },
+  "profile": {
+    "title": "الملف الشخصي",
+    "subtitle": "إدارة معلوماتك الشخصية",
+    "address": "العنوان",
+    "addressPlaceholder": "أدخل عنوانك في دبي",
+    "saved": "تم تحديث الملف الشخصي بنجاح"
+  },
   "footer": {
     "live_support": "الدعم المباشر",
     "follow_us": "تابعنا",

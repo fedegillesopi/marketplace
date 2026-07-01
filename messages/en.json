@@ -146,6 +146,13 @@
     "developments": "Developments",
     "listings": "Listings"
   },
+  "profile": {
+    "title": "My Profile",
+    "subtitle": "Manage your personal information",
+    "address": "Address",
+    "addressPlaceholder": "Enter your address in Dubai",
+    "saved": "Profile updated successfully"
+  },
   "footer": {
     "live_support": "Live Support",
     "follow_us": "Follow Us",
