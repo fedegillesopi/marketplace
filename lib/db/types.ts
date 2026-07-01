@@ -50,3 +50,42 @@ export type ListingWithDetails = Listing & {
   category: Category | null;
   images: ListingImage[];
 };
+
+export interface Conversation {
+  id: string;
+  listing_id: string;
+  buyer_id: string;
+  seller_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface ConversationWithDetails extends Conversation {
+  listing: {
+    id: string;
+    title: string;
+    price: number;
+    currency: Currency;
+    image_url: string | null;
+  };
+  last_message: {
+    content: string;
+    created_at: string;
+    sender_id: string;
+  } | null;
+  unread_count: number;
+  other_user: {
+    id: string;
+    full_name: string | null;
+    avatar_url: string | null;
+  };
+}
