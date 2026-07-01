@@ -2,7 +2,7 @@
 
 ## 1. Estado actual del proyecto
 
-**Última actualización:** 2026-06-30
+**Última actualización:** 2026-07-01
 
 **Features completadas:**
 - Autenticación con Supabase (login, signup, logout, sesión por cookies)
@@ -15,6 +15,9 @@
 - Container queries via `@tailwindcss/container-queries`
 - **Navbar redesign** con layout `grid-cols-3`, DropdownMenu para categorías/profile/currency/locale, logged-in state con iconos (Heart, Bell, ShoppingCart), Search centrado con bg-white
 - **Multi-step signup flow** (1. Email → 2. Check email → 3. Name + Password + Confirm), server action `signUpWithEmail()`, callback route en `auth/callback/route.ts`
+- **Chat MVP (Fase 1 - sin pagos)** — Migraciones SQL (007_conversations, 008_messages, 009_chat_functions), tablas `conversations` (con unique index por listing_id + buyer_id) y `messages` con RLS policies. 3 RPC functions (`get_conversations`, `get_conversation_details`, `get_unread_count`). Server actions en `lib/actions/chat.ts`, queries en `lib/db/chat-queries.ts`. Componentes: `ContactSellerButton`, `ChatList` (con filtro All/Unread), `ChatView` (burbujas estilo chat, polling 5s). Páginas: `/profile/chats` y `/profile/chats/[id]`. Navbar: icono MessageCircle reemplaza ShoppingCart, con badge de no-leídos (polling 30s). Namespace `chat` en i18n.
+- **Arreglo de auth para Supabase + Next.js 16** — `createDbClient()` en `lib/supabase/server.ts` extrae session token del server client y crea cliente Supabase con `Authorization: Bearer` explícito, solucionando bug de propagación de cookies entre `@supabase/ssr` 0.12.0 y Next.js 16. Refactorizadas todas las server actions para usar `createDbClient()`. Eliminado `lib/supabase/admin.ts`.
+- **Frontend: "Listings" → "Products"** — Valores de i18n actualizados en `en.json` y `ar.json` ("Listing"/"إعلان" → "Product"/"منتج"). Hardcoded strings reemplazados por i18n keys en `listing-grid.tsx` y `dashboard-listing-card.tsx`. Botón default de shadcn/ui cambiado de `bg-primary` a `bg-text-primary`.
 
 **Features en progreso:**
 - Ninguna activa
@@ -27,6 +30,9 @@
 - `hasEnvVars` en `lib/utils.ts` es un check tutorial que podría eliminarse
 - `LocaleSwitcher` y `CurrencySwitcher` existen como componentes standalone pero ya no se usan en el navbar — decidir si se eliminan o se colocan en otro lado (ej. footer)
 - `localeDetection: false` está seteado en `i18n/routing.ts` — la ruta raíz `/` siempre redirige a `/en`. Si se quiere detección por navegador, hay que re-activarlo
+- **El chat usa polling (setInterval) en vez de Supabase Realtime** — migrar a Realtime subscriptions para producción.
+- **No hay límite de caracteres en mensajes** — agregar validación server-side.
+- **`chat-queries.ts` depende de RPC functions de PostgreSQL** — si se cambia de DB hay que reimplementarlas.
 
 ---
 
@@ -78,6 +84,7 @@
 3. **Supabase para todo el backend** — Base de datos PostgreSQL, autenticación y storage de imágenes. No hay Sanity ni CMS externo.
 4. **Server Components por defecto** — Solo se usa `"use client"` cuando es necesario (interactividad del usuario, hooks de estado/efecto, contextos).
 5. **Spacing custom con prefijo `space-`** — Para no romper la escala default de Tailwind (usada por shadcn/ui), los valores de spacing del design system se definieron como `space-0` a `space-10`.
+6. **Chat MVP con polling y RPC functions** — Se priorizó velocidad de desarrollo sobre arquitectura en tiempo real. Se implementó polling vía `setInterval` (5s en `ChatView` para mensajes nuevos, 30s en Navbar para badge de no-leídos) en vez de Supabase Realtime subscriptions para evitar latencia de setup de WebSocket y complejidad de canal. Las consultas de listado de conversaciones, detalles y conteo de no-leídos se implementaron como RPC functions de PostgreSQL (`get_conversations`, `get_conversation_details`, `get_unread_count`) con `SECURITY DEFINER` para acceder a tablas protegidas por RLS de forma eficiente. Las operaciones de escritura (crear conversación, enviar mensaje, marcar como leído) se implementaron como server actions en `lib/actions/chat.ts`. **Deuda aceptada:** migrar a Realtime subscriptions para reducir latencia y polling overhead antes de producción.
 
 ---
 
