@@ -153,6 +153,20 @@
     "addressPlaceholder": "Enter your address in Dubai",
     "saved": "Profile updated successfully"
   },
+  "chat": {
+    "title": "Messages",
+    "contactSeller": "Contact Seller",
+    "newMessage": "New Message",
+    "noConversations": "No conversations yet",
+    "noUnread": "No unread messages",
+    "typeMessage": "Type a message...",
+    "loginToContact": "Log in to contact seller",
+    "all": "All",
+    "unread": "Unread",
+    "yesterday": "Yesterday",
+    "daysAgo": "{days}d ago",
+    "justNow": "Just now"
+  },
   "footer": {
     "live_support": "Live Support",
     "follow_us": "Follow Us",
