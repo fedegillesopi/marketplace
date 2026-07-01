@@ -1,46 +1,63 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Props = {
   onChange: (files: File[]) => void;
+  onRemoveExisting?: (url: string) => void;
   existingImages?: string[];
   maxImages?: number;
 };
 
 export function ImageUpload({
   onChange,
+  onRemoveExisting,
   existingImages = [],
   maxImages = 5,
 }: Props) {
-  const [previews, setPreviews] = useState<string[]>(existingImages);
-  const [files, setFiles] = useState<File[]>([]);
+  const [existingUrls, setExistingUrls] = useState<string[]>(existingImages);
+  const [newEntries, setNewEntries] = useState<{ file: File; preview: string }[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      newEntries.forEach((e) => URL.revokeObjectURL(e.preview));
+    };
+  }, [newEntries]);
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files || []);
-    const remaining = maxImages - previews.length - files.length;
+    const total = existingUrls.length + newEntries.length;
+    const remaining = maxImages - total;
     const toAdd = selected.slice(0, remaining);
 
-    const newFiles = [...files, ...toAdd];
-    setFiles(newFiles);
-    onChange(newFiles);
+    const entries = toAdd.map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
 
-    const newPreviews = toAdd.map((f) => URL.createObjectURL(f));
-    setPreviews((prev) => [...prev, ...newPreviews]);
+    setNewEntries((prev) => [...prev, ...entries]);
+    onChange([...newEntries, ...entries].map((e) => e.file));
   };
 
-  const removeImage = (index: number) => {
-    const newFiles = files.filter((_, i) => i !== index);
-    const newPreviews = previews.filter((_, i) => i !== index);
-    setFiles(newFiles);
-    setPreviews(newPreviews);
-    onChange(newFiles);
+  const removeExisting = (index: number) => {
+    const url = existingUrls[index];
+    setExistingUrls((prev) => prev.filter((_, i) => i !== index));
+    onRemoveExisting?.(url);
   };
 
-  const canAdd = previews.length < maxImages;
+  const removeNew = (index: number) => {
+    const entry = newEntries[index];
+    URL.revokeObjectURL(entry.preview);
+    const updated = newEntries.filter((_, i) => i !== index);
+    setNewEntries(updated);
+    onChange(updated.map((e) => e.file));
+  };
+
+  const totalImages = existingUrls.length + newEntries.length;
+  const canAdd = totalImages < maxImages;
 
   return (
     <div className="space-y-4">
@@ -54,16 +71,33 @@ export function ImageUpload({
       />
 
       <div className="flex flex-wrap gap-3">
-        {previews.map((preview, i) => (
-          <div key={i} className="relative group">
+        {existingUrls.map((url, i) => (
+          <div key={`existing-${url}`} className="relative group">
             <img
-              src={preview}
-              alt={`Preview ${i + 1}`}
+              src={url}
+              alt={`Existing ${i + 1}`}
               className="w-24 h-24 object-cover rounded-md border"
             />
             <button
               type="button"
-              onClick={() => removeImage(i)}
+              onClick={() => removeExisting(i)}
+              className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+
+        {newEntries.map((entry, i) => (
+          <div key={`new-${i}`} className="relative group">
+            <img
+              src={entry.preview}
+              alt={`New ${i + 1}`}
+              className="w-24 h-24 object-cover rounded-md border"
+            />
+            <button
+              type="button"
+              onClick={() => removeNew(i)}
               className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
             >
               <X className="h-4 w-4" />

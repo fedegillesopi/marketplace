@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createDbClient } from "@/lib/supabase/server";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function updateProfile(formData: FormData) {
   const supabase = await createClient();
@@ -29,7 +30,8 @@ export async function updateProfile(formData: FormData) {
   }
 
   if (Object.keys(updateData).length > 0) {
-    const { error } = await supabase
+    const db = await createDbClient();
+    const { error } = await db
       .from("profiles")
       .update(updateData)
       .eq("id", user.id);

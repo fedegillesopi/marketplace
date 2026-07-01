@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
 import { ListingForm } from "@/components/listings/listing-form";
-import { getCategories, getSubcategories } from "@/lib/db/queries";
+import { getCategoriesWithSubcategories } from "@/lib/db/queries";
 import { getTranslations } from "next-intl/server";
 
 type Props = {
@@ -33,12 +33,7 @@ export default async function EditListingPage({ params }: Props) {
   }
 
   const t = await getTranslations("listing");
-  const categories = await getCategories();
-
-  const subcategories: Record<string, Awaited<ReturnType<typeof getSubcategories>>> = {};
-  for (const cat of categories) {
-    subcategories[cat.id] = await getSubcategories(cat.id);
-  }
+  const { categories, subcategories } = await getCategoriesWithSubcategories();
 
   const initialData = {
     id: listing.id,

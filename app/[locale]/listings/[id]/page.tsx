@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
-import { getListingById } from "@/lib/db/queries";
+import { getListingById, getListings } from "@/lib/db/queries";
+import { ListingGrid } from "@/components/listings/listing-grid";
 import { MapPin, Calendar, Mail, Phone, ChevronLeft } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
@@ -143,6 +144,28 @@ export default async function ListingDetailPage({ params }: Props) {
           </div>
         </div>
       </main>
+
+      {listing.category_id && (
+        <RelatedListings categoryId={listing.category_id} currentId={listing.id} />
+      )}
     </>
+  );
+}
+
+async function RelatedListings({ categoryId, currentId }: { categoryId: string; currentId: string }) {
+  const lt = await getTranslations("listing");
+  const { listings } = await getListings({
+    category: categoryId,
+    pageSize: 4,
+  });
+  const filtered = listings.filter((l) => l.id !== currentId);
+
+  if (filtered.length === 0) return null;
+
+  return (
+    <section className="container mx-auto px-4 pb-12">
+      <h2 className="text-xl font-bold mb-6">{lt("similar")}</h2>
+      <ListingGrid listings={filtered} />
+    </section>
   );
 }

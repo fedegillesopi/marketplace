@@ -1,5 +1,5 @@
 import { createClient as createServerClient } from "@/lib/supabase/server";
-import type { ListingStatus, ListingWithDetails, Profile } from "./types";
+import type { ListingStatus, ListingWithDetails, Profile, Category } from "./types";
 
 type GetListingsParams = {
   category?: string;
@@ -104,6 +104,27 @@ export async function getProfile(userId: string) {
 
   if (error) return null;
   return data as Profile;
+}
+
+export async function getCategoriesWithSubcategories() {
+  const supabase = await createServerClient();
+
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*")
+    .order("name");
+
+  if (error) return { categories: [], subcategories: {} };
+
+  const all = (data || []) as Category[];
+  const categories = all.filter((c) => !c.parent_id);
+  const subcategories: Record<string, Category[]> = {};
+
+  for (const cat of categories) {
+    subcategories[cat.id] = all.filter((c) => c.parent_id === cat.id);
+  }
+
+  return { categories, subcategories };
 }
 
 export async function getCategories() {
