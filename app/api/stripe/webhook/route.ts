@@ -1,12 +1,19 @@
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-);
+let _supabaseAdmin: SupabaseClient | null = null;
+
+function getSupabaseAdmin(): SupabaseClient {
+  if (!_supabaseAdmin) {
+    _supabaseAdmin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    );
+  }
+  return _supabaseAdmin;
+}
 
 export async function POST(request: Request) {
   const body = await request.text();
@@ -65,8 +72,9 @@ export async function POST(request: Request) {
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   const paymentIntentId = session.payment_intent as string;
+  const db = getSupabaseAdmin();
 
-  const { data: transaction } = await supabaseAdmin
+  const { data: transaction } = await db
     .from("transactions")
     .select("id, listing_id")
     .eq("stripe_payment_intent_id", paymentIntentId)
@@ -77,19 +85,20 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     return;
   }
 
-  await supabaseAdmin
+  await db
     .from("transactions")
     .update({ status: "succeeded" })
     .eq("id", transaction.id);
 
-  await supabaseAdmin
+  await db
     .from("listings")
     .update({ status: "sold" })
     .eq("id", transaction.listing_id);
 }
 
 async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent) {
-  await supabaseAdmin
+  const db = getSupabaseAdmin();
+  await db
     .from("transactions")
     .update({ status: "failed" })
     .eq("stripe_payment_intent_id", paymentIntent.id);
@@ -97,8 +106,9 @@ async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent) {
 
 async function handleChargeRefunded(charge: Stripe.Charge) {
   const paymentIntentId = charge.payment_intent as string;
+  const db = getSupabaseAdmin();
 
-  await supabaseAdmin
+  await db
     .from("transactions")
     .update({ status: "refunded" })
     .eq("stripe_payment_intent_id", paymentIntentId);
