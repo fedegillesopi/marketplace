@@ -1,6 +1,6 @@
 "use server";
 
-import { stripe, PLATFORM_FEE_PERCENT } from "@/lib/stripe";
+import { getStripe, PLATFORM_FEE_PERCENT } from "@/lib/stripe";
 import { createClient, createDbClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
@@ -24,7 +24,7 @@ export async function createStripeAccount() {
     return { accountId: profile.stripe_account_id };
   }
 
-  const account = await stripe.accounts.create({
+  const account = await getStripe().accounts.create({
     type: "express",
     email: user.email || undefined,
     metadata: {
@@ -64,7 +64,7 @@ export async function createOnboardingLink(accountId: string) {
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-  const accountLink = await stripe.accountLinks.create({
+  const accountLink = await getStripe().accountLinks.create({
     account: accountId,
     refresh_url: `${origin}/dashboard/stripe`,
     return_url: `${origin}/dashboard/stripe/success`,
@@ -93,7 +93,7 @@ export async function getStripeStatus() {
     return { connected: false };
   }
 
-  const account = await stripe.accounts.retrieve(profile.stripe_account_id);
+  const account = await getStripe().accounts.retrieve(profile.stripe_account_id);
 
   return {
     connected: true,
@@ -155,7 +155,7 @@ export async function createCheckoutSession(listingId: string) {
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     payment_method_types: ["card"],
     line_items: [
