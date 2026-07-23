@@ -5,7 +5,7 @@ import { getUserListings } from "@/lib/db/queries";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, CreditCard } from "lucide-react";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -35,12 +35,20 @@ export default async function DashboardPage() {
               {ct("listings")}: {listings.length}
             </p>
           </div>
-          <Link href="/dashboard/new">
-            <Button className="gap-2">
-              <Plus className="h-4 w-4" />
-              {ct("createListing")}
-            </Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/dashboard/stripe">
+              <Button variant="outline" className="gap-2">
+                <CreditCard className="h-4 w-4" />
+                Payments
+              </Button>
+            </Link>
+            <Link href="/dashboard/new">
+              <Button className="gap-2">
+                <Plus className="h-4 w-4" />
+                {ct("createListing")}
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {listings.length === 0 ? (

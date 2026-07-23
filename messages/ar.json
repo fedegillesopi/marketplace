@@ -152,5 +152,31 @@
     "other_links": "روابط أخرى",
     "market_news": "أخبار السوق",
     "copyright": "© 2026 أوف بلان إنترناشيونال. جميع الحقوق محفوظة."
+  },
+  "stripe": {
+    "connectTitle": "حساب المدفوعات",
+    "connectDescription": "اربط حساب Stripe الخاص بك لتلقي المدفوعات من المشترين.",
+    "connectButton": "الربط مع Stripe",
+    "connected": "متصل",
+    "pending": "قيد الانتظار",
+    "acceptPayments": "قبول المدفوعات",
+    "receivePayouts": "استلام الأرباح",
+    "buyNow": "اشترِ الآن",
+    "buying": "جارٍ الشراء...",
+    "platformFee": "تُطبق رسوم منصة 5%",
+    "transactionHistory": "سجل المعاملات",
+    "noTransactions": "لا توجد معاملات بعد.",
+    "amount": "المبلغ",
+    "fee": "الرسوم",
+    "role": "الدور",
+    "date": "التاريخ",
+    "buyer": "مشتري",
+    "seller": "بائع",
+    "accountConnected": "تم الربط!",
+    "accountConnectedDescription": "تم الربط مع حساب Stripe بنجاح. يمكنك الآن تلقي المدفوعات من المشترين.",
+    "backToDashboard": "العودة للوحة التحكم",
+    "getStarted": "ابدأ الآن",
+    "getStartedDescription": "اربط حساب Stripe الخاص بك لبدء استلام المدفوعات مباشرة من المشترين. تُطبق رسوم منصة 5% على كل معاملة.",
+    "payments": "المدفوعات"
   }
 }

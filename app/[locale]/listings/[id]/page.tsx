@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { ContactSellerButton } from "@/components/chat/contact-seller-button";
+import { BuyNowButton } from "@/components/stripe/buy-now-button";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -124,13 +125,17 @@ export default async function ListingDetailPage({ params }: Props) {
                 </Link>
               </div>
             ) : user ? (
-              <div className="border-t pt-4">
+              <div className="border-t pt-4 space-y-3">
+                <BuyNowButton listingId={listing.id} />
                 <ContactSellerButton listingId={listing.id} />
               </div>
             ) : (
-              <div className="border-t pt-4">
+              <div className="border-t pt-4 space-y-3">
                 <Link href="/auth/login">
-                  <Button className="w-full">Log in to contact seller</Button>
+                  <Button className="w-full">Log in to buy</Button>
+                </Link>
+                <Link href="/auth/login">
+                  <Button variant="outline" className="w-full">Log in to contact seller</Button>
                 </Link>
               </div>
             )}

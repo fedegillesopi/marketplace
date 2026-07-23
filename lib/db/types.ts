@@ -8,6 +8,8 @@ export interface Profile {
   phone: string | null;
   avatar_url: string | null;
   address: string | null;
+  stripe_account_id: string | null;
+  stripe_customer_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -89,3 +91,37 @@ export interface ConversationWithDetails extends Conversation {
     avatar_url: string | null;
   };
 }
+
+export type TransactionStatus = "pending" | "succeeded" | "failed" | "refunded";
+
+export interface Transaction {
+  id: string;
+  listing_id: string;
+  buyer_id: string;
+  seller_id: string;
+  amount: number;
+  platform_fee: number;
+  seller_amount: number;
+  currency: Currency;
+  stripe_payment_intent_id: string | null;
+  stripe_transfer_id: string | null;
+  status: TransactionStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export type TransactionWithDetails = Transaction & {
+  listing: {
+    id: string;
+    title: string;
+    images: { url: string }[];
+  } | null;
+  buyer: {
+    id: string;
+    full_name: string | null;
+  } | null;
+  seller: {
+    id: string;
+    full_name: string | null;
+  } | null;
+};

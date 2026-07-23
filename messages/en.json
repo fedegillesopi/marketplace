@@ -184,5 +184,31 @@
     "other_links": "Other Links",
     "market_news": "Market News",
     "copyright": "© 2026 Off Plan International. All rights reserved."
+  },
+  "stripe": {
+    "connectTitle": "Payment Account",
+    "connectDescription": "Connect your Stripe account to receive payments from buyers.",
+    "connectButton": "Connect with Stripe",
+    "connected": "Connected",
+    "pending": "Pending",
+    "acceptPayments": "Accept payments",
+    "receivePayouts": "Receive payouts",
+    "buyNow": "Buy Now",
+    "buying": "Buying...",
+    "platformFee": "5% platform fee applies",
+    "transactionHistory": "Transaction History",
+    "noTransactions": "No transactions yet.",
+    "amount": "Amount",
+    "fee": "Fee",
+    "role": "Role",
+    "date": "Date",
+    "buyer": "Buyer",
+    "seller": "Seller",
+    "accountConnected": "Account Connected!",
+    "accountConnectedDescription": "Your Stripe account has been connected successfully. You can now receive payments from buyers.",
+    "backToDashboard": "Back to Dashboard",
+    "getStarted": "Get Started",
+    "getStartedDescription": "Connect your Stripe account to start receiving payments directly from buyers. A 5% platform fee applies to each transaction.",
+    "payments": "Payments"
   }
 }

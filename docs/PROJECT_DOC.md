@@ -2,7 +2,7 @@
 
 ## 1. Estado actual del proyecto
 
-**Última actualización:** 2026-07-01
+**Última actualización:** 2026-07-23
 
 **Features completadas:**
 - Autenticación con Supabase (login, signup, logout, sesión por cookies)
@@ -18,6 +18,7 @@
 - **Chat MVP (Fase 1 - sin pagos)** — Migraciones SQL (007_conversations, 008_messages, 009_chat_functions), tablas `conversations` (con unique index por listing_id + buyer_id) y `messages` con RLS policies. 3 RPC functions (`get_conversations`, `get_conversation_details`, `get_unread_count`). Server actions en `lib/actions/chat.ts`, queries en `lib/db/chat-queries.ts`. Componentes: `ContactSellerButton`, `ChatList` (con filtro All/Unread), `ChatView` (burbujas estilo chat, polling 5s). Páginas: `/profile/chats` y `/profile/chats/[id]`. Navbar: icono MessageCircle reemplaza ShoppingCart, con badge de no-leídos (polling 30s). Namespace `chat` en i18n.
 - **Arreglo de auth para Supabase + Next.js 16** — `createDbClient()` en `lib/supabase/server.ts` extrae session token del server client y crea cliente Supabase con `Authorization: Bearer` explícito, solucionando bug de propagación de cookies entre `@supabase/ssr` 0.12.0 y Next.js 16. Refactorizadas todas las server actions para usar `createDbClient()`. Eliminado `lib/supabase/admin.ts`.
 - **Frontend: "Listings" → "Products"** — Valores de i18n actualizados en `en.json` y `ar.json` ("Listing"/"إعلان" → "Product"/"منتج"). Hardcoded strings reemplazados por i18n keys en `listing-grid.tsx` y `dashboard-listing-card.tsx`. Botón default de shadcn/ui cambiado de `bg-primary` a `bg-text-primary`.
+- **Stripe Connect Express** — Integración completa de pagos con Stripe Connect Express. Migración SQL `010_stripe_connect.sql` (campos `stripe_account_id`/`stripe_customer_id` en profiles + tabla `transactions`). Server actions: `createStripeAccount()`, `createOnboardingLink()`, `getStripeStatus()`, `createCheckoutSession()`. Webhook handler en `app/api/stripe/webhook/route.ts` (events: `checkout.session.completed`, `payment_intent.payment_failed`, `charge.refunded`). UI: `ConnectButton`, `BuyNowButton`, `SellerStatus`, `TransactionList`. Dashboard de pagos en `/dashboard/stripe`. Platform fee: 5%. Ver `docs/PLAN_STRIPE_CONNECT.md`.
 
 **Features en progreso:**
 - Ninguna activa
