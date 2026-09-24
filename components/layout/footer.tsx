@@ -12,7 +12,7 @@ export async function Footer() {
         <div className="flex w-full flex-col justify-between gap-5 text-others-grey-100 md:flex-row">
           <div className="flex w-full flex-col gap-5">
             <Image
-              src="/brand/IsoLogotype-White-Color.png"
+              src="/brand/png/uae-resell-isologotype.png"
               alt="Off Plan International"
               width={200}
               height={50}
