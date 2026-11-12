@@ -2,6 +2,9 @@
 
 import { getStripe, PLATFORM_FEE_PERCENT } from "@/lib/stripe";
 import { createClient, createDbClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPathname } from "@/i18n/navigation";
+import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 
 export async function createStripeAccount() {
@@ -139,17 +142,21 @@ export async function createCheckoutSession(listingId: string) {
     return { error: "Seller has not connected their payment account" };
   }
 
-  const { data: existingTransaction } = await db
+  const admin = createAdminClient();
+
+  const { data: existingTransaction } = await admin
     .from("transactions")
     .select("id")
     .eq("listing_id", listingId)
     .eq("status", "pending")
-    .single();
+    .limit(1)
+    .maybeSingle();
 
   if (existingTransaction) {
     return { error: "This listing already has a pending transaction" };
   }
 
+  const locale = await getLocale();
   const amountInCents = Math.round(listing.price * 100);
   const platformFeeInCents = Math.round(amountInCents * (PLATFORM_FEE_PERCENT / 100));
 
@@ -185,8 +192,8 @@ export async function createCheckoutSession(listingId: string) {
         seller_id: listing.user_id,
       },
     },
-    success_url: `${origin}/dashboard/transactions?success=true`,
-    cancel_url: `${origin}/listings/${listingId}`,
+    success_url: `${origin}${getPathname({ href: "/dashboard/stripe", locale })}?purchase=success`,
+    cancel_url: `${origin}${getPathname({ href: `/listings/${listingId}`, locale })}`,
     metadata: {
       listing_id: listingId,
       buyer_id: user.id,
@@ -194,7 +201,7 @@ export async function createCheckoutSession(listingId: string) {
     },
   });
 
-  const { error: transactionError } = await db.from("transactions").insert({
+  const { error: transactionError } = await admin.from("transactions").insert({
     listing_id: listingId,
     buyer_id: user.id,
     seller_id: listing.user_id,
@@ -202,12 +209,14 @@ export async function createCheckoutSession(listingId: string) {
     platform_fee: listing.price * (PLATFORM_FEE_PERCENT / 100),
     seller_amount: listing.price * (1 - PLATFORM_FEE_PERCENT / 100),
     currency: "AED",
-    stripe_payment_intent_id: session.payment_intent as string,
+    stripe_checkout_session_id: session.id,
     status: "pending",
   });
 
   if (transactionError) {
     console.error("Transaction insert error:", transactionError);
+    await getStripe().checkout.sessions.expire(session.id);
+    return { error: "Could not start checkout" };
   }
 
   return { url: session.url };

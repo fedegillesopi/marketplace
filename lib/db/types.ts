@@ -103,6 +103,7 @@ export interface Transaction {
   platform_fee: number;
   seller_amount: number;
   currency: Currency;
+  stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;
   stripe_transfer_id: string | null;
   status: TransactionStatus;

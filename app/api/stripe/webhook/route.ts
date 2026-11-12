@@ -44,6 +44,12 @@ export async function POST(request: Request) {
         break;
       }
 
+      case "checkout.session.expired": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        await handleCheckoutExpired(session);
+        break;
+      }
+
       case "payment_intent.payment_failed": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
         await handlePaymentFailed(paymentIntent);
@@ -71,29 +77,56 @@ export async function POST(request: Request) {
 }
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
-  const paymentIntentId = session.payment_intent as string;
   const db = getSupabaseAdmin();
 
   const { data: transaction } = await db
     .from("transactions")
-    .select("id, listing_id")
-    .eq("stripe_payment_intent_id", paymentIntentId)
-    .single();
+    .select("id, listing_id, status")
+    .eq("stripe_checkout_session_id", session.id)
+    .maybeSingle();
 
   if (!transaction) {
-    console.error("No transaction found for payment_intent:", paymentIntentId);
+    console.error("No transaction found for checkout session:", session.id);
     return;
   }
 
-  await db
+  if (transaction.status !== "pending") return;
+
+  const paymentIntentId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : (session.payment_intent?.id ?? null);
+
+  if (session.payment_status !== "paid") {
+    await db
+      .from("transactions")
+      .update({ stripe_payment_intent_id: paymentIntentId })
+      .eq("id", transaction.id);
+    return;
+  }
+
+  const { error } = await db
     .from("transactions")
-    .update({ status: "succeeded" })
+    .update({ status: "succeeded", stripe_payment_intent_id: paymentIntentId })
     .eq("id", transaction.id);
 
-  await db
+  if (error) throw error;
+
+  const { error: listingError } = await db
     .from("listings")
     .update({ status: "sold" })
     .eq("id", transaction.listing_id);
+
+  if (listingError) throw listingError;
+}
+
+async function handleCheckoutExpired(session: Stripe.Checkout.Session) {
+  const db = getSupabaseAdmin();
+  await db
+    .from("transactions")
+    .update({ status: "failed" })
+    .eq("stripe_checkout_session_id", session.id)
+    .eq("status", "pending");
 }
 
 async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent) {

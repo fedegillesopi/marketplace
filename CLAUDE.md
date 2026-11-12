@@ -1,0 +1,79 @@
+# OPI Marketplace (UAE Resell)
+
+Marketplace de clasificados para Emiratos (Dubai) de Off Plan International, marca "UAE Resell". Los vendedores publican productos; los compradores no ven el contacto del vendedor: hablan por un chat interno y pagan con Stripe Connect Express (la plataforma cobra 5%). Solo AED. Idiomas: inglés (default) y árabe (RTL).
+
+La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar en una feature. Los planes de cada feature están en `docs/PLAN_*.md`.
+
+**Stack:** Next.js 16 (App Router, `proxy.ts` en lugar de `middleware.ts`), React 19, TypeScript, Tailwind CSS 3 + shadcn/ui, Supabase (Postgres, Auth, Storage) vía `@supabase/ssr`, next-intl 4, Stripe, Zod 4, react-hook-form, pnpm.
+
+## Idioma y estilo
+
+- Responder siempre en español, conciso y directo.
+- Docs y planes en español. Código, nombres y commits en inglés.
+- No agregar comentarios al código salvo que se pida. Preferir editar archivos existentes antes que crear nuevos.
+
+## Dónde está cada cosa
+
+| Ruta | Qué |
+|---|---|
+| `app/[locale]/` | Páginas: home, `listings`, `listings/[id]`, `dashboard` (+ `new`, `[id]/edit`, `stripe`), `profile` (+ `chats`), `auth/*` |
+| `app/api/stripe/webhook/route.ts` | Webhook de Stripe (service role, cliente propio con init lazy) |
+| `components/ui/` | Primitivas shadcn/ui |
+| `components/{listings,chat,stripe,filters,layout}/` | Componentes de feature |
+| `lib/actions/` | Server actions: `auth`, `listings`, `chat`, `profile`, `stripe` |
+| `lib/db/` | `queries.ts`, `chat-queries.ts` (RPC), `types.ts`, `schema.ts` (Zod) |
+| `lib/supabase/` | `server.ts` (`createClient`, `createDbClient`), `client.ts`, `storage.ts`, `admin.ts` (service role, hoy sin uso) |
+| `lib/stripe.ts` | `getStripe()` lazy + `PLATFORM_FEE_PERCENT` |
+| `i18n/` | `routing.ts` (`en`/`ar`, `localePrefix: "as-needed"`, `localeDetection: false`), `navigation.ts`, `request.ts` |
+| `messages/{en,ar}.json` | Traducciones; toda clave nueva va en los dos |
+| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–010) |
+| `tailwind.config.ts`, `app/globals.css` | Tokens del design system |
+| `public/brand/` | Logos UAE Resell |
+| `.opencode/agents/` | Agentes originales de opencode (los de Claude están en `.claude/agents/`) |
+
+## Comandos
+
+```bash
+pnpm dev     # servidor de desarrollo (puerto 3000)
+pnpm build   # build de producción
+pnpm lint    # ESLint
+pnpm exec tsc --noEmit   # chequeo de tipos
+```
+
+No hay tests ni stack local de Supabase: las migraciones se aplican a mano en el proyecto remoto. No conectarse ni aplicar migraciones al Supabase remoto sin pedirlo.
+
+## Reglas del proyecto
+
+**Next.js 16.** Esta versión tiene cambios respecto de lo que conocés. Ante dudas de API, leer `node_modules/next/dist/docs/`. El middleware es `proxy.ts` (combina next-intl + refresh de sesión de Supabase).
+
+**Supabase**
+- En server actions y queries con usuario: verificar con `createClient().auth.getUser()` y después usar `createDbClient()` para leer/escribir (pasa el access token como `Bearer`; arregla la propagación de cookies de `@supabase/ssr` con Next 16).
+- RLS es la autorización real. Toda tabla nueva lleva RLS y políticas por comando.
+- Service role solo en código de servidor (webhook). Nunca importarlo desde un Client Component.
+- Toda migración nueva: archivo siguiente en `supabase/migrations/`, idempotente cuando se pueda (`IF NOT EXISTS`).
+
+**Stripe**
+- El fee y los montos se calculan en el servidor, nunca desde el cliente.
+- El estado de la transacción y el paso del listing a `sold` los decide el webhook, no el redirect de éxito.
+
+**i18n**
+- Textos visibles con `getTranslations()` (server) / `useTranslations()` (client); nada hardcodeado.
+- Navegación con `Link`, `redirect`, `useRouter` de `@/i18n/navigation`, no `next/link`.
+- Respetar RTL en árabe (usar `start`/`end` en vez de `left`/`right` cuando aplique).
+- En la UI, "listing" se muestra como "Product".
+
+**Design system**
+- Usar tokens: `primary-main` (#ebc03f), `primary-dark`, `primary-light`, `text-primary`, `text-secondary`, `others-grey-*`. Nada de colores hex o arbitrarios en JSX.
+- Spacing del design system con prefijo `space-0`…`space-10`; tipografía `text-h1`…`text-h5`, `text-subtitle-*`, `text-body-1`, `text-overline`; radios `rounded-1/2/3`.
+- `cn()` de `@/lib/utils` para clases; `cva` para variantes. Íconos lucide con `strokeWidth={1}`.
+- Botones de formularios: `bg-text-primary text-others-white`.
+
+**Componentes**: Server Components por defecto; `"use client"` solo si hay interactividad o hooks. Export nombrado.
+
+**Secretos**: nunca commitear `.env.local`. Variables en `.env.example`.
+
+## Workflow
+
+- Después de un cambio relevante (componente, migración, ruta, dependencia, decisión técnica), usar el subagente `context-keeper` para actualizar `docs/CONTEXT.md` (incluida una línea en el historial).
+- Antes de mergear a `main`, pasar `reviewer` y `security-reviewer` sobre los cambios; presentan un plan de acción y Federico aprueba qué se aplica.
+- Ramas: se trabaja en `dev`, PRs a `main`. Remoto: `fedegillesopi/marketplace`.

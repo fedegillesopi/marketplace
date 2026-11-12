@@ -209,6 +209,8 @@
     "backToDashboard": "Back to Dashboard",
     "getStarted": "Get Started",
     "getStartedDescription": "Connect your Stripe account to start receiving payments directly from buyers. A 5% platform fee applies to each transaction.",
-    "payments": "Payments"
+    "payments": "Payments",
+    "purchaseSuccess": "Payment received",
+    "purchaseSuccessDescription": "Your purchase is confirmed. It may take a few seconds to appear in your history."
   }
 }

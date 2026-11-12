@@ -2,7 +2,7 @@
 
 ## 1. Estado actual del proyecto
 
-**Última actualización:** 2026-07-23
+**Última actualización:** 2026-11-12
 
 **Features completadas:**
 - Autenticación con Supabase (login, signup, logout, sesión por cookies)
@@ -16,9 +16,9 @@
 - **Navbar redesign** con layout `grid-cols-3`, DropdownMenu para categorías/profile/currency/locale, logged-in state con iconos (Heart, Bell, ShoppingCart), Search centrado con bg-white
 - **Multi-step signup flow** (1. Email → 2. Check email → 3. Name + Password + Confirm), server action `signUpWithEmail()`, callback route en `auth/callback/route.ts`
 - **Chat MVP (Fase 1 - sin pagos)** — Migraciones SQL (007_conversations, 008_messages, 009_chat_functions), tablas `conversations` (con unique index por listing_id + buyer_id) y `messages` con RLS policies. 3 RPC functions (`get_conversations`, `get_conversation_details`, `get_unread_count`). Server actions en `lib/actions/chat.ts`, queries en `lib/db/chat-queries.ts`. Componentes: `ContactSellerButton`, `ChatList` (con filtro All/Unread), `ChatView` (burbujas estilo chat, polling 5s). Páginas: `/profile/chats` y `/profile/chats/[id]`. Navbar: icono MessageCircle reemplaza ShoppingCart, con badge de no-leídos (polling 30s). Namespace `chat` en i18n.
-- **Arreglo de auth para Supabase + Next.js 16** — `createDbClient()` en `lib/supabase/server.ts` extrae session token del server client y crea cliente Supabase con `Authorization: Bearer` explícito, solucionando bug de propagación de cookies entre `@supabase/ssr` 0.12.0 y Next.js 16. Refactorizadas todas las server actions para usar `createDbClient()`. Eliminado `lib/supabase/admin.ts`.
+- **Arreglo de auth para Supabase + Next.js 16** — `createDbClient()` en `lib/supabase/server.ts` extrae session token del server client y crea cliente Supabase con `Authorization: Bearer` explícito, solucionando bug de propagación de cookies entre `@supabase/ssr` 0.12.0 y Next.js 16. Refactorizadas todas las server actions para usar `createDbClient()`.
 - **Frontend: "Listings" → "Products"** — Valores de i18n actualizados en `en.json` y `ar.json` ("Listing"/"إعلان" → "Product"/"منتج"). Hardcoded strings reemplazados por i18n keys en `listing-grid.tsx` y `dashboard-listing-card.tsx`. Botón default de shadcn/ui cambiado de `bg-primary` a `bg-text-primary`.
-- **Stripe Connect Express** — Integración completa de pagos con Stripe Connect Express. Migración SQL `010_stripe_connect.sql` (campos `stripe_account_id`/`stripe_customer_id` en profiles + tabla `transactions`). Server actions: `createStripeAccount()`, `createOnboardingLink()`, `getStripeStatus()`, `createCheckoutSession()`. Webhook handler en `app/api/stripe/webhook/route.ts` (events: `checkout.session.completed`, `payment_intent.payment_failed`, `charge.refunded`). UI: `ConnectButton`, `BuyNowButton`, `SellerStatus`, `TransactionList`. Dashboard de pagos en `/dashboard/stripe`. Platform fee: 5%. Ver `docs/PLAN_STRIPE_CONNECT.md`.
+- **Stripe Connect Express** — Integración completa de pagos con Stripe Connect Express. Migración SQL `010_stripe_connect.sql` (campos `stripe_account_id`/`stripe_customer_id` en profiles + tabla `transactions`). Server actions: `createStripeAccount()`, `createOnboardingLink()`, `getStripeStatus()`, `createCheckoutSession()`. Webhook handler en `app/api/stripe/webhook/route.ts` (events: `checkout.session.completed`, `checkout.session.expired`, `payment_intent.payment_failed`, `charge.refunded`). UI: `ConnectButton`, `BuyNowButton`, `SellerStatus`, `TransactionList`. Dashboard de pagos en `/dashboard/stripe`. Platform fee: 5%. Las escrituras en `transactions` se hacen solo con service role (`createAdminClient()` en `createCheckoutSession` y el webhook); la migración `011_transactions_rls_fix.sql` eliminó las políticas INSERT/UPDATE abiertas. Ver `docs/PLAN_STRIPE_CONNECT.md`.
 
 **Features en progreso:**
 - Ninguna activa
@@ -34,6 +34,8 @@
 - **El chat usa polling (setInterval) en vez de Supabase Realtime** — migrar a Realtime subscriptions para producción.
 - **No hay límite de caracteres en mensajes** — agregar validación server-side.
 - **`chat-queries.ts` depende de RPC functions de PostgreSQL** — si se cambia de DB hay que reimplementarlas.
+- **Webhook de Stripe sin idempotencia explícita** — se apoya en que solo actualiza transacciones `pending`. No guarda `event.id`.
+- **`payment_intent.payment_failed` solo encuentra transacciones ya vinculadas a un PaymentIntent**; un pago rechazado dentro de Checkout deja la transacción `pending` hasta que la sesión vence (`checkout.session.expired` la pasa a `failed`).
 
 ---
 
@@ -43,12 +45,12 @@
 
 | Paquete | Versión | Propósito |
 |---------|---------|-----------|
-| `next` | latest (15.x) | Framework React con App Router |
-| `react` | ^19.0.0 | UI library |
+| `next` | latest (16.2.9 instalada) | Framework React con App Router; middleware en `proxy.ts` |
+| `react` | ^19.0.0 (19.2.7) | UI library |
 | `react-dom` | ^19.0.0 | Renderizado React |
 | `next-intl` | ^4.13.0 | Internacionalización (en/ar) |
-| `@supabase/ssr` | latest | Supabase Auth con soporte SSR |
-| `@supabase/supabase-js` | latest | Cliente Supabase (DB, Auth, Storage) |
+| `@supabase/ssr` | latest (0.12.0) | Supabase Auth con soporte SSR |
+| `@supabase/supabase-js` | latest (2.108.2) | Cliente Supabase (DB, Auth, Storage) |
 | `tailwindcss` | ^3.4.1 | CSS utility framework |
 | `tailwindcss-animate` | ^1.0.7 | Animaciones Tailwind |
 | `@tailwindcss/container-queries` | ^0.1.1 | Container queries en Tailwind |
@@ -63,6 +65,7 @@
 | `zustand` | ^5.0.14 | Estado global liviano |
 | `date-fns` | ^4.4.0 | Manipulación de fechas |
 | `@hookform/resolvers` | ^5.4.0 | Bridge Zod + react-hook-form |
+| `stripe` | ^22.3.2 | SDK de Stripe (Connect Express, Checkout, webhooks) |
 
 ### Dependencias de desarrollo
 
@@ -91,7 +94,7 @@
 
 ## 3. Arquitectura de componentes
 
-Total: **23 componentes** (8 Server, 15 Client)
+Total: **39 componentes** (11 Server, 28 Client)
 
 ### UI primitives (shadcn/ui) — Server / Props only
 
@@ -132,6 +135,16 @@ Total: **23 componentes** (8 Server, 15 Client)
 | `SignUpEmailForm` | `components/sign-up-email-form.tsx` | Client | div attrs | Server action `signUpWithEmail()` — solo email + Google disabled |
 | `CheckEmailCard` | `components/check-email-card.tsx` | Client | `{ email: string }` | Server action `signUpWithEmail()` (resend) |
 | `CompleteSignUpForm` | `components/complete-signup-form.tsx` | Client | div attrs | `supabase.auth.updateUser()` (name + password) |
+| `ProfileForm` | `components/profile-form.tsx` | Client | perfil | Server action `updateProfile()` (nombre, teléfono, dirección, avatar) |
+| `Footer` | `components/layout/footer.tsx` | Server | Ninguna | Branding UAE Resell + redes |
+| `ContactSellerButton` | `components/chat/contact-seller-button.tsx` | Client | listing | `getOrCreateConversation()` |
+| `ChatList` | `components/chat/chat-list.tsx` | Client | conversaciones | Filtro All/Unread |
+| `ChatView` | `components/chat/chat-view.tsx` | Client | conversación + mensajes | `sendMessage()`, `markAsRead()`, polling 5s |
+| `BuyNowButton` | `components/stripe/buy-now-button.tsx` | Client | listing | `createCheckoutSession()` |
+| `ConnectButton` | `components/stripe/connect-button.tsx` | Client | estado | `createStripeAccount()` + `createOnboardingLink()` |
+| `SellerStatus` | `components/stripe/seller-status.tsx` | Client | estado Stripe | `getStripeStatus()` |
+| `TransactionList` | `components/stripe/transaction-list.tsx` | Server | transacciones | Props |
+| `Table` | `components/ui/table.tsx` | Server | HTML table attrs | shadcn/ui |
 
 ### Navbar — comportamiento interno
 
@@ -189,6 +202,9 @@ Layout: `grid-cols-3` con `max-w-[1440px]`. Search input: `bg-white`, íconos co
 | `full_name` | `text` | Nullable |
 | `phone` | `text` | Nullable |
 | `avatar_url` | `text` | Nullable |
+| `address` | `text` | Nullable (006) |
+| `stripe_account_id` | `text` | Nullable, cuenta Express del vendedor (010) |
+| `stripe_customer_id` | `text` | Nullable (010) |
 | `created_at` | `timestamptz` | Default `now()` |
 | `updated_at` | `timestamptz` | Default `now()` |
 
@@ -201,6 +217,52 @@ Layout: `grid-cols-3` con `max-w-[1440px]`. Search input: `bg-white`, íconos co
 | `url` | `text` | NOT NULL (URL pública en Supabase Storage) |
 | `order` | `integer` | NOT NULL (0 = imagen principal) |
 | `created_at` | `timestamptz` | Default `now()` |
+
+**`conversations`** (007) — Chat entre comprador y vendedor por producto
+
+| Columna | Tipo | Notas |
+|---------|------|-------|
+| `id` | `uuid` | PK |
+| `listing_id` | `uuid` | FK → `listings.id` |
+| `buyer_id` / `seller_id` | `uuid` | FK → `profiles.id` |
+| `created_at` / `updated_at` | `timestamptz` | |
+
+Índice único `(listing_id, buyer_id)`. RLS: SELECT para comprador o vendedor; INSERT solo si `auth.uid() = buyer_id`.
+
+**`messages`** (008)
+
+| Columna | Tipo | Notas |
+|---------|------|-------|
+| `id` | `uuid` | PK |
+| `conversation_id` | `uuid` | FK → `conversations.id` |
+| `sender_id` | `uuid` | FK → `profiles.id` |
+| `content` | `text` | NOT NULL, sin límite de largo |
+| `created_at` | `timestamptz` | |
+| `read_at` | `timestamptz` | Nullable |
+
+RLS: SELECT/UPDATE para participantes; INSERT con `sender_id = auth.uid()` y participante.
+
+**RPC functions** (009, endurecidas en 012; `SECURITY DEFINER`, `search_path = public`, solo `authenticated`): `get_conversations(current_user_id)`, `get_conversation_details(conversation_id, current_user_id)`, `get_unread_count(current_user_id)`. Si `current_user_id` no es `auth.uid()` devuelven vacío (o 0), así que hay que llamarlas con `createDbClient()`.
+
+**`transactions`** (010, 011, 013)
+
+| Columna | Tipo | Notas |
+|---------|------|-------|
+| `id` | `uuid` | PK |
+| `listing_id` | `uuid` | FK → `listings.id` |
+| `buyer_id` / `seller_id` | `uuid` | FK → `profiles.id` |
+| `amount` / `platform_fee` / `seller_amount` | `numeric` | Calculados en servidor (fee 5%) |
+| `currency` | `text` | Default `'AED'` |
+| `stripe_checkout_session_id` | `text` | Único (013). Vincula la transacción con la Checkout Session |
+| `stripe_payment_intent_id` / `stripe_transfer_id` | `text` | Nullable. El PaymentIntent lo completa el webhook al pagar |
+| `status` | `text` | `pending`, `succeeded`, `failed`, `refunded` |
+| `created_at` / `updated_at` | `timestamptz` | Trigger de `updated_at` |
+
+RLS: solo SELECT para comprador o vendedor. Sin políticas de escritura: inserta y actualiza el servidor con service role.
+
+### Migraciones
+
+`supabase/migrations/001`–`013`, se aplican a mano en el proyecto remoto, en orden.
 
 ### Tipos TypeScript
 
@@ -246,12 +308,15 @@ Definidas en `lib/db/queries.ts`:
 
 ### Storage
 
-Bucket: `listing-images` (público). Las imágenes se suben con path `{userId}/{listingId}/{order}-{filename}`.
+Bucket `listing-images` (público): path `{userId}/{listingId}/{order}-{filename}`.
+Bucket `avatars` (público, 006): avatares de perfil.
 
 ### Clientes Supabase
 
 - **Server**: `lib/supabase/server.ts` — `createServerClient` de `@supabase/ssr` con manejo de cookies. Usar en Server Components y Server Actions.
 - **Client**: `lib/supabase/client.ts` — `createBrowserClient` de `@supabase/ssr`. Usar en Client Components.
+- **DB con sesión**: `createDbClient()` en `lib/supabase/server.ts` — cliente con `Authorization: Bearer <access_token>`. Usar en server actions y queries después de `auth.getUser()`.
+- **Admin**: `lib/supabase/admin.ts` — `createAdminClient()` con service role, solo servidor. Hoy lo usa `createCheckoutSession` para `transactions`; el webhook tiene su propio cliente lazy.
 - **Storage**: `lib/supabase/storage.ts` — `uploadImage`, `deleteImage`, `getImagePath` para el bucket `listing-images`.
 
 ---
@@ -262,6 +327,10 @@ Bucket: `listing-images` (público). Las imágenes se suben con path `{userId}/{
 |----------|---------|-------------|
 | `NEXT_PUBLIC_SUPABASE_URL` | ✅ Sí | URL del proyecto Supabase (ej: `https://xxxx.supabase.co`) |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✅ Sí | Publishable (o anon) key de Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | ❌ No | Service role de Supabase (webhook y `createAdminClient()`) |
+| `STRIPE_SECRET_KEY` | ❌ No | Secret key de Stripe |
+| `STRIPE_WEBHOOK_SECRET` | ❌ No | Secreto de firma del webhook `/api/stripe/webhook` |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | ✅ Sí | Publishable key de Stripe |
 | `NEXT_PUBLIC_SITE_URL` | ✅ Sí | URL base del sitio (ej: `http://localhost:3000`). Usada en `signUpWithEmail()` para armar el `emailRedirectTo` del callback |
 | `VERCEL_URL` | ❌ No | Seteada automáticamente en Vercel. Usada como fallback para `metadataBase` |
 
@@ -279,6 +348,12 @@ Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-nee
 | `/[locale]/dashboard` | Dinámica (auth) | `supabase.auth.getUser()`, `getUserListings()` | Navbar, DashboardListingCard |
 | `/[locale]/dashboard/new` | Dinámica (auth) | `supabase.auth.getUser()`, `getCategories()`, subcategorías | Navbar, ListingForm (create) |
 | `/[locale]/dashboard/[id]/edit` | Dinámica (params + auth) | `supabase.auth.getUser()`, listing query, `getCategories()`, subcategorías | Navbar, ListingForm (edit) |
+| `/[locale]/dashboard/stripe` | Dinámica (auth) | `getStripeStatus()`, transacciones | SellerStatus, ConnectButton, TransactionList |
+| `/[locale]/dashboard/stripe/success` | Dinámica (auth) | Ninguno | Retorno del onboarding de Stripe |
+| `/[locale]/profile` | Dinámica (auth) | `getProfile()` | ProfileForm |
+| `/[locale]/profile/chats` | Dinámica (auth) | `getConversations()` | ChatList |
+| `/[locale]/profile/chats/[id]` | Dinámica (auth) | `getConversation()`, `getMessages()` | ChatView |
+| `/api/stripe/webhook` | API (POST) | Service role | Webhook de Stripe |
 | `/[locale]/auth/login` | Estática | Ninguno | LoginForm (redirect a `/`) |
 | `/[locale]/auth/signup` | Estática | Ninguno | SignUpEmailForm (solo email) |
 | `/[locale]/auth/signup/check-email` | Dinámica (searchParams) | Ninguno (lee `?email=` de URL) | CheckEmailCard |
@@ -419,3 +494,6 @@ Escala custom (no reemplaza la default de Tailwind):
 | 2026-06-30 | **localeDetection: false** seteado en `i18n/routing.ts` — la raíz `/` redirige siempre a `/en`. |
 | 2026-06-30 | **Root layout corregido:** `app/layout.tsx` simplificado (eliminados html/body duplicados, solo retorna children). |
 | 2026-06-30 | **Assets agregados:** Brand images en `/public/brand/`, favicons en `/public/favicon/`, iconos SVG de Instagram/LinkedIn en `components/ui/icons.tsx`. |
+| 2026-11-12 | **Setup de Claude Code:** `CLAUDE.md`, `.claude/launch.json` y subagentes `context-keeper`, `reviewer`, `security-reviewer` en `.claude/agents/`. **Seguridad Stripe:** migración `011_transactions_rls_fix.sql` elimina las políticas INSERT/UPDATE abiertas de `transactions`; `createCheckoutSession` escribe con `createAdminClient()`. CONTEXT.md sincronizado con el código (Next 16, tablas de chat y transacciones, env vars de Stripe). |
+| 2026-11-12 | **Seguridad chat:** migración `012_chat_functions_auth.sql` — las RPC del chat solo responden para `auth.uid()`, fijan `search_path` y se revoca `EXECUTE` a `anon`. Sin cambios en la app. |
+| 2026-11-12 | **Fix flujo de compra Stripe:** migración `013_transactions_checkout_session.sql` agrega `stripe_checkout_session_id`. `createCheckoutSession` guarda el id de la sesión (el PaymentIntent no existe hasta el pago) y si falla el insert expira la sesión. El webhook busca por sesión, completa el PaymentIntent, solo procesa transacciones `pending` y maneja `checkout.session.expired` para liberar el producto. `success_url` va a `/dashboard/stripe?purchase=success` (con aviso traducido) y `success_url`/`cancel_url` respetan el locale. |

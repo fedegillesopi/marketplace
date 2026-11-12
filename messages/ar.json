@@ -177,6 +177,8 @@
     "backToDashboard": "العودة للوحة التحكم",
     "getStarted": "ابدأ الآن",
     "getStartedDescription": "اربط حساب Stripe الخاص بك لبدء استلام المدفوعات مباشرة من المشترين. تُطبق رسوم منصة 5% على كل معاملة.",
-    "payments": "المدفوعات"
+    "payments": "المدفوعات",
+    "purchaseSuccess": "تم استلام الدفع",
+    "purchaseSuccessDescription": "تم تأكيد عملية الشراء. قد يستغرق ظهورها في السجل بضع ثوانٍ."
   }
 }

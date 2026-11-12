@@ -5,9 +5,16 @@ import { SellerStatus } from "@/components/stripe/seller-status";
 import { TransactionList } from "@/components/stripe/transaction-list";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CheckCircle } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
-export default async function StripeDashboardPage() {
+export default async function StripeDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ purchase?: string }>;
+}) {
+  const { purchase } = await searchParams;
+  const t = await getTranslations("stripe");
   const supabase = await createClient();
   const {
     data: { user },
@@ -25,6 +32,18 @@ export default async function StripeDashboardPage() {
         </Link>
         <h1 className="text-2xl font-bold">Payments</h1>
       </div>
+
+      {purchase === "success" && (
+        <Card className="border-primary-main bg-primary-light">
+          <CardContent className="flex items-start gap-3 pt-6">
+            <CheckCircle className="h-5 w-5 shrink-0 text-primary-dark" strokeWidth={1} />
+            <div>
+              <p className="font-medium text-text-primary">{t("purchaseSuccess")}</p>
+              <p className="text-sm text-text-secondary">{t("purchaseSuccessDescription")}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <SellerStatus />
