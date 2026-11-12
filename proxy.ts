@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import createIntlMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
@@ -6,9 +6,9 @@ import { routing } from "./i18n/routing";
 const intlMiddleware = createIntlMiddleware(routing);
 
 export async function proxy(request: NextRequest) {
-  try {
-    const response = intlMiddleware(request);
+  const response = intlMiddleware(request);
 
+  try {
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
@@ -30,11 +30,11 @@ export async function proxy(request: NextRequest) {
     );
 
     await supabase.auth.getUser();
-    return response;
   } catch (error) {
     console.error("Proxy error:", error);
-    return NextResponse.next();
   }
+
+  return response;
 }
 
 export const config = {

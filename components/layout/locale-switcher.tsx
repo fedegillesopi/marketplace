@@ -26,7 +26,7 @@ export function LocaleSwitcher() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-2 text-xs font-heading text-base font-light text-others-white hover:text-primary-main transition-colors duration-200"
+          className="flex items-center gap-2 text-xs font-heading text-base font-light text-others-white hover:text-sand transition-colors duration-200"
         >
           <Languages className="h-4 w-4" />
           <span className="text-xs font-medium">{locale === "en" ? "EN" : "AR"}</span>

@@ -380,23 +380,25 @@ Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-nee
 
 ### Colores brand
 
+Paleta UAE Resell (adoptada el 2026-11-12, reemplaza al dorado). Definida en `tailwind.config.ts`; los mismos hex en `lib/brand.ts` para imágenes generadas.
+
 | Token | Valor | Uso |
 |-------|-------|-----|
-| `primary-main` | `#ebc03f` | Dorado principal (marcas, CTAs, hover navbar) |
-| `primary-dark` | `#827254` | Dorado oscuro |
-| `primary-light` | `#f9ecc5` | Dorado claro / fondos |
-| `text-primary` | `#1c1c1c` | Texto principal (también usado como bg de botones en forms) |
-| `text-secondary` | `#333333` | Texto secundario |
-| `text-hint` | `whitesmoke` | Texto de ayuda / placeholder |
-| `others-white` | `#ffffff` | Blanco (texto en navbar, texto de botones) |
-| `others-black` | `#000000` | Negro |
-| `others-grey-50/100/200/300/400/500` | `#dbdbdb` → `#242424` | Escala de grises |
+| `primary-main` | `#0B5D4B` (emerald) | Color principal: navbar, botón default, badges de no leídos |
+| `primary-dark` | `#063A30` (deep pine) | Footer, encabezados, chips activos |
+| `primary-light` | `#D6EBE3` (mint) | Fondos suaves, avisos |
+| `text-primary` | `#063A30` | Texto principal |
+| `text-secondary` | `#5B6B64` | Texto secundario, placeholders |
+| `sand` / `sand-line` | `#E9DCC3` / `#D9CDB4` | Superficies / bordes |
+| `cream` | `#FAF6EE` | Fondo de página, texto sobre emerald |
+| `saffron` / `saffron-foreground` | `#F2A316` / `#2A1B02` | Solo acciones de dinero (`<Button variant="money">`) |
+| `others-*` | blancos, negro, grises | Heredados |
 
-Uso en clases: `bg-primary-main`, `text-text-primary`, `border-others-grey-100`, etc.
+Logo: `components/brand/logo.tsx` (`Logo`, `LogoMark`, prop `tone`). Íconos y Open Graph generados en `app/[locale]/icon.svg`, `apple-icon.tsx`, `opengraph-image.tsx`, `twitter-image.tsx` (dentro de `[locale]` porque el proxy reescribe todo lo que no es un archivo estático).
 
 ### Colores shadcn/ui (CSS variables)
 
-Definidos en `app/globals.css` como `hsl(var(--variable))`. Soportan dark mode con selector `.dark`.
+Definidos en `app/globals.css` como `hsl(var(--variable))`. En modo claro están mapeados a la paleta: background cream, primary emerald, secondary/accent sand, border sand-line, ring emerald. El modo `.dark` sigue con los valores neutros del starter.
 
 - `--background`, `--foreground`, `--card`, `--popover`
 - `--primary`, `--primary-foreground` (shadcn — distintos de `primary-main`)
@@ -497,3 +499,4 @@ Escala custom (no reemplaza la default de Tailwind):
 | 2026-11-12 | **Setup de Claude Code:** `CLAUDE.md`, `.claude/launch.json` y subagentes `context-keeper`, `reviewer`, `security-reviewer` en `.claude/agents/`. **Seguridad Stripe:** migración `011_transactions_rls_fix.sql` elimina las políticas INSERT/UPDATE abiertas de `transactions`; `createCheckoutSession` escribe con `createAdminClient()`. CONTEXT.md sincronizado con el código (Next 16, tablas de chat y transacciones, env vars de Stripe). |
 | 2026-11-12 | **Seguridad chat:** migración `012_chat_functions_auth.sql` — las RPC del chat solo responden para `auth.uid()`, fijan `search_path` y se revoca `EXECUTE` a `anon`. Sin cambios en la app. |
 | 2026-11-12 | **Fix flujo de compra Stripe:** migración `013_transactions_checkout_session.sql` agrega `stripe_checkout_session_id`. `createCheckoutSession` guarda el id de la sesión (el PaymentIntent no existe hasta el pago) y si falla el insert expira la sesión. El webhook busca por sesión, completa el PaymentIntent, solo procesa transacciones `pending` y maneja `checkout.session.expired` para liberar el producto. `success_url` va a `/dashboard/stripe?purchase=success` (con aviso traducido) y `success_url`/`cancel_url` respetan el locale. |
+| 2026-11-12 | **Branding nuevo UAE Resell:** paleta emerald/pine/sand/cream/saffron en Tailwind y variables shadcn; `Logo` en navbar y footer; variante `money` de `Button` para Buy now; favicon, apple-icon y Open Graph generados (se eliminaron las imágenes del starter y el `favicon.ico`); metadata del sitio con nombre UAE Resell. |

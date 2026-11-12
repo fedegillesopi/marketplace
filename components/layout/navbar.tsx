@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
+import { Logo } from "@/components/brand/logo";
 import { createClient } from "@/lib/supabase/client";
 import { Search, ChevronDown, Plus, LogOut, LayoutDashboard, Menu, X, CircleUser, Heart, Bell, MessageCircle } from "lucide-react";
 import {
@@ -91,25 +91,18 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-text-primary">
+    <header className="sticky top-0 z-50 w-full bg-primary-main">
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-3 items-center px-2 py-4 md:px-6">
         <div className="flex items-center gap-6">
-          <Link href="/">
-            <Image
-              src="/brand/png/uae-resell-isologotype.png"
-              alt="Off Plan International"
-              width={180}
-              height={45}
-              className="h-[30px] w-auto"
-              priority
-            />
+          <Link href="/" aria-label="UAE Resell">
+            <Logo tone="dark" />
           </Link>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="hidden items-center gap-1 text-sm text-others-white hover:text-primary-main transition-colors md:flex"
+                className="hidden items-center gap-1 text-sm text-others-white hover:text-sand transition-colors md:flex"
               >
                 All Categories
                 <ChevronDown className="h-3 w-3" strokeWidth={1} />
@@ -137,7 +130,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={handleSell}
-            className="hidden text-sm text-others-white hover:text-primary-main transition-colors md:block"
+            className="hidden text-sm text-others-white hover:text-sand transition-colors md:block"
           >
             Sell
           </button>
@@ -145,11 +138,11 @@ export function Navbar() {
 
         <div className="flex justify-center">
           <div className="relative w-full max-w-md">
-            <Search className="absolute left-2 top-1/2 h-6 w-6 -translate-y-1/2 text-others-grey-300" />
+            <Search className="absolute left-2 top-1/2 h-6 w-6 -translate-y-1/2 text-text-secondary" />
             <input
               type="text"
               placeholder="Search..."
-              className="w-full rounded-none border border-others-grey-100 bg-white py-2 pl-8 pr-2 text-sm text-text-primary placeholder:text-others-grey-300 focus:outline-none focus:border-primary-main"
+              className="w-full rounded-none border border-transparent bg-cream py-2 pl-8 pr-2 text-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-sand"
             />
           </div>
         </div>
@@ -162,7 +155,7 @@ export function Navbar() {
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="flex items-center gap-2 text-others-white hover:text-primary-main transition-colors"
+                      className="flex items-center gap-2 text-others-white hover:text-sand transition-colors"
                     >
                       <CircleUser className="h-5 w-5" strokeWidth={1} />
                       <span className="max-w-[100px] truncate text-sm">
@@ -190,23 +183,23 @@ export function Navbar() {
                 </DropdownMenu>
                 <Link
                   href="/favourites"
-                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
+                  className="flex items-center gap-1 text-others-white hover:text-sand transition-colors"
                 >
                   <Heart className="h-5 w-5" strokeWidth={1} />
                 </Link>
                 <button
                   type="button"
-                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors"
+                  className="flex items-center gap-1 text-others-white hover:text-sand transition-colors"
                 >
                   <Bell className="h-5 w-5" strokeWidth={1} />
                 </button>
                 <Link
                   href="/profile/chats"
-                  className="flex items-center gap-1 text-others-white hover:text-primary-main transition-colors relative"
+                  className="flex items-center gap-1 text-others-white hover:text-sand transition-colors relative"
                 >
                   <MessageCircle className="h-5 w-5" strokeWidth={1} />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-primary-main text-white">
+                    <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-cream text-primary-dark">
                       {unreadCount > 9 ? "9+" : unreadCount}
                     </span>
                   )}
@@ -214,10 +207,10 @@ export function Navbar() {
               </div>
             ) : (
               <>
-                <Link href="/auth/signup" className="text-sm text-others-white hover:text-primary-main transition-colors duration-200">
+                <Link href="/auth/signup" className="text-sm text-others-white hover:text-sand transition-colors duration-200">
                   {ct("signup")}
                 </Link>
-                <Link href="/auth/login" className="text-sm text-others-white hover:text-primary-main transition-colors duration-200">
+                <Link href="/auth/login" className="text-sm text-others-white hover:text-sand transition-colors duration-200">
                   {ct("login")}
                 </Link>
               </>
@@ -235,7 +228,7 @@ export function Navbar() {
       </div>
 
       {menuOpen && (
-        <div className="fixed inset-0 z-50 flex bg-text-primary md:hidden">
+        <div className="fixed inset-0 z-50 flex bg-primary-main md:hidden">
           <div className="relative flex w-full flex-col">
             <button
               className="absolute right-2 top-2 flex size-8 items-center justify-center text-others-white"
@@ -251,20 +244,20 @@ export function Navbar() {
                   <div className="flex items-center gap-6 px-4 py-3">
                     <Link
                       href="/favourites"
-                      className="text-others-white hover:text-primary-main transition-colors"
+                      className="text-others-white hover:text-sand transition-colors"
                       onClick={() => setMenuOpen(false)}
                     >
                       <Heart className="h-5 w-5" strokeWidth={1} />
                     </Link>
                     <button
                       type="button"
-                      className="text-others-white hover:text-primary-main transition-colors"
+                      className="text-others-white hover:text-sand transition-colors"
                     >
                       <Bell className="h-5 w-5" strokeWidth={1} />
                     </button>
                     <Link
                       href="/profile/chats"
-                      className="text-others-white hover:text-primary-main transition-colors"
+                      className="text-others-white hover:text-sand transition-colors"
                       onClick={() => setMenuOpen(false)}
                     >
                       <MessageCircle className="h-5 w-5" strokeWidth={1} />
@@ -275,7 +268,7 @@ export function Navbar() {
 
                   <Link
                     href="/profile"
-                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-sand"
                     onClick={() => setMenuOpen(false)}
                   >
                     <span className="flex items-center gap-2">
@@ -286,7 +279,7 @@ export function Navbar() {
 
                   <Link
                     href="/dashboard"
-                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-sand"
                     onClick={() => setMenuOpen(false)}
                   >
                     <span className="flex items-center gap-2">
@@ -297,7 +290,7 @@ export function Navbar() {
 
                   <Link
                     href="/dashboard/new"
-                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-sand"
                     onClick={() => setMenuOpen(false)}
                   >
                     <span className="flex items-center gap-2">
@@ -311,7 +304,7 @@ export function Navbar() {
                       handleLogout();
                       setMenuOpen(false);
                     }}
-                    className="font-heading px-4 py-3 text-base font-light text-others-white text-left hover:text-primary-main"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white text-left hover:text-sand"
                   >
                     <span className="flex items-center gap-2">
                       <LogOut className="h-4 w-4" strokeWidth={1} />
@@ -323,14 +316,14 @@ export function Navbar() {
                 <>
                   <Link
                     href="/auth/login"
-                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-sand"
                     onClick={() => setMenuOpen(false)}
                   >
                     {ct("login")}
                   </Link>
                   <Link
                     href="/auth/signup"
-                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-primary-main"
+                    className="font-heading px-4 py-3 text-base font-light text-others-white no-underline hover:text-sand"
                     onClick={() => setMenuOpen(false)}
                   >
                     {ct("signup")}

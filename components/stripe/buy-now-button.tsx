@@ -25,7 +25,7 @@ export function BuyNowButton({ listingId }: { listingId: string }) {
   }
 
   return (
-    <Button onClick={handleBuy} disabled={loading} className="w-full">
+    <Button variant="money" onClick={handleBuy} disabled={loading} className="w-full">
       {loading ? (
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
       ) : (

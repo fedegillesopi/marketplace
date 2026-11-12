@@ -132,7 +132,7 @@ export default async function ListingDetailPage({ params }: Props) {
             ) : (
               <div className="border-t pt-4 space-y-3">
                 <Link href="/auth/login">
-                  <Button className="w-full">Log in to buy</Button>
+                  <Button variant="money" className="w-full">Log in to buy</Button>
                 </Link>
                 <Link href="/auth/login">
                   <Button variant="outline" className="w-full">Log in to contact seller</Button>

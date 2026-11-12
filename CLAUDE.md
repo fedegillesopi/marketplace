@@ -1,6 +1,6 @@
 # OPI Marketplace (UAE Resell)
 
-Marketplace de clasificados para Emiratos (Dubai) de Off Plan International, marca "UAE Resell". Los vendedores publican productos; los compradores no ven el contacto del vendedor: hablan por un chat interno y pagan con Stripe Connect Express (la plataforma cobra 5%). Solo AED. Idiomas: inglés (default) y árabe (RTL).
+Marketplace de usados tipo eBay para Emiratos (Dubai) de Off Plan International, marca "UAE Resell". El brief de producto y el roadmap por fases están en el doc "UAE Resell — Roadmap de producto" (https://claude.ai/artifact/AtFDvvHaXVAUbgsPf7EfmR). Los vendedores publican productos; los compradores no ven el contacto del vendedor: hablan por un chat interno y pagan con Stripe Connect Express (la plataforma cobra 5%). Solo AED. Idiomas: inglés (default) y árabe (RTL).
 
 La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar en una feature. Los planes de cada feature están en `docs/PLAN_*.md`.
 
@@ -28,7 +28,7 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `messages/{en,ar}.json` | Traducciones; toda clave nueva va en los dos |
 | `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–010) |
 | `tailwind.config.ts`, `app/globals.css` | Tokens del design system |
-| `public/brand/` | Logos UAE Resell |
+| `public/brand/` | Logos. Los vigentes son `svg/uae-resell-mark*.svg`; el resto es el branding anterior |
 | `.opencode/agents/` | Agentes originales de opencode (los de Claude están en `.claude/agents/`) |
 
 ## Comandos
@@ -63,10 +63,11 @@ No hay tests ni stack local de Supabase: las migraciones se aplican a mano en el
 - En la UI, "listing" se muestra como "Product".
 
 **Design system**
-- Usar tokens: `primary-main` (#ebc03f), `primary-dark`, `primary-light`, `text-primary`, `text-secondary`, `others-grey-*`. Nada de colores hex o arbitrarios en JSX.
+- Paleta UAE Resell (desde 2026-11-12): `primary-main` emerald #0B5D4B (principal), `primary-dark` deep pine #063A30 (encabezados, footer, texto), `primary-light` mint #D6EBE3, `sand` #E9DCC3 (superficies), `sand-line` #D9CDB4 (bordes), `cream` #FAF6EE (fondo), `saffron` #F2A316 **solo para acciones de dinero** (Buy now, pagar): `<Button variant="money">`. Texto: `text-text-primary` (pine), `text-text-secondary` #5B6B64. Nada de colores hex o arbitrarios en JSX; los hex solo viven en `tailwind.config.ts`, `app/globals.css` y `lib/brand.ts` (para `ImageResponse`).
+- Logo: `<Logo tone="light|dark" />` y `<LogoMark />` de `components/brand/logo.tsx`. `tone="dark"` sobre fondo emerald/pine.
 - Spacing del design system con prefijo `space-0`…`space-10`; tipografía `text-h1`…`text-h5`, `text-subtitle-*`, `text-body-1`, `text-overline`; radios `rounded-1/2/3`.
 - `cn()` de `@/lib/utils` para clases; `cva` para variantes. Íconos lucide con `strokeWidth={1}`.
-- Botones de formularios: `bg-text-primary text-others-white`.
+- Botones: variante default (emerald); `money` (saffron) para comprar o pagar.
 
 **Componentes**: Server Components por defecto; `"use client"` solo si hay interactividad o hooks. Export nombrado.
 

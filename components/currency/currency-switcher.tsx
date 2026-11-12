@@ -24,7 +24,7 @@ export function CurrencySwitcher() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-1 text-xs font-heading text-base font-light text-others-white hover:text-primary-main transition-all duration-200"
+          className="flex items-center gap-1 text-xs font-heading text-base font-light text-others-white hover:text-sand transition-all duration-200"
         >
           {currency}
           <ChevronDown className="h-3 w-3" />

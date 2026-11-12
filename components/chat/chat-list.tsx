@@ -28,7 +28,7 @@ export function ChatList({ conversations, currentUserId }: Props) {
           className={cn(
             "px-3 py-1 text-sm rounded-full transition-colors",
             filter === "all"
-              ? "bg-text-primary text-others-white"
+              ? "bg-primary-dark text-cream"
               : "bg-muted text-muted-foreground hover:bg-accent",
           )}
         >
@@ -39,7 +39,7 @@ export function ChatList({ conversations, currentUserId }: Props) {
           className={cn(
             "px-3 py-1 text-sm rounded-full transition-colors",
             filter === "unread"
-              ? "bg-text-primary text-others-white"
+              ? "bg-primary-dark text-cream"
               : "bg-muted text-muted-foreground hover:bg-accent",
           )}
         >
