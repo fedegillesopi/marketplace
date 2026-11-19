@@ -26,7 +26,7 @@ export async function getListings(params: GetListingsParams = {}) {
   try {
     let query = supabase
       .from("listings")
-      .select("*, category:category_id(*), images:listing_images(*)")
+      .select("*, category:category_id(*), images:listing_images(*), auctions(*)")
       .eq("status", status)
       .order("created_at", { ascending: false });
 
@@ -72,7 +72,7 @@ export async function getListingById(id: string) {
 
   const { data, error } = await supabase
     .from("listings")
-    .select("*, category:category_id(*), images:listing_images(*)")
+    .select("*, category:category_id(*), images:listing_images(*), auctions(*)")
     .eq("id", id)
     .single();
 
@@ -85,7 +85,7 @@ export async function getUserListings(userId: string) {
 
   const { data, error } = await supabase
     .from("listings")
-    .select("*, category:category_id(*), images:listing_images(*)")
+    .select("*, category:category_id(*), images:listing_images(*), auctions(*)")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
 

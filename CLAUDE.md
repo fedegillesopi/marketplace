@@ -21,15 +21,17 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `components/ui/` | Primitivas shadcn/ui |
 | `components/{listings,chat,stripe,filters,layout}/` | Componentes de feature |
 | `app/[locale]/ops/` | Panel de operaciones (solo usuarios en la tabla `admins`) |
-| `lib/actions/` | Server actions: `auth`, `listings`, `chat`, `profile`, `stripe`, `orders`, `ops` |
+| `app/api/cron/marketplace/route.ts` | Tareas programadas: cierra subastas vencidas y expira órdenes impagas (`Authorization: Bearer $CRON_SECRET`) |
+| `lib/actions/` | Server actions: `auth`, `listings`, `chat`, `profile`, `stripe`, `orders`, `ops`, `auctions`, `offers` |
 | `lib/db/` | `queries.ts`, `chat-queries.ts` (RPC), `order-queries.ts`, `ops-queries.ts` (service role), `types.ts`, `schema.ts` (Zod) |
-| `lib/orders/` | `status.ts` (estados y transiciones), `service.ts` (server-only: transiciones, liberar pago, reembolsos) |
+| `lib/orders/` | `status.ts` (estados y transiciones), `service.ts` (server-only: transiciones, liberar pago, reembolsos), `create.ts` (crear orden pendiente y su checkout) |
+| `lib/auctions/service.ts` | Server-only: crear, cerrar y volver a publicar subastas; ganadores que no pagan |
 | `lib/marketplace.ts` | Reglas de negocio: comisión, retenciones, leave at door, límites |
 | `lib/supabase/` | `server.ts` (`createClient`, `createDbClient`), `client.ts`, `storage.ts`, `admin.ts` (service role, solo servidor) |
 | `lib/stripe.ts` | `getStripe()` lazy |
 | `i18n/` | `routing.ts` (`en`/`ar`, `localePrefix: "as-needed"`, `localeDetection: false`), `navigation.ts`, `request.ts` |
 | `messages/{en,ar}.json` | Traducciones; toda clave nueva va en los dos |
-| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–014) |
+| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–015) |
 | `tailwind.config.ts`, `app/globals.css` | Tokens del design system |
 | `public/brand/` | Logos. Los vigentes son `svg/uae-resell-mark*.svg`; el resto es el branding anterior |
 | `.opencode/agents/` | Agentes originales de opencode (los de Claude están en `.claude/agents/`) |
@@ -56,6 +58,7 @@ No hay tests ni stack local de Supabase: las migraciones se aplican a mano en el
 - Service role solo en código de servidor (`lib/orders/service.ts`, `lib/db/ops-queries.ts`, checkout, webhook), con `import "server-only"` donde corresponda. Nunca importarlo desde un Client Component.
 - `orders` y `order_events` solo se escriben con service role; los usuarios solo leen las suyas. Todo cambio de estado pasa por `transitionOrder` (chequea el estado anterior y registra el evento).
 - Toda migración nueva: archivo siguiente en `supabase/migrations/`, idempotente cuando se pueda (`IF NOT EXISTS`).
+- Subastas: las pujas pasan solo por la función `place_bid` (atómica, con puja máxima automática). La reserva, el líder y el ganador viven en `auction_private`, que ningún usuario puede leer; la posición propia se pide con `my_auction_position`.
 
 **Stripe**
 - El fee y los montos se calculan en el servidor, nunca desde el cliente.

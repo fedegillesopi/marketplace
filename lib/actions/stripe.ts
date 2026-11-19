@@ -1,10 +1,10 @@
 "use server";
 
 import { getStripe } from "@/lib/stripe";
-import { calculateFees, CHECKOUT_SESSION_MINUTES, toMinorUnits } from "@/lib/marketplace";
+import { createCheckoutForOrder, createPendingOrder } from "@/lib/orders/create";
+import type { Order } from "@/lib/db/types";
 import { createClient, createDbClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPathname } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 
@@ -120,7 +120,7 @@ export async function createCheckoutSession(listingId: string) {
 
   const { data: listing, error: listingError } = await db
     .from("listings")
-    .select("id, user_id, title, price, images:listing_images(url, order)")
+    .select("id, user_id, price, sale_format, auctions(status, bid_count)")
     .eq("id", listingId)
     .eq("status", "active")
     .single();
@@ -133,104 +133,69 @@ export async function createCheckoutSession(listingId: string) {
     return { error: "Cannot buy your own listing" };
   }
 
-  const admin = createAdminClient();
-  const stripe = getStripe();
+  const liveAuction = (
+    (listing.auctions as { status: string; bid_count: number }[] | null) ?? []
+  ).find((auction) => auction.status === "live");
+
+  if (listing.sale_format === "auction" || (liveAuction && liveAuction.bid_count > 0)) {
+    return { error: "This product can only be bought through the auction" };
+  }
+
   const locale = await getLocale();
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const admin = createAdminClient();
 
   const { data: openOrder } = await admin
     .from("orders")
-    .select("id, buyer_id, status, stripe_checkout_session_id")
+    .select("*")
     .eq("listing_id", listingId)
     .not("status", "in", "(payment_failed,cancelled,refunded)")
     .maybeSingle();
 
   if (openOrder) {
-    if (
-      openOrder.buyer_id === user.id &&
-      openOrder.status === "awaiting_payment" &&
-      openOrder.stripe_checkout_session_id
-    ) {
-      const existing = await stripe.checkout.sessions.retrieve(
-        openOrder.stripe_checkout_session_id,
-      );
-      if (existing.status === "open" && existing.url) return { url: existing.url };
+    if (openOrder.buyer_id === user.id && openOrder.status === "awaiting_payment") {
+      return createCheckoutForOrder(openOrder as Order, locale);
     }
     return { error: "This product is already being purchased" };
   }
 
-  const fees = calculateFees(Number(listing.price));
+  const created = await createPendingOrder({
+    listingId: listing.id,
+    buyerId: user.id,
+    sellerId: listing.user_id,
+    price: Number(listing.price),
+    source: "buy_now",
+    actor: { id: user.id, role: "buyer" },
+  });
 
-  const { data: order, error: orderError } = await admin
-    .from("orders")
-    .insert({
-      listing_id: listing.id,
-      buyer_id: user.id,
-      seller_id: listing.user_id,
-      item_price: fees.itemPrice,
-      delivery_fee: 0,
-      fee_rate: fees.rate,
-      platform_fee: fees.platformFee,
-      seller_amount: fees.sellerAmount,
-      total: fees.itemPrice,
-      currency: "AED",
-      status: "awaiting_payment",
-    })
-    .select("id")
-    .single();
+  if ("error" in created) return { error: created.error };
 
-  if (orderError || !order) {
-    if (orderError?.code === "23505") {
-      return { error: "This product is already being purchased" };
-    }
-    console.error("Order insert error:", orderError);
-    return { error: "Could not start checkout" };
+  const checkout = await createCheckoutForOrder(created.order, locale);
+  if ("error" in checkout) {
+    await admin
+      .from("orders")
+      .update({ status: "payment_failed" })
+      .eq("id", created.order.id)
+      .eq("status", "awaiting_payment");
+  }
+  return checkout;
+}
+
+export async function payOrder(orderId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Unauthorized" };
+
+  const admin = createAdminClient();
+  const { data: order } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+
+  if (!order || order.buyer_id !== user.id) return { error: "Order not found" };
+  if (order.status !== "awaiting_payment") return { error: "This order is not awaiting payment" };
+  if (order.payment_due_at && new Date(order.payment_due_at) < new Date()) {
+    return { error: "The payment deadline has passed" };
   }
 
-  const images = (listing.images as { url: string; order: number }[] | null) ?? [];
-
-  let session;
-  try {
-    session = await stripe.checkout.sessions.create(
-      {
-        mode: "payment",
-        line_items: [
-          {
-            price_data: {
-              currency: "aed",
-              product_data: {
-                name: listing.title,
-                images: images
-                  .sort((a, b) => a.order - b.order)
-                  .slice(0, 1)
-                  .map((img) => img.url),
-              },
-              unit_amount: toMinorUnits(fees.itemPrice),
-            },
-            quantity: 1,
-          },
-        ],
-        payment_intent_data: {
-          transfer_group: order.id,
-          metadata: { order_id: order.id, listing_id: listing.id },
-        },
-        expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_SESSION_MINUTES * 60,
-        success_url: `${origin}${getPathname({ href: `/dashboard/orders/${order.id}`, locale })}?purchase=success`,
-        cancel_url: `${origin}${getPathname({ href: `/listings/${listing.id}`, locale })}`,
-        metadata: { order_id: order.id, listing_id: listing.id },
-      },
-      { idempotencyKey: `checkout-${order.id}` },
-    );
-  } catch (err) {
-    console.error("Checkout session error:", err);
-    await admin.from("orders").update({ status: "payment_failed" }).eq("id", order.id);
-    return { error: "Could not start checkout" };
-  }
-
-  await admin
-    .from("orders")
-    .update({ stripe_checkout_session_id: session.id })
-    .eq("id", order.id);
-
-  return { url: session.url };
+  return createCheckoutForOrder(order as Order, await getLocale());
 }

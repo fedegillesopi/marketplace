@@ -22,15 +22,18 @@ import { listingFormSchema } from "@/lib/db/schema";
 import type { Category } from "@/lib/db/types";
 import { DUBAI_AREAS } from "@/lib/constants";
 import {
+  AUCTION_DURATION_DAYS,
   calculateFees,
   ITEM_SIZES,
+  SALE_FORMATS,
   LISTING_CONDITIONS,
   MAX_LISTING_IMAGES,
   PLATFORM_FEE_RATE,
   WEIGHT_BANDS,
 } from "@/lib/marketplace";
-import type { ItemSize, ListingCondition, WeightBand } from "@/lib/db/types";
+import type { ItemSize, ListingCondition, SaleFormat, WeightBand } from "@/lib/db/types";
 import { Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 type Props = {
@@ -48,6 +51,11 @@ type Props = {
     weight_band: WeightBand;
     pickup_address: string;
     pickup_window: string | null;
+    sale_format: SaleFormat;
+    auction_starting_price: number | null;
+    auction_reserve_price: number | null;
+    auction_duration_days: number | null;
+    bidding_started: boolean;
     images: { url: string }[];
   };
 };
@@ -55,7 +63,11 @@ type Props = {
 type FormValues = {
   title: string;
   description: string;
-  price: number;
+  sale_format: SaleFormat;
+  price?: number;
+  auction_starting_price?: number;
+  auction_reserve_price?: number;
+  auction_duration_days?: string;
   currency: string;
   condition: string;
   category_id: string;
@@ -86,7 +98,11 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
     defaultValues: {
       title: initialData?.title ?? "",
       description: initialData?.description ?? "",
-      price: initialData?.price ?? undefined,
+      sale_format: initialData?.sale_format ?? "buy_now",
+      price: initialData?.sale_format === "auction" ? undefined : (initialData?.price ?? undefined),
+      auction_starting_price: initialData?.auction_starting_price ?? undefined,
+      auction_reserve_price: initialData?.auction_reserve_price ?? undefined,
+      auction_duration_days: String(initialData?.auction_duration_days ?? 7),
       currency: "AED",
       condition: initialData?.condition ?? "new",
       category_id: initialData?.category_id ?? "",
@@ -98,7 +114,11 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
     },
   });
 
-  const watchedPrice = Number(watch("price"));
+  const saleFormat = watch("sale_format");
+  const sellsNow = saleFormat !== "auction";
+  const hasAuction = saleFormat !== "buy_now";
+  const pricingLocked = Boolean(initialData?.bidding_started);
+  const watchedPrice = Number(sellsNow ? watch("price") : watch("auction_starting_price"));
   const fees = Number.isFinite(watchedPrice) && watchedPrice > 0 ? calculateFees(watchedPrice) : null;
 
   const onSubmit = async (values: FormValues) => {
@@ -178,22 +198,106 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="price">{t("price")} (AED)</Label>
-            <Input
-              id="price"
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-              {...register("price")}
-            />
-            {errors.price && (
-              <p className="text-sm text-destructive">{errors.price.message}</p>
+        <fieldset className="space-y-3" disabled={pricingLocked}>
+          <legend className="text-sm font-medium">{ft("saleFormat")}</legend>
+          {pricingLocked && (
+            <p className="text-xs text-text-secondary">{ft("pricingLocked")}</p>
+          )}
+          <Controller
+            name="sale_format"
+            control={control}
+            render={({ field }) => (
+              <div className="grid grid-cols-3 gap-2" role="radiogroup">
+                {SALE_FORMATS.map((format) => (
+                  <button
+                    key={format}
+                    type="button"
+                    role="radio"
+                    aria-checked={field.value === format}
+                    onClick={() => field.onChange(format)}
+                    className={cn(
+                      "rounded-1 border px-3 py-2 text-sm transition-colors disabled:opacity-50",
+                      field.value === format
+                        ? "border-primary-main bg-primary-light text-primary-dark"
+                        : "border-sand-line bg-card text-text-secondary hover:bg-muted",
+                    )}
+                  >
+                    {ft(`formats.${format}`)}
+                  </button>
+                ))}
+              </div>
+            )}
+          />
+
+          <div className="grid grid-cols-2 gap-4">
+            {sellsNow && (
+              <div className="space-y-2">
+                <Label htmlFor="price">{ft("buyNowPrice")} (AED)</Label>
+                <Input id="price" type="number" min="0" step="0.01" placeholder="0.00" {...register("price")} />
+                {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
+              </div>
+            )}
+            {hasAuction && (
+              <div className="space-y-2">
+                <Label htmlFor="auction_starting_price">{ft("startingPrice")} (AED)</Label>
+                <Input
+                  id="auction_starting_price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  {...register("auction_starting_price")}
+                />
+                {errors.auction_starting_price && (
+                  <p className="text-sm text-destructive">{errors.auction_starting_price.message}</p>
+                )}
+              </div>
+            )}
+            {hasAuction && (
+              <div className="space-y-2">
+                <Label htmlFor="auction_reserve_price">{ft("reservePrice")} (AED)</Label>
+                <Input
+                  id="auction_reserve_price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder={ft("optional")}
+                  {...register("auction_reserve_price")}
+                />
+                <p className="text-xs text-text-secondary">{ft("reserveHint")}</p>
+                {errors.auction_reserve_price && (
+                  <p className="text-sm text-destructive">{errors.auction_reserve_price.message}</p>
+                )}
+              </div>
+            )}
+            {hasAuction && (
+              <div className="space-y-2">
+                <Label>{ft("duration")}</Label>
+                <Controller
+                  name="auction_duration_days"
+                  control={control}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={pricingLocked}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {AUCTION_DURATION_DAYS.map((days) => (
+                          <SelectItem key={days} value={String(days)}>
+                            {ft("days", { count: days })}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
             )}
           </div>
+          {saleFormat === "both" && <p className="text-xs text-text-secondary">{ft("bothHint")}</p>}
+        </fieldset>
 
+        <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t("condition")}</Label>
             <Controller

@@ -98,7 +98,9 @@
     },
     "like_new": "كالجديد",
     "good": "جيد",
-    "fair": "مقبول"
+    "fair": "مقبول",
+    "reserved": "محجوز",
+    "relist": "إعادة العرض"
   },
   "home": {
     "heroTitle": "ابحث عن ما تحتاجه في دبي",
@@ -125,7 +127,8 @@
     "draft": "مسودة ({count})",
     "sold": "تم البيع ({count})",
     "expired": "منتهي ({count})",
-    "orders": "الطلبات"
+    "orders": "الطلبات",
+    "reserved": "محجوز ({count})"
   },
   "navigation": {
     "developers": "المطورون",
@@ -213,7 +216,22 @@
     "feeTitle": "ما ستحصل عليه",
     "feeEstimate": "إذا بيع بسعر {price} درهم ستحصل على {amount} درهم.",
     "feeBreakdown": "رسوم المنصة {rate}% ({fee} درهم). النشر مجاني، وتدفع فقط عند البيع.",
-    "maxImages": "حتى {count} صور"
+    "maxImages": "حتى {count} صور",
+    "saleFormat": "طريقة البيع",
+    "pricingLocked": "بدأت المزايدة، لذلك لا يمكن تغيير السعر أو طريقة البيع.",
+    "formats": {
+      "buy_now": "اشترِ الآن",
+      "auction": "مزاد",
+      "both": "الاثنان"
+    },
+    "buyNowPrice": "سعر الشراء الفوري",
+    "startingPrice": "سعر البداية",
+    "reservePrice": "السعر الأدنى",
+    "optional": "اختياري",
+    "reserveHint": "أقل سعر تقبله. يرى المزايدون فقط ما إذا تم الوصول إليه.",
+    "duration": "المدة",
+    "days": "{count} أيام",
+    "bothHint": "يختفي خيار الشراء الفوري بعد أول مزايدة."
   },
   "orders": {
     "title": "الطلبات",
@@ -261,7 +279,10 @@
     "pickupAddress": "عنوان الاستلام",
     "pickupWindow": "وقت الاستلام",
     "noPickup": "لا يوجد عنوان استلام محفوظ لهذا المنتج.",
-    "sellerPayout": "مستحقات البائع"
+    "sellerPayout": "مستحقات البائع",
+    "payNow": "ادفع الآن",
+    "payBefore": "ادفع قبل {date} لتأمين هذا المنتج.",
+    "completePayment": "أكمل الدفع لتأمين هذا المنتج."
   },
   "ops": {
     "title": "العمليات",
@@ -290,5 +311,68 @@
     "actions": "الإجراءات",
     "done": "تم",
     "feeAndPayout": "الرسوم والتحويل"
+  },
+  "chat": {
+    "unknownUser": "مستخدم",
+    "send": "إرسال"
+  },
+  "auction": {
+    "ended": "انتهى",
+    "timeLeftDays": "متبقٍ {days} يوم {hours} ساعة",
+    "timeLeftHours": "متبقٍ {hours} ساعة {minutes} دقيقة",
+    "timeLeftMinutes": "متبقٍ {minutes} دقيقة {seconds} ثانية",
+    "bidTooLow": "يجب أن تكون مزايدتك القصوى {amount} درهم على الأقل.",
+    "youAreLeading": "أنت صاحب أعلى مزايدة",
+    "outbidByMax": "لدى شخص آخر مزايدة قصوى أعلى",
+    "startingBid": "سعر البداية",
+    "currentBid": "المزايدة الحالية",
+    "bids": "{count, plural, =0 {لا توجد مزايدات} one {مزايدة واحدة} two {مزايدتان} few {# مزايدات} many {# مزايدة} other {# مزايدة}}",
+    "reserveMet": "تم بلوغ السعر الأدنى",
+    "reserveNotMet": "لم يتم بلوغ السعر الأدنى",
+    "leadingWithMax": "أنت الفائز حالياً. مزايدتك القصوى {amount} درهم.",
+    "outbid": "تمت المزايدة عليك. ضع حداً أقصى أعلى لتعود إلى المقدمة.",
+    "youWon": "فزت بهذا المزاد. ادفع خلال 24 ساعة من صفحة طلباتك.",
+    "results": {
+      "sold": "انتهى المزاد بفائز",
+      "no_bids": "انتهى المزاد دون مزايدات",
+      "reserve_not_met": "انتهى المزاد دون بلوغ السعر الأدنى",
+      "unpaid": "لم يدفع الفائز",
+      "cancelled": "أُغلق المزاد"
+    },
+    "yourMaxBid": "مزايدتك القصوى (درهم)",
+    "placeBid": "زايد",
+    "minimumBid": "الحد الأدنى {amount} درهم.",
+    "proxyHint": "نزايد نيابة عنك بالقدر اللازم فقط لتبقى في المقدمة، حتى حدك الأقصى.",
+    "logInToBid": "سجّل الدخول للمزايدة",
+    "ownerHint": "هذا مزادك. يمكنك تعديله حتى أول مزايدة.",
+    "buyItNow": "اشترِ الآن",
+    "logInToBuy": "سجّل الدخول للشراء",
+    "logInToContact": "سجّل الدخول لمراسلة البائع",
+    "endsInDays": "ينتهي خلال {days} يوم",
+    "endsInHours": "ينتهي خلال {hours} ساعة"
+  },
+  "offers": {
+    "makeOffer": "قدّم عرضاً",
+    "chatWithSeller": "راسل البائع",
+    "youOffered": "عرضك",
+    "theyOffered": "عرض جديد",
+    "statuses": {
+      "pending": "بانتظار الرد",
+      "accepted": "مقبول",
+      "declined": "مرفوض",
+      "countered": "عرض مضاد",
+      "withdrawn": "مسحوب",
+      "expired": "منتهي"
+    },
+    "payNow": "ادفع الآن",
+    "withdraw": "سحب",
+    "accept": "قبول",
+    "counter": "عرض مضاد",
+    "decline": "رفض",
+    "counterAmount": "قيمة العرض المضاد",
+    "send": "إرسال",
+    "yourOffer": "عرضك (سعر الشراء الفوري: {price} درهم)",
+    "cancel": "إلغاء",
+    "offerHint": "تبقى العروض صالحة 48 ساعة. إذا قُبل عرضك، لديك 24 ساعة للدفع."
   }
 }

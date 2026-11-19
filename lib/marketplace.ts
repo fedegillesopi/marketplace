@@ -37,3 +37,17 @@ export function calculateFees(price: number, rate: number = PLATFORM_FEE_RATE) {
 export function toMinorUnits(amount: number): number {
   return Math.round(amount * 100);
 }
+
+export const SALE_FORMATS = ["buy_now", "auction", "both"] as const;
+export const AUCTION_DURATION_DAYS = [3, 5, 7] as const;
+export const AUCTION_PAYMENT_HOURS = 24;
+export const OFFER_EXPIRY_HOURS = 48;
+export const OFFER_PAYMENT_HOURS = 24;
+
+export function bidIncrement(price: number): number {
+  if (price < 100) return 5;
+  if (price < 500) return 10;
+  if (price < 1000) return 25;
+  if (price < 5000) return 50;
+  return 100;
+}

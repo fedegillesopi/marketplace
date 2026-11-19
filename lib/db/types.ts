@@ -1,10 +1,11 @@
 import type { OrderActorRole, OrderStatus } from "@/lib/orders/status";
-import type { ITEM_SIZES, LISTING_CONDITIONS, WEIGHT_BANDS } from "@/lib/marketplace";
+import type { ITEM_SIZES, LISTING_CONDITIONS, SALE_FORMATS, WEIGHT_BANDS } from "@/lib/marketplace";
 
-export type ListingStatus = "draft" | "active" | "sold" | "expired";
+export type ListingStatus = "draft" | "active" | "reserved" | "sold" | "expired";
 export type ListingCondition = (typeof LISTING_CONDITIONS)[number];
 export type ItemSize = (typeof ITEM_SIZES)[number];
 export type WeightBand = (typeof WEIGHT_BANDS)[number];
+export type SaleFormat = (typeof SALE_FORMATS)[number];
 export type Currency = "AED";
 
 export interface Profile {
@@ -41,6 +42,7 @@ export interface Listing {
   location: string | null;
   item_size: ItemSize;
   weight_band: WeightBand;
+  sale_format: SaleFormat;
   created_at: string;
   updated_at: string;
 }
@@ -53,10 +55,57 @@ export interface ListingImage {
   created_at: string;
 }
 
+export interface Auction {
+  id: string;
+  listing_id: string;
+  starting_price: number;
+  current_price: number;
+  has_reserve: boolean;
+  reserve_met: boolean;
+  bid_count: number;
+  starts_at: string;
+  ends_at: string;
+  status: "live" | "ended" | "cancelled";
+  result: "sold" | "no_bids" | "reserve_not_met" | "unpaid" | null;
+  created_at: string;
+}
+
+export interface AuctionPosition {
+  has_bid: boolean;
+  leading: boolean;
+  my_max: number | null;
+  won: boolean;
+}
+
 export type ListingWithDetails = Listing & {
   category: Category | null;
   images: ListingImage[];
+  auctions?: Auction[];
 };
+
+export function latestAuction(listing: { auctions?: Auction[] | null }): Auction | null {
+  const auctions = listing.auctions ?? [];
+  if (auctions.length === 0) return null;
+  return [...auctions].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+}
+
+export type OfferStatus = "pending" | "accepted" | "declined" | "countered" | "withdrawn" | "expired";
+
+export interface Offer {
+  id: string;
+  conversation_id: string;
+  listing_id: string;
+  buyer_id: string;
+  seller_id: string;
+  proposed_by: string;
+  amount: number;
+  status: OfferStatus;
+  parent_offer_id: string | null;
+  order_id: string | null;
+  expires_at: string;
+  responded_at: string | null;
+  created_at: string;
+}
 
 export interface Conversation {
   id: string;
@@ -117,6 +166,8 @@ export interface Order {
   total: number;
   currency: Currency;
   status: OrderStatus;
+  source: "buy_now" | "auction" | "offer";
+  payment_due_at: string | null;
   stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;
   stripe_charge_id: string | null;
