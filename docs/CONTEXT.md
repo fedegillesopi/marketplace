@@ -2,7 +2,7 @@
 
 ## 1. Estado actual del proyecto
 
-**Última actualización:** 2026-11-18 (rama `feature/offers-auctions`, sin commitear)
+**Última actualización:** 2026-11-18 (rama `feature/offers-auctions`; fase 4 commiteada en `d558865`, `016_marketplace_cron.sql` y el fix de `proxy.ts` sin commitear)
 
 **Features completadas:**
 - Autenticación con Supabase (login, signup, logout, sesión por cookies)
@@ -30,7 +30,7 @@
   - **Reglas de negocio** centralizadas en `lib/marketplace.ts` (comisión de referencia 9%, retenciones, tope leave at door AED 500, 8 fotos, enums de condición/tamaño/peso, `calculateFees`, `toMinorUnits`).
 
 **Features en progreso:**
-- **Fase 4 del roadmap: ofertas y subastas** (rama `feature/offers-auctions`, sin commitear; adelantada porque no depende de servicios externos). La migración `015_auctions_and_offers.sql` **no está aplicada en Supabase**; se probó contra una imagen local de Postgres de Supabase aplicando 001–015 y simulando pujas.
+- **Fase 4 del roadmap: ofertas y subastas** (rama `feature/offers-auctions`; adelantada porque no depende de servicios externos). La migración `015_auctions_and_offers.sql` ya está aplicada en el remoto; antes se probó contra una imagen local de Postgres de Supabase aplicando 001–015 y simulando pujas.
   - **Formato de venta** por producto (`sale_format`): `buy_now`, `auction` o `both` (subasta con "Buy it now"). En `auction` el `price` del listing se guarda igual al precio de inicio. Duraciones 3/5/7 días; reserva opcional (tiene que superar el precio de inicio); en `both` el Buy it now tiene que superar el precio de inicio.
   - **Subastas con puja máxima automática** (`place_bid` en SQL): el comprador indica su máximo y el precio visible sube solo lo necesario para superar al segundo máximo; empate a favor del que pujó primero; si el máximo líder alcanza la reserva, el precio sube hasta la reserva. Incrementos por tramo (5/10/25/50/100 AED según precio, igual en SQL y en `bidIncrement`). Una vez que hay pujas, Buy it now y ofertas se cierran, el vendedor no puede cambiar precio ni formato y no puede borrar el producto.
   - **Cierre** (`lib/auctions/service.ts`): al vencer, si hay ganador que alcanza la reserva se crea una orden `awaiting_payment` (`source = auction`) con 24 h para pagar y el producto pasa a `reserved`; si no hubo pujas o no se alcanzó la reserva, el producto pasa a `expired`. Corre en el cron `/api/cron/marketplace` y de forma perezosa en el detalle de producto (esa subasta) y en las páginas de órdenes.
@@ -39,7 +39,8 @@
   - **Pago diferido**: órdenes con `payment_due_at` se pagan desde el detalle de la orden (`PayOrderButton` → `payOrder`). Volver a publicar productos `expired` desde el dashboard (`relistListing`, recrea la subasta con los mismos parámetros).
 
 **Deuda técnica conocida:**
-- **Cron sin programar**: `/api/cron/marketplace` existe pero nada lo llama. Vercel Cron solo corre una vez por día en el plan Hobby; alternativa: `pg_cron` + `pg_net` en Supabase llamando al endpoint con `CRON_SECRET`. Mientras tanto el cierre depende de las ejecuciones perezosas.
+- **Cron pendiente de activar**: `016_marketplace_cron.sql` programa `/api/cron/marketplace` cada 5 minutos desde Supabase (`pg_cron` + `pg_net`), pero no está aplicada y los secretos de Vault no están creados. Hasta entonces el cierre depende de las ejecuciones perezosas.
+- **`/api/*` daba 404 hasta el fix del matcher de `proxy.ts`** (2026-11-18, sin commitear): next-intl reescribía `/api/*` a `/en/api/*`, así que ni el cron ni el webhook de Stripe respondían. Verificar en el deploy que el webhook vuelve a recibir eventos.
 - **Avisos de subasta sin email**: "te superaron" y "ganaste" no se notifican (`place_bid` devuelve `outbid_user` pero no se usa).
 - **Sin anti-sniping**: no hay extensión de tiempo por pujas en los últimos minutos.
 - **Segunda oportunidad al máximo del siguiente postor**, no al precio que habría resultado sin el ganador.
@@ -118,6 +119,8 @@
 10. **Subasta pública/privada separada** (2026-11-18) — `auctions` es legible por todos (precio actual, cantidad de pujas, si hay reserva y si se alcanzó); la reserva, el líder, su máximo y el ganador viven en `auction_private`, sin políticas (solo service role o funciones `SECURITY DEFINER`). Las pujas solo entran por `place_bid`, que bloquea la fila con `FOR UPDATE` para ser atómica; cada usuario ve únicamente sus pujas.
 11. **Una sola ruta de creación de órdenes** (2026-11-18) — compra directa, subasta y oferta usan `createPendingOrder` + `createCheckoutForOrder` (`lib/orders/create.ts`). Las órdenes de subasta y oferta tienen `payment_due_at`: vencer el checkout de Stripe no las falla (se puede volver a pagar hasta el plazo); las vence `expireUnpaidOrders`.
 12. **Mantenimiento por cron + ejecución perezosa** (2026-11-18) — cerrar subastas y vencer órdenes impagas es idempotente (updates condicionados al estado) y corre tanto en `/api/cron/marketplace` como al renderizar el detalle de producto y las páginas de órdenes, para no depender solo de la frecuencia del cron.
+13. **Cron desde Supabase, no Vercel Cron** (2026-11-18) — Vercel Cron en Hobby corre una vez por día; en su lugar `pg_cron` llama al endpoint cada 5 minutos con `pg_net` (migración 016). La URL del sitio y el secreto viven en Supabase Vault, no en el repo ni en la migración.
+14. **`proxy.ts` no corre sobre `/api/*`** (2026-11-18) — el matcher excluye `api/` para que next-intl no agregue el prefijo de locale a las rutas de API (rompía webhook y cron con 404). Las rutas de API no pasan por el refresh de sesión del proxy.
 
 ---
 
@@ -352,7 +355,9 @@ RLS: SELECT/UPDATE para participantes; INSERT con `sender_id = auth.uid()` y par
 
 ### Migraciones
 
-`supabase/migrations/001`–`015`, se aplican a mano en el proyecto remoto, en orden. **015 (`auctions_and_offers`) no está aplicada**; el código de esta rama la necesita (se validó 001–015 sobre una imagen local de Postgres de Supabase). 001–014 están aplicadas en el remoto (confirmado el 2026-11-18).
+`supabase/migrations/001`–`016`, se aplican a mano en el proyecto remoto, en orden. 001–015 están aplicadas en el remoto (2026-11-18). **016 (`marketplace_cron`) no está aplicada.**
+
+**016 `marketplace_cron`**: habilita `pg_cron` (schema `pg_catalog`) y `pg_net` (schema `extensions`); crea `public.run_marketplace_cron()` (`SECURITY DEFINER`, `search_path = ''`, `EXECUTE` revocado a `public`, `anon` y `authenticated`), que lee de `vault.decrypted_secrets` `marketplace_site_url` y `marketplace_cron_secret` y hace `net.http_get` a `<site_url>/api/cron/marketplace` con `Authorization: Bearer <secret>` (timeout 30 s); si falta algún secreto emite un `warning` y no llama. Programa el job `marketplace-maintenance` cada 5 minutos (`*/5 * * * *`). Los secretos se crean a mano con `vault.create_secret` (instrucciones en el encabezado del archivo); el de cron tiene que ser igual a `CRON_SECRET` del deploy. Probada sobre Postgres local de Supabase: 401 con secreto incorrecto, 200 con el correcto, idempotente al reaplicar.
 
 ### Tipos TypeScript
 
@@ -420,7 +425,7 @@ Subastas en `lib/db/auction-queries.ts`: `getAuctionView(listingId)` trae la sub
 
 **Subastas, servicio** (`lib/auctions/service.ts`, `server-only`, service role): `createAuctionForListing`, `getAuctionReserve`, `updateAuctionBeforeBids`, `cancelAuctionWithoutBids`, `closeAuction`, `closeDueAuctions`, `expireUnpaidOrders`, `runMarketplaceMaintenance` (cierra hasta 50 subastas vencidas y vence hasta 50 órdenes impagas).
 
-**Cron** (`app/api/cron/marketplace/route.ts`): `GET` con `Authorization: Bearer <CRON_SECRET>` (401 si falta la variable o no coincide) → `runMarketplaceMaintenance()`.
+**Cron** (`app/api/cron/marketplace/route.ts`): `GET` con `Authorization: Bearer <CRON_SECRET>` (401 si falta la variable o no coincide) → `runMarketplaceMaintenance()`. Lo llama cada 5 minutos el job `marketplace-maintenance` de `pg_cron` (migración 016) vía `public.run_marketplace_cron()`.
 
 **Órdenes** (`lib/actions/orders.ts`): `cancelOrder(orderId)` — comprador o vendedor, rate limit 5/min, reembolso total vía `refundOrder`.
 
@@ -462,7 +467,7 @@ Bucket `avatars` (público, 006): avatares de perfil.
 | `STRIPE_SECRET_KEY` | ❌ No | Secret key de Stripe |
 | `STRIPE_WEBHOOK_SECRET` | ❌ No | Secreto de firma del webhook `/api/stripe/webhook` |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | ✅ Sí | Publishable key de Stripe |
-| `CRON_SECRET` | ❌ No | Secreto (string largo aleatorio) que exige `/api/cron/marketplace` en `Authorization: Bearer`. Sin él, el endpoint responde 401 |
+| `CRON_SECRET` | ❌ No | Secreto (string largo aleatorio) que exige `/api/cron/marketplace` en `Authorization: Bearer`. Sin él, el endpoint responde 401. El mismo valor va en Supabase Vault como `marketplace_cron_secret` (migración 016), junto con `marketplace_site_url` (URL pública del deploy) |
 | `NEXT_PUBLIC_SITE_URL` | ✅ Sí | URL base del sitio (ej: `http://localhost:3000`). Usada en `signUpWithEmail()` para armar el `emailRedirectTo` del callback |
 | `VERCEL_URL` | ❌ No | Seteada automáticamente en Vercel. Usada como fallback para `metadataBase` |
 
@@ -503,7 +508,7 @@ Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-nee
 - `/dashboard/orders/[id]`: 404 si el usuario no es comprador ni vendedor
 - `/ops/*`: `app/[locale]/ops/layout.tsx` devuelve 404 si `getAdminUserId()` es `null` (sin sesión o sin fila en `admins`); las actions de ops lo vuelven a verificar
 - `/api/cron/marketplace`: 401 sin `Authorization: Bearer <CRON_SECRET>`
-- `proxy.ts` solo refresca la sesión y resuelve el locale: la protección está en cada página/layout
+- `proxy.ts` solo refresca la sesión y resuelve el locale: la protección está en cada página/layout. Su matcher excluye `api/`, `_next/static`, `_next/image`, `favicon.ico` e imágenes estáticas
 - `/auth/complete-signup`: redirige a `/auth/signup` si no hay usuario logueado (verificado en `CompleteSignUpForm` useEffect)
 - `/auth/signup/check-email`: no requiere auth (es pantalla intermedia post registro)
 
@@ -535,7 +540,7 @@ Paleta UAE Resell (adoptada el 2026-11-12, reemplaza al dorado). Definida en `ta
 | `saffron` / `saffron-foreground` | `#F2A316` / `#2A1B02` | Solo acciones de dinero (`<Button variant="money">`) |
 | `others-*` | blancos, negro, grises | Heredados |
 
-Logo: `components/brand/logo.tsx` (`Logo`, `LogoMark`, prop `tone`). Íconos y Open Graph generados en `app/[locale]/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`, `twitter-image.tsx` (dentro de `[locale]` porque el proxy reescribe todo lo que no es un archivo estático).
+Logo: `components/brand/logo.tsx` (`Logo`, `LogoMark`, prop `tone`). Íconos y Open Graph generados en `app/[locale]/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`, `twitter-image.tsx` (dentro de `[locale]` porque el proxy reescribe todo lo que no es un archivo estático ni `/api/*`).
 
 ### Colores shadcn/ui (CSS variables)
 
@@ -623,7 +628,7 @@ Escala custom (no reemplaza la default de Tailwind):
 - [ ] **Liberación automática**: decidir si un job libera los pagos al vencer `release_after` o si sigue siendo manual desde ops.
 - [ ] **Borrar `transactions`**: en una migración posterior, una vez aplicada y validada la 014.
 - [ ] **Alta de admins**: hoy es un insert manual en `admins`; definir si hace falta UI.
-- [ ] **Programar el cron de mantenimiento**: Vercel Cron (una vez por día en Hobby) o `pg_cron` + `pg_net` en Supabase llamando a `/api/cron/marketplace` con `CRON_SECRET`.
+- [ ] **Activar el cron de mantenimiento**: aplicar `016_marketplace_cron.sql` en el remoto y crear en Vault `marketplace_site_url` y `marketplace_cron_secret` (igual a `CRON_SECRET` del deploy) con `vault.create_secret`. Después revisar `cron.job_run_details` y `net._http_response` para confirmar 200.
 - [ ] **Notificaciones de subasta**: enviar por email "te superaron" y "ganaste / tenés 24 h para pagar".
 - [ ] **Anti-sniping**: decidir si se extiende la subasta cuando entra una puja en los últimos minutos.
 - [ ] **Precio de la segunda oportunidad**: hoy es el máximo del siguiente postor; evaluar ofrecerlo a un precio menor.
@@ -652,3 +657,4 @@ Escala custom (no reemplaza la default de Tailwind):
 | 2026-11-12 | **Branding nuevo UAE Resell:** paleta emerald/pine/sand/cream/saffron en Tailwind y variables shadcn; `Logo` en navbar y footer; variante `money` de `Button` para Buy now; favicon, apple-icon y Open Graph generados (se eliminaron las imágenes del starter y el `favicon.ico`); metadata del sitio con nombre UAE Resell. |
 | 2026-11-18 | **Fase 1 "Base" — órdenes con pago retenido** (rama `feature/orders-held-payments`, sin commitear). Migración `014_orders_and_listing_base.sql` (sin aplicar): condición en 4 niveles, `item_size`/`weight_band`, se borran `contact_email`/`contact_phone`, tablas `admins` (+ `is_admin()`), `listing_pickups`, `orders`, `order_events`; `transactions` queda obsoleta. Checkout sin `transfer_data` (la plataforma retiene), sesión de 30 min, liberación por transferencia desde ops. Webhook reescrito sobre `orders` (+ `async_payment_*`, `charge.dispute.created`). Reglas en `lib/marketplace.ts` (comisión 9%), estados en `lib/orders/status.ts`, servicio en `lib/orders/service.ts`. Actions `orders.ts` y `ops.ts`, queries `order-queries.ts` y `ops-queries.ts`. Rutas `/dashboard/orders(/[id])` y `/ops(/orders/[id])`. Formulario de producto con retiro, tamaño, peso, vista previa de comisión y 8 fotos. Se eliminaron `TransactionList`, `getUserTransactions`, `getTransactionByPaymentIntent`, `CONDITION_OPTIONS` y `PLATFORM_FEE_PERCENT`. i18n: namespaces `listingForm`, `orders`, `ops`; `appName` = UAE Resell. |
 | 2026-11-18 | **Fase 4 — ofertas y subastas** (rama `feature/offers-auctions`, sin commitear; adelantada por no depender de servicios externos). Migración `015_auctions_and_offers.sql` (sin aplicar; probada en Postgres local de Supabase): `listings.sale_format`, estado `reserved`, `orders.source` y `payment_due_at`, tablas `auctions`, `auction_private`, `bids`, `offers`, `user_strikes`, funciones `bid_increment`, `place_bid` (puja máxima automática) y `my_auction_position`, Realtime para `messages`/`offers`/`auctions`. Servicio `lib/auctions/service.ts` (cierre, pago vencido con strike y segunda oportunidad), cron `/api/cron/marketplace` con `CRON_SECRET` + ejecución perezosa en producto y órdenes. `lib/orders/create.ts` compartido por compra directa, subasta y oferta; `payOrder`; webhook no falla órdenes con plazo y cancela la subasta al pagarse. Actions `auctions.ts`, `offers.ts`, `relistListing`. UI: `AuctionPanel`, `TimeLeft`, `OfferCard`, `OfferComposer`, `PayOrderButton`; `ChatView` con Realtime (fallback 30 s) y mensajes de hasta 2000 caracteres. i18n: namespaces `auction` y `offers`. |
+| 2026-11-18 | **Cron desde Supabase y fix de `/api/*`** (rama `feature/offers-auctions`, sin commitear). Migración `016_marketplace_cron.sql` (sin aplicar; probada en Postgres local): `pg_cron` + `pg_net`, `run_marketplace_cron()` lee URL y secreto de Vault y llama a `/api/cron/marketplace` cada 5 minutos (job `marketplace-maintenance`); reemplaza Vercel Cron. `proxy.ts`: el matcher excluye `api/`, porque next-intl reescribía `/api/*` a `/en/api/*` y el cron y el webhook de Stripe daban 404. 015 aplicada en el remoto. |

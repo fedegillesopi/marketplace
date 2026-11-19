@@ -21,7 +21,7 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `components/ui/` | Primitivas shadcn/ui |
 | `components/{listings,chat,stripe,filters,layout}/` | Componentes de feature |
 | `app/[locale]/ops/` | Panel de operaciones (solo usuarios en la tabla `admins`) |
-| `app/api/cron/marketplace/route.ts` | Tareas programadas: cierra subastas vencidas y expira órdenes impagas (`Authorization: Bearer $CRON_SECRET`) |
+| `app/api/cron/marketplace/route.ts` | Tareas programadas: cierra subastas vencidas y expira órdenes impagas (`Authorization: Bearer $CRON_SECRET`). Lo llama pg_cron cada 5 min (migración 016, URL y secreto en Supabase Vault) |
 | `lib/actions/` | Server actions: `auth`, `listings`, `chat`, `profile`, `stripe`, `orders`, `ops`, `auctions`, `offers` |
 | `lib/db/` | `queries.ts`, `chat-queries.ts` (RPC), `order-queries.ts`, `ops-queries.ts` (service role), `types.ts`, `schema.ts` (Zod) |
 | `lib/orders/` | `status.ts` (estados y transiciones), `service.ts` (server-only: transiciones, liberar pago, reembolsos), `create.ts` (crear orden pendiente y su checkout) |
@@ -31,7 +31,7 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `lib/stripe.ts` | `getStripe()` lazy |
 | `i18n/` | `routing.ts` (`en`/`ar`, `localePrefix: "as-needed"`, `localeDetection: false`), `navigation.ts`, `request.ts` |
 | `messages/{en,ar}.json` | Traducciones; toda clave nueva va en los dos |
-| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–015) |
+| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–016) |
 | `tailwind.config.ts`, `app/globals.css` | Tokens del design system |
 | `public/brand/` | Logos. Los vigentes son `svg/uae-resell-mark*.svg`; el resto es el branding anterior |
 | `.opencode/agents/` | Agentes originales de opencode (los de Claude están en `.claude/agents/`) |
@@ -50,7 +50,7 @@ No hay tests ni stack local de Supabase: las migraciones se aplican a mano en el
 
 ## Reglas del proyecto
 
-**Next.js 16.** Esta versión tiene cambios respecto de lo que conocés. Ante dudas de API, leer `node_modules/next/dist/docs/`. El middleware es `proxy.ts` (combina next-intl + refresh de sesión de Supabase).
+**Next.js 16.** Esta versión tiene cambios respecto de lo que conocés. Ante dudas de API, leer `node_modules/next/dist/docs/`. El middleware es `proxy.ts` (combina next-intl + refresh de sesión de Supabase). Su matcher excluye `api/`: si next-intl toca esas rutas, las reescribe a `/en/api/...` y dan 404.
 
 **Supabase**
 - En server actions y queries con usuario: verificar con `createClient().auth.getUser()` y después usar `createDbClient()` para leer/escribir (pasa el access token como `Bearer`; arregla la propagación de cookies de `@supabase/ssr` con Next 16).
