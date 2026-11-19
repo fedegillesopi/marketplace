@@ -54,7 +54,7 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--emerald); outl
 
 main .inner { padding-block: 28px 56px; display: flex; flex-direction: column; gap: 40px; }
 .section { display: flex; flex-direction: column; gap: 14px; }
-.section-title { font-size: 22px; font-weight: 700; color: var(--pine); }
+.section-title { scroll-margin-top: 84px; font-size: 22px; font-weight: 700; color: var(--pine); }
 .overline { font-size: 13px; font-weight: 400; color: var(--text-2); letter-spacing: 0.04em; text-transform: uppercase; }
 
 .card { background: var(--white); border: 1px solid var(--sand-line); border-radius: 12px; box-shadow: 0 1px 3px rgba(6, 58, 48, 0.06); }
@@ -112,6 +112,30 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--muted-bg);
 .log-row .detail { font-size: 14px; color: var(--text-2); }
 @media (max-width: 520px) { .log-row { grid-template-columns: 1fr; gap: 2px; } }
 
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump a { font-size: 13px; text-decoration: none; color: var(--emerald); background: var(--mint); padding: 4px 12px; border-radius: 999px; }
+.jump a:hover { background: var(--sand); }
+.table-wrap { overflow-x: auto; }
+.dtable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dtable th { text-align: start; font-size: 12px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--emerald); padding: 12px 16px; border-bottom: 1px solid var(--sand-line); background: var(--muted-bg); }
+.dtable td { padding: 12px 16px; border-bottom: 1px solid var(--sand); vertical-align: top; }
+.dtable tr:last-child td { border-bottom: 0; }
+.dtable td:first-child { font-weight: 600; color: var(--pine); width: 26%; min-width: 140px; }
+.dtable .when { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.qlist { display: flex; flex-direction: column; }
+.q { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--sand); align-items: flex-start; }
+.q:last-child { border-bottom: 0; }
+.q .mark { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--sand-line); flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.q.answered .mark { background: var(--ok-bg); border-color: var(--ok-fg); color: var(--ok-fg); }
+.q .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.q .question { font-weight: 600; color: var(--pine); }
+.q.answered .question { color: var(--text-2); }
+.q .note { font-size: 14px; color: var(--text-2); }
+.risk-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.risk { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.risk .title { font-weight: 600; color: var(--pine); }
+.risk .mitigation { font-size: 14px; color: var(--text-2); }
+.two-col { display: grid; gap: 40px; grid-template-columns: 1fr; }
 .empty { padding: 20px; color: var(--text-2); border-style: dashed; box-shadow: none; }
 
 footer { background: var(--pine); color: var(--cream); }
@@ -142,6 +166,16 @@ footer .note { font-size: 14px; font-weight: 300; color: #B6B6B6; }
     <h1>Where UAE Resell stands</h1>
     <p class="lead">What is built, how to test it, and what is still missing or blocked in each phase. Updated after every change.</p>
     <div class="meta" id="meta"><span>Loading…</span></div>
+    <nav class="jump" aria-label="Sections">
+      <a href="#phases-h">Phases</a>
+      <a href="#blockers-h">What is blocking us</a>
+      <a href="#decisions-h">Decisions</a>
+      <a href="#rules-h">Base rules</a>
+      <a href="#questions-h">Open questions</a>
+      <a href="#risks-h">Risks</a>
+      <a href="#integrations-h">Integrations</a>
+      <a href="#log-h">Latest changes</a>
+    </nav>
   </div>
 </section>
 
@@ -158,6 +192,34 @@ footer .note { font-size: 14px; font-weight: 300; color: #B6B6B6; }
     </section>
 
     <div id="phases" style="display:flex;flex-direction:column;gap:44px"></div>
+
+    <section class="section" aria-labelledby="decisions-h">
+      <h2 id="decisions-h" class="section-title">Decisions</h2>
+      <p class="phase-goal">What we have agreed so far. New decisions are added here as they are made.</p>
+      <div class="card table-wrap" id="decisions"></div>
+    </section>
+
+    <section class="section" aria-labelledby="rules-h">
+      <h2 id="rules-h" class="section-title">Base rules</h2>
+      <p class="phase-goal">Provisional values the site uses until the partner defines otherwise. They live in one file in the code and are easy to change.</p>
+      <div class="card table-wrap" id="rules"></div>
+    </section>
+
+    <section class="section" aria-labelledby="questions-h">
+      <h2 id="questions-h" class="section-title">Open questions</h2>
+      <p class="phase-goal" id="questions-summary"></p>
+      <div class="card qlist" id="questions"></div>
+    </section>
+
+    <section class="section" aria-labelledby="risks-h">
+      <h2 id="risks-h" class="section-title">Risks</h2>
+      <div class="risk-list" id="risks"></div>
+    </section>
+
+    <section class="section" aria-labelledby="integrations-h">
+      <h2 id="integrations-h" class="section-title">Integrations</h2>
+      <div class="card table-wrap" id="integrations"></div>
+    </section>
 
     <section class="section" aria-labelledby="log-h">
       <h2 id="log-h" class="section-title">Latest changes</h2>
@@ -218,7 +280,6 @@ footer .note { font-size: 14px; font-weight: 300; color: #B6B6B6; }
     if (!state.meta) { meta.append(el("span", { text: state.loaded.phases ? "No data yet" : "Loading…" })); return; }
     if (state.meta.updatedAt) meta.append(el("span", { text: "Updated " + formatDate(state.meta.updatedAt) }));
     if (state.meta.branch) meta.append(el("span", {}, rich("Working branch `" + state.meta.branch + "`")));
-    if (state.meta.docUrl) meta.append(el("a", { href: state.meta.docUrl, target: "_blank", rel: "noopener", text: "Decisions and open questions" }));
   }
 
   function renderStrip() {
@@ -346,7 +407,68 @@ footer .note { font-size: 14px; font-weight: 300; color: #B6B6B6; }
     }
   }
 
-  function render() { renderMeta(); renderStrip(); renderBlockers(); renderPhases(); renderLog(); }
+  function table(id, headers, rows) {
+    const box = $(id);
+    box.replaceChildren();
+    if (!rows.length) { box.append(el("div", { class: "empty", text: state.loaded.phases ? "Nothing here yet." : "Loading…" })); return; }
+    box.append(el("table", { class: "dtable" }, [
+      el("thead", {}, el("tr", {}, headers.map((h) => el("th", { scope: "col", text: h })))),
+      el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c) => el("td", {}, c))))),
+    ]));
+  }
+
+  function renderDecisions() {
+    table("decisions", ["Topic", "Decision", "Since"], (state.decisions || []).map((d) => [
+      d.topic, rich(d.decision), el("span", { class: "when", text: formatDate(d.date) }),
+    ]));
+  }
+
+  function renderRules() {
+    table("rules", ["Rule", "Current value"], (state.rules || []).map((r) => [r.rule, rich(r.value)]));
+  }
+
+  function renderIntegrations() {
+    table("integrations", ["Integration", "What for", "Phase", "Status"], (state.integrations || []).map((i) => [
+      i.name, rich(i.purpose), i.phase, rich(i.status),
+    ]));
+  }
+
+  function renderQuestions() {
+    const box = $("questions");
+    box.replaceChildren();
+    const qs = state.questions || [];
+    const open = qs.filter((q) => !q.answered).length;
+    $("questions-summary").textContent = qs.length ? open + " of " + qs.length + " still open." : "";
+    if (!qs.length) { box.append(el("div", { class: "empty", text: state.loaded.phases ? "No open questions." : "Loading…" })); return; }
+    const sorted = qs.slice().sort((a, b) => Number(a.answered) - Number(b.answered));
+    for (const q of sorted) {
+      box.append(el("div", { class: "q" + (q.answered ? " answered" : "") }, [
+        el("span", { class: "mark", "aria-hidden": "true", text: q.answered ? "✓" : "" }),
+        el("span", { class: "text" }, [
+          el("span", { class: "question" }, rich(q.question)),
+          q.note ? el("span", { class: "note" }, rich(q.note)) : null,
+          el("span", { class: "note", text: q.answered ? "Answered" : "Open" }),
+        ]),
+      ]));
+    }
+  }
+
+  function renderRisks() {
+    const box = $("risks");
+    box.replaceChildren();
+    for (const r of state.risks || []) {
+      box.append(el("div", { class: "card risk" }, [
+        el("span", { class: "title" }, rich(r.title)),
+        el("span", { class: "mitigation" }, rich(r.mitigation)),
+      ]));
+    }
+  }
+
+  function render() {
+    renderMeta(); renderStrip(); renderBlockers(); renderPhases();
+    renderDecisions(); renderRules(); renderQuestions(); renderRisks(); renderIntegrations();
+    renderLog();
+  }
   render();
 
   function showUnavailable() {
@@ -363,6 +485,11 @@ footer .note { font-size: 14px; font-weight: 300; color: #B6B6B6; }
       state.phases = data.phases || [];
       state.features = data.features || [];
       state.log = data.log || [];
+      state.decisions = data.decisions || [];
+      state.rules = data.rules || [];
+      state.questions = data.questions || [];
+      state.risks = data.risks || [];
+      state.integrations = data.integrations || [];
       state.loaded = { phases: true, features: true, log: true };
       render();
     })

@@ -1,7 +1,6 @@
 {
   "meta": {
     "branch": "dev",
-    "docUrl": "https://claude.ai/artifact/AtFDvvHaXVAUbgsPf7EfmR",
     "updatedAt": "2026-11-19"
   },
   "phases": [
@@ -500,6 +499,13 @@
   ],
   "log": [
     {
+      "id": "2026-11-19-decisions",
+      "date": "2026-11-19",
+      "order": 4,
+      "title": "Decisions and open questions moved here",
+      "detail": "Decisions, base rules, open questions, risks and integrations now live on this page."
+    },
+    {
       "id": "2026-11-19-design-review",
       "date": "2026-11-19",
       "detail": "Corey will review all screens and propose changes before launch.",
@@ -553,6 +559,211 @@
       "detail": "UAE Resell palette, logo and icons; phased roadmap agreed.",
       "order": 1,
       "title": "New branding applied"
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "Brand",
+      "decision": "New palette: emerald (main), deep pine (headings and text), sand (surfaces), cream (background) and saffron only for money actions such as Buy now. Logo from option 1 of the brand board.",
+      "date": "2026-11-12"
+    },
+    {
+      "topic": "Auctions",
+      "decision": "Included at launch. The partner confirmed the licence was reviewed.",
+      "date": "2026-11-12"
+    },
+    {
+      "topic": "Categories",
+      "decision": "Keep the current categories for now and review them later. The public pages show the product ones: Electronics, Fashion, Home & Garden and Vehicles.",
+      "date": "2026-11-19"
+    },
+    {
+      "topic": "Business model",
+      "decision": "Listing is free; a fee is charged only when an item sells. Paid upgrades (priority listing, featured email) are also charged only on a sale.",
+      "date": "2026-11-12"
+    },
+    {
+      "topic": "Seller payout",
+      "decision": "Released 48 h after delivery confirmed by the courier, or right away if the buyer confirms. 72 h for a new seller's first 3 sales. Frozen if there is a dispute. Bank transfer in 1 to 2 business days.",
+      "date": "2026-11-12"
+    },
+    {
+      "topic": "Failed deliveries",
+      "decision": "Whoever causes the delay pays: the seller if the item wasn't ready, the buyer if they weren't there (unless they chose leave at door).",
+      "date": "2026-11-12"
+    },
+    {
+      "topic": "In-person pickup",
+      "decision": "Allowed. The buyer still pays on the platform, sees the exact address after paying, and a handover code releases the payment.",
+      "date": "2026-11-12"
+    },
+    {
+      "topic": "Damage and returns",
+      "decision": "Report with photos within 48 h. Courier damage is claimed from the courier; \"not as described\" is the seller's responsibility. No change-of-mind returns on pre-owned items.",
+      "date": "2026-11-12"
+    },
+    {
+      "topic": "Leave at door",
+      "decision": "Only below a maximum value, with a photo as proof. Above it, a delivery code.",
+      "date": "2026-11-12"
+    },
+    {
+      "topic": "Delivery without a map",
+      "decision": "Until there is a Google Maps account, buyers pick a Dubai area from a list and delivery uses a flat fee by item size.",
+      "date": "2026-11-18"
+    },
+    {
+      "topic": "Roadmap",
+      "decision": "This page is the single place for status, decisions and open questions. It updates after every change.",
+      "date": "2026-11-19"
+    }
+  ],
+  "rules": [
+    {
+      "rule": "Platform fee",
+      "value": "9% of the item price (taken from the brief's example)."
+    },
+    {
+      "rule": "Leave at door",
+      "value": "Only for items up to AED 500."
+    },
+    {
+      "rule": "Buyer cancellation",
+      "value": "Allowed until the courier collects the item, with a full refund; the product goes back on sale."
+    },
+    {
+      "rule": "Seller cancellation",
+      "value": "Allowed until collection, with a full refund to the buyer; the product goes back to drafts and the order history records it."
+    },
+    {
+      "rule": "After collection",
+      "value": "Only operations can refund (dispute or failed delivery)."
+    },
+    {
+      "rule": "Price lock at checkout",
+      "value": "30 minutes, the minimum Stripe allows (the brief proposed 10)."
+    },
+    {
+      "rule": "Next-day delivery fee",
+      "value": "Flat by size: small AED 25, medium AED 35, large AED 60. Over 50 kg or an area outside the list: manual quote by operations. In-person pickup: free."
+    },
+    {
+      "rule": "Payment deadline",
+      "value": "24 h to pay after winning an auction or having an offer accepted. Offers stay open 48 h."
+    }
+  ],
+  "questions": [
+    {
+      "question": "What is the final sales fee?",
+      "note": "We use 9% for now.",
+      "answered": false
+    },
+    {
+      "question": "Where is the delivery pricing document (base fee, per km, same-day, by size)?",
+      "note": "Provisional: flat fee by size.",
+      "answered": false
+    },
+    {
+      "question": "Which courier do we start with, and does it have an API?",
+      "note": "Still open; phase 2 runs with manual coordination.",
+      "answered": false
+    },
+    {
+      "question": "Who invoices the delivery, and how do we handle 5% VAT on fees and deliveries?",
+      "note": "",
+      "answered": false
+    },
+    {
+      "question": "What is the maximum value for leave at door?",
+      "note": "Base rule: AED 500.",
+      "answered": true
+    },
+    {
+      "question": "What are the cancellation rules?",
+      "note": "Base rules are listed above.",
+      "answered": true
+    },
+    {
+      "question": "What is the same-day cut-off time and the exact service area (Dubai only at first)?",
+      "note": "",
+      "answered": false
+    },
+    {
+      "question": "Do auctions allow a reserve price at launch, and which durations?",
+      "note": "Base: optional reserve and 3, 5 or 7 days.",
+      "answered": true
+    }
+  ],
+  "risks": [
+    {
+      "title": "No courier chosen",
+      "mitigation": "Coordinate by hand from the operations panel in phase 2 and connect the courier API in phase 5."
+    },
+    {
+      "title": "Holding funds in the UAE",
+      "mitigation": "Holding third-party money may have regulatory requirements. Confirm with Stripe UAE when opening the account."
+    },
+    {
+      "title": "Auctions at launch",
+      "mitigation": "Already built. If launch needs trimming, auctions can launch without a reserve price and with fixed durations."
+    },
+    {
+      "title": "Google Maps cost",
+      "mitigation": "Live quotes call the API each time the pin moves. Recalculate when the pin is dropped, not while dragging."
+    },
+    {
+      "title": "Same-day as a promise",
+      "mitigation": "Showing it without being able to deliver hurts trust. Turn it on only with an integrated courier and a defined cut-off time."
+    }
+  ],
+  "integrations": [
+    {
+      "name": "Stripe Connect Express",
+      "purpose": "Charging, holding and paying sellers, Apple Pay",
+      "phase": "1",
+      "status": "Code ready; no Stripe account yet"
+    },
+    {
+      "name": "Supabase",
+      "purpose": "Database, auth, storage and scheduled jobs (auction closing, unpaid orders)",
+      "phase": "1",
+      "status": "Connected; cron every 5 minutes"
+    },
+    {
+      "name": "Transactional email (e.g. Resend)",
+      "purpose": "Sale notices, outbid notices, order updates",
+      "phase": "1",
+      "status": "Not chosen"
+    },
+    {
+      "name": "Google Maps (Places, Routes)",
+      "purpose": "Address search, pin, route and street distance",
+      "phase": "2",
+      "status": "No account; billed per use"
+    },
+    {
+      "name": "Delivery pricing",
+      "purpose": "Price by distance, speed, size and cut-off time",
+      "phase": "2",
+      "status": "Provisional flat fee by size; pricing document missing"
+    },
+    {
+      "name": "Courier",
+      "purpose": "Collections, statuses, live location",
+      "phase": "2 manual, 5 by API",
+      "status": "No partner chosen"
+    },
+    {
+      "name": "SMS provider",
+      "purpose": "Phone sign-up",
+      "phase": "6",
+      "status": "Not chosen; the UAE requires a registered sender name"
+    },
+    {
+      "name": "Push / WhatsApp",
+      "purpose": "Notifications",
+      "phase": "6",
+      "status": "Push needs the site to be installable (PWA)"
     }
   ]
 }
