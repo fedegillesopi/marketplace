@@ -2,14 +2,14 @@
 
 ## 1. Estado actual del proyecto
 
-**Última actualización:** 2026-11-18 (rama `dev`; fase 4 y cron mergeados en el PR #12; base de la fase 2 (entrega) sin commitear, migración 017 sin aplicar)
+**Última actualización:** 2026-11-19 (rama `dev`; fase 4 y cron mergeados en el PR #12; fase 2 (entrega) commiteada en `ac452c6` con la migración 017 aplicada; páginas públicas de marketing sin commitear)
 
 **Features completadas:**
 - Autenticación con Supabase (login, signup, logout, sesión por cookies)
 - CRUD de listings (crear, editar, eliminar) con server actions
 - Dashboard de usuario con listados agrupados (active, sold, reserved, expired, draft)
 - Subida de imágenes a Supabase Storage con previsualización
-- Filtros por categoría y rango de precio (vía URL search params)
+- Filtros por categoría y rango de precio (vía URL search params). Desde el 2026-11-19 `?category=` acepta slug o id e incluye subcategorías (`resolveCategoryIds()`); antes filtrar por categoría devolvía vacío porque navbar y `CategoryFilter` mandan el slug
 - i18n inglés/árabe con next-intl, `localeDetection: false` (default siempre `/en`), soporte RTL
 - Design system base con colores brand, tipografías y spacing custom
 - Container queries via `@tailwindcss/container-queries`
@@ -38,7 +38,13 @@
   - **Pago diferido**: órdenes con `payment_due_at` se pagan desde el detalle de la orden (botón "Pay now" → paso de entrega `/dashboard/orders/[id]/checkout`). Volver a publicar productos `expired` desde el dashboard (`relistListing`, recrea la subasta con los mismos parámetros).
 
 **Features en progreso:**
-- **Fase 2 del roadmap: base de entrega, sin mapa** (rama `dev`, sin commitear). Migración `017_order_delivery.sql` **sin aplicar en el remoto** (probada en Postgres local de Supabase: RLS, checks, idempotencia). UI con sesión sin probar en navegador.
+- **Páginas públicas de marketing** (rama `dev`, sin commitear; 2026-11-19). Todas Server Components con `generateMetadata` y textos del namespace `marketing` (en y ar):
+  - `/` dejó de ser la grilla con filtros (que sigue en `/listings`) y es una landing: hero con fotos reales de los últimos productos activos (`getListings({ pageSize: 8 })`), productos nuevos, antes/después, 3 pasos, cards de categorías, tres formas de comprar (Buy now, ofertas, subastas) y `CtaBand`.
+  - `/how-it-works` (pasos de compra y de venta, dónde está el dinero), `/features`, `/categories` (`CategoryCards detailed`), `/faq` (acordeón agrupado con `<details>`, sin JS) y `/about` (**texto inventado, a revisar**).
+  - Los números (comisión, horas de retención, umbral de vendedor nuevo, tarifas de entrega, días de subasta, plazos de oferta y pago, tope de leave at door, cantidad de zonas, máximo de fotos) se interpolan desde `lib/marketplace.ts`; no están escritos en los mensajes. Nueva constante `SHOWCASE_CATEGORIES` (electronics, fashion, home-garden, vehicles): Jobs, Services, Property y Community no aparecen en las cards.
+  - Navbar: links a las cinco páginas en el menú móvil; "How it works" en desktop solo desde `2xl`. Footer: los links "#" (developments, developers, communities, market news, FAQ) ahora van a categories, how-it-works, features, about y faq.
+  - Falta: texto real de About (equipo, historia), fotos de marca para hero y categorías (hoy fotos de productos o ícono), Terms/Privacy/Contact siguen en "#".
+- **Fase 2 del roadmap: base de entrega, sin mapa** (commit `ac452c6` en `dev`, sin mergear a `main`). Migración `017_order_delivery.sql` aplicada en el remoto el 2026-11-19. [DESACTUALIZADO] No consta si la UI con sesión ya se probó en navegador.
   - **Paso de entrega antes de pagar**: Buy now (`startBuyNow`, `lib/actions/delivery.ts`) crea la orden pendiente con `payment_due_at` = +30 min (si el mismo comprador ya tiene una `awaiting_payment` la reutiliza) y redirige a `/dashboard/orders/[id]/checkout`. Subastas ganadas y ofertas aceptadas llegan a la misma página desde "Pay now". El comprador elige courier (zona de Dubái, dirección, destinatario, teléfono, instrucciones, leave at door si el precio ≤ AED 500) o retiro en persona (solo si el vendedor lo habilitó).
   - **`saveDeliveryAndPay`**: valida con Zod, calcula el fee en el servidor (`quoteDelivery`), expira la sesión de Stripe abierta (`expireOpenCheckout`), guarda `order_deliveries` (conserva el código de entrega si ya existía), actualiza `delivery_method`/`delivery_area`/`delivery_fee`/`total` y crea el checkout (línea del producto + línea "Delivery"). Si hace falta cotización manual (zona `other` o peso `over_50kg`) queda `quote_status = pending`, no crea checkout y extiende `payment_due_at` a 24 h; si ya estaba `quoted` y no cambió la dirección, mantiene la cotización.
   - **Tarifas**: fijas por tamaño (small 25, medium 35, large 60 AED, **provisorias** hasta el documento de precios). La comisión es solo sobre el producto; la entrega la retiene la plataforma.
@@ -59,7 +65,9 @@
 - **Segunda oportunidad al máximo del siguiente postor**, no al precio que habría resultado sin el ganador.
 - **Mensajes de error de subastas y ofertas en inglés** desde las server actions (se muestran en toasts).
 - Varios componentes usan `<img>` en vez de `next/image` (ver `listing-card.tsx`, `image-upload.tsx`, `dashboard-listing-card.tsx`, `listings/[id]/page.tsx`)
-- Ninguna página exporta `generateMetadata()` propia (solo el locale layout tiene metadata global)
+- Solo las páginas públicas (`/`, `/how-it-works`, `/features`, `/categories`, `/faq`, `/about`) exportan `generateMetadata()`; el resto (incluido el detalle de producto) usa la metadata global del locale layout
+- La landing y `CategoryCards` usan `<img>` para las fotos de productos
+- `getCategoryShowcase()` hace 2 queries de categorías + 1 de listings por categoría en cada render de `/` y `/categories` (sin caché)
 - Los colores de `sidebar` en tailwind config están definidos pero no hay implementación de sidebar
 - ESLint ignora `.next/` — no se lintcan los source maps de build
 - `hasEnvVars` en `lib/utils.ts` es un check tutorial que podría eliminarse
@@ -189,7 +197,7 @@
 | `CheckEmailCard` | `components/check-email-card.tsx` | Client | `{ email: string }` | Server action `signUpWithEmail()` (resend) |
 | `CompleteSignUpForm` | `components/complete-signup-form.tsx` | Client | div attrs | `supabase.auth.updateUser()` (name + password) |
 | `ProfileForm` | `components/profile-form.tsx` | Client | perfil | Server action `updateProfile()` (nombre, teléfono, dirección, avatar) |
-| `Footer` | `components/layout/footer.tsx` | Server | Ninguna | Branding UAE Resell + redes |
+| `Footer` | `components/layout/footer.tsx` | Server | Ninguna | Branding UAE Resell + redes; links a `/listings`, `/categories`, `/how-it-works`, `/features`, `/faq`, `/about` (Terms, Privacy y Contact siguen en `#`) |
 | `ContactSellerButton` | `components/chat/contact-seller-button.tsx` | Client | `{ listingId, intent?: "chat" \| "offer" }` | `getOrCreateConversation()`; con `intent="offer"` abre el chat con `?offer=1` |
 | `ChatList` | `components/chat/chat-list.tsx` | Client | conversaciones | Filtro All/Unread |
 | `ChatView` | `components/chat/chat-view.tsx` | Client | `{ conversation, messages, offers, currentUserId, offersEnabled, startWithOffer }` | Mensajes y ofertas en una sola línea de tiempo; `sendMessage()` (máx. 2000), `markAsRead()`; Realtime sobre `messages` y `offers` + fallback de 30 s; `OfferComposer` para el comprador si no hay oferta pendiente |
@@ -203,6 +211,11 @@
 | `CancelOrderButton` | `components/orders/cancel-order-button.tsx` | Client | `{ orderId, role }` | `cancelOrder()` con `window.confirm` |
 | `OrderActions` | `components/ops/order-actions.tsx` | Client | `{ orderId, transitions, canRelease, canRefund, sellerAmount, total }` | `opsTransitionOrder`, `opsReleasePayout`, `opsRefundOrder` (con checkbox de republicar), `opsAddNote` |
 | `Logo` / `LogoMark` | `components/brand/logo.tsx` | Server | `tone?` | Branding UAE Resell |
+| `Container` / `SectionHeading` / `PageHeader` | `components/marketing/section.tsx` | Server | `Container { className?, children }`; `SectionHeading { eyebrow?, title, body?, align?: "start" \| "center", className? }`; `PageHeader { eyebrow?, title, body? }` | Props; layout común de las páginas públicas |
+| `CtaBand` | `components/marketing/cta-band.tsx` | Server (async) | Ninguna | Banda final con links a `/listings` y `/dashboard/new`; namespace `marketing` |
+| `CategoryCards` | `components/marketing/category-cards.tsx` | Server (async) | `{ detailed?: boolean }` | `getCategoryShowcase(SHOWCASE_CATEGORIES)`: foto del último producto activo con imagen (o ícono si no hay) y cantidad de activos; cada card lleva a `/listings?category=<slug>`; `detailed` agrega descripción y grilla de 2 columnas |
+| `StepList` | `components/marketing/step-list.tsx` | Server | `{ steps: { icon, title, body }[] }` | Props; lista numerada con línea vertical |
+| `FeatureCard` | `components/marketing/feature-card.tsx` | Server | `{ icon, title, body, tone?: "light" \| "dark" }` | Props |
 | `Table` | `components/ui/table.tsx` | Server | HTML table attrs | shadcn/ui |
 
 ### Navbar — comportamiento interno
@@ -216,6 +229,8 @@ El navbar (`components/layout/navbar.tsx`) tiene tres estados visuales:
 | **Autenticado** | Logo + categorías + sell + search (center) + profile DropdownMenu (CircleUser + name + Dashboard / Orders / Publish your AD / Logout), Heart, Bell, MessageCircle con badge de no leídos (right). Mobile: los mismos iconos + dashboard/publish/logout links |
 
 Layout: `grid-cols-3` con `max-w-[1440px]`. Search input: `bg-white`, íconos con `strokeWidth={1}`.
+
+Páginas públicas: el menú móvil arranca con links a How it works, Features, Categories, FAQ y About (`MARKETING_LINKS`, namespace `marketing.nav`); en desktop solo "How it works", visible desde `2xl`.
 
 ---
 
@@ -380,7 +395,7 @@ RLS: SELECT/UPDATE para participantes; INSERT con `sender_id = auth.uid()` y par
 
 ### Migraciones
 
-`supabase/migrations/001`–`017`, se aplican a mano en el proyecto remoto, en orden. 001–016 están aplicadas en el remoto (2026-11-18). **017 (`order_delivery`) no está aplicada.**
+`supabase/migrations/001`–`017`, se aplican a mano en el proyecto remoto, en orden. 001–017 están aplicadas en el remoto (017 el 2026-11-19).
 
 **017 `order_delivery`**: `listings.allows_local_pickup`; `orders.delivery_method`, `delivery_area`, `courier_pickup_at`; tabla `order_deliveries` con RLS; bucket privado `delivery-proofs` con políticas de storage INSERT/SELECT/DELETE solo para `is_admin()`. Idempotente (`IF NOT EXISTS`, `DROP ... IF EXISTS`, `ON CONFLICT DO NOTHING`). Probada en Postgres local de Supabase.
 
@@ -415,7 +430,9 @@ Definidas en `lib/db/queries.ts`:
 
 | Función | Query | Uso |
 |---------|-------|-----|
-| `getListings(params)` | `listings` + `category` + `listing_images` + `auctions` con filtros opcionales (category, minPrice, maxPrice, status, userId) y paginación | Home, listings page |
+| `getListings(params)` | `listings` + `category` + `listing_images` + `auctions` con filtros opcionales (category, minPrice, maxPrice, status, userId) y paginación. `category` pasa por `resolveCategoryIds()`; si no existe devuelve vacío | Home (8 últimos), listings page |
+| `resolveCategoryIds(slugOrId)` | Acepta slug o UUID; devuelve el id de la categoría más los de sus subcategorías directas (`[]` si no existe) | `getListings`, `getCategoryShowcase` |
+| `getCategoryShowcase(slugs)` | Por slug: cantidad de listings `active` (con subcategorías) y primera foto del más reciente que tenga imagen | `CategoryCards` |
 | `getListingById(id)` | Single listing con joins (incluye `auctions`) | Detalle de listing |
 | `getUserListings(userId)` | Listings del usuario ordenados por fecha | Dashboard |
 | `getCategories()` | Categorías raíz (parent_id IS NULL) | Filtros, formularios |
@@ -516,7 +533,12 @@ Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-nee
 
 | Ruta | Tipo | Data fetch | Componentes clave |
 |------|------|-----------|-------------------|
-| `/` | Dinámica (searchParams) | `getCategories()`, `getListings()` | Navbar, CategoryFilter, PriceRangeFilter, ListingGrid |
+| `/` | Dinámica | `getListings({ pageSize: 8 })`, `getCategoryShowcase()` | Landing: hero con fotos de productos, productos nuevos (ListingCard), antes/después, 3 pasos, CategoryCards, formas de comprar, CtaBand |
+| `/[locale]/how-it-works` | Server, sin DB | Ninguno (constantes de `lib/marketplace.ts`) | PageHeader, StepList (comprar y vender), dónde está el dinero, CtaBand |
+| `/[locale]/features` | Server, sin DB | Ninguno (constantes de `lib/marketplace.ts`) | PageHeader, FeatureCard, CtaBand |
+| `/[locale]/categories` | Dinámica | `getCategoryShowcase()` | PageHeader, `CategoryCards detailed`, CtaBand |
+| `/[locale]/faq` | Server, sin DB | Ninguno (constantes de `lib/marketplace.ts`) | PageHeader, preguntas agrupadas en `<details>`, CtaBand |
+| `/[locale]/about` | Server, sin DB | Ninguno | SectionHeading, FeatureCard, CtaBand (texto provisorio) |
 | `/[locale]/listings` | Dinámica (searchParams) | `getCategories()`, `getListings()` | Navbar, CategoryFilter, PriceRangeFilter, ListingGrid |
 | `/[locale]/listings/[id]` | Dinámica (params) | `getListingById(id)`, `supabase.auth.getUser()`, `getOpenOrderForListing()`, `getAuctionView()` si el formato incluye subasta (cierra la subasta si venció) | Galería, precio Buy it now (no en `auction`), línea de entrega ("Courier delivery in Dubai" / "or in-person pickup" según `allows_local_pickup`), AuctionPanel, BuyNowButton + ContactSellerButton "offer" (solo si se puede comprar directo) + ContactSellerButton; si hay orden propia abierta (incluida `awaiting_payment`), botón a la orden en su lugar |
 | `/[locale]/dashboard` | Dinámica (auth) | `supabase.auth.getUser()`, `getUserListings()` | DashboardListingCard por grupos (active, sold, reserved, expired, draft), botones a Orders y Payments |
@@ -657,7 +679,9 @@ Escala custom (no reemplaza la default de Tailwind):
 
 - [ ] **Sidebar**: Los colores `sidebar-*` están definidos en tailwind config pero no hay implementación de sidebar. Definir si se va a implementar y con qué estructura.
 - [ ] **Migrar `<img>` a `next/image`**: Varios componentes usan `<img>` nativo. Impacta performance (LCP) y best practices de Next.js.
-- [ ] **generateMetadata por página**: Solo el locale layout tiene metadata. Cada página debería tener su propia metadata para SEO (especialmente listing detail).
+- [ ] **generateMetadata por página**: las páginas públicas ya la tienen; falta en el resto, sobre todo el detalle de producto.
+- [ ] **Contenido de marketing**: texto real de `/about` (equipo, historia), fotos de marca para hero y categorías, y páginas Terms/Privacy/Contact (hoy `#` en el footer).
+- [ ] **Categorías visibles**: `SHOWCASE_CATEGORIES` muestra solo electronics, fashion, home-garden y vehicles; Jobs, Services, Property y Community siguen en el dropdown del navbar. Decidir si se quitan o se integran.
 - [ ] **hasEnvVars check**: `lib/utils.ts` tiene un check `hasEnvVars` que es boilerplate del starter. Decidir si mantenerlo o eliminarlo.
 - [ ] **Colores brand vs shadcn**: La paleta `primary-main/dark/light` coexiste con `primary` (shadcn). Definir si se unifican o se mantienen separados.
 - [ ] **Container queries**: El plugin `@tailwindcss/container-queries` está instalado pero no se usa aún. Definir dónde aplicarlo.
@@ -671,7 +695,7 @@ Escala custom (no reemplaza la default de Tailwind):
 - [ ] **Notificaciones de subasta**: enviar por email "te superaron" y "ganaste / tenés 24 h para pagar".
 - [ ] **Anti-sniping**: decidir si se extiende la subasta cuando entra una puja en los últimos minutos.
 - [ ] **Precio de la segunda oportunidad**: hoy es el máximo del siguiente postor; evaluar ofrecerlo a un precio menor.
-- [ ] **Aplicar `017_order_delivery.sql`** en el remoto (`pnpm db:copy 17`) antes de desplegar la fase 2: el código ya lee `allows_local_pickup` y `order_deliveries`.
+- [x] **Aplicar `017_order_delivery.sql`** en el remoto (aplicada el 2026-11-19).
 - [ ] **Tarifas de entrega reales**: reemplazar `DELIVERY_FLAT_FEES_AED` (25/35/60) con el documento de precios; definir si varían por zona o distancia.
 - [ ] **Courier**: elegir proveedor e integración; hoy ops cotiza, agenda y marca entregado a mano.
 - [ ] **Next-day**: definir horario de corte para la entrega al día siguiente.
@@ -703,3 +727,4 @@ Escala custom (no reemplaza la default de Tailwind):
 | 2026-11-18 | **Fase 4 — ofertas y subastas** (rama `feature/offers-auctions`, sin commitear; adelantada por no depender de servicios externos). Migración `015_auctions_and_offers.sql` (sin aplicar; probada en Postgres local de Supabase): `listings.sale_format`, estado `reserved`, `orders.source` y `payment_due_at`, tablas `auctions`, `auction_private`, `bids`, `offers`, `user_strikes`, funciones `bid_increment`, `place_bid` (puja máxima automática) y `my_auction_position`, Realtime para `messages`/`offers`/`auctions`. Servicio `lib/auctions/service.ts` (cierre, pago vencido con strike y segunda oportunidad), cron `/api/cron/marketplace` con `CRON_SECRET` + ejecución perezosa en producto y órdenes. `lib/orders/create.ts` compartido por compra directa, subasta y oferta; `payOrder`; webhook no falla órdenes con plazo y cancela la subasta al pagarse. Actions `auctions.ts`, `offers.ts`, `relistListing`. UI: `AuctionPanel`, `TimeLeft`, `OfferCard`, `OfferComposer`, `PayOrderButton`; `ChatView` con Realtime (fallback 30 s) y mensajes de hasta 2000 caracteres. i18n: namespaces `auction` y `offers`. |
 | 2026-11-18 | **Cron desde Supabase y fix de `/api/*`** (rama `feature/offers-auctions`, sin commitear). Migración `016_marketplace_cron.sql` (sin aplicar; probada en Postgres local): `pg_cron` + `pg_net`, `run_marketplace_cron()` lee URL y secreto de Vault y llama a `/api/cron/marketplace` cada 5 minutos (job `marketplace-maintenance`); reemplaza Vercel Cron. `proxy.ts`: el matcher excluye `api/`, porque next-intl reescribía `/api/*` a `/en/api/*` y el cron y el webhook de Stripe daban 404. 015 aplicada en el remoto. |
 | 2026-11-18 | **Fase 2 (base de entrega, sin mapa)** (rama `dev`, sin commitear). Migración `017_order_delivery.sql` (sin aplicar; probada en Postgres local): `listings.allows_local_pickup`, `orders.delivery_method`/`delivery_area`/`courier_pickup_at`, tabla privada `order_deliveries` (RLS: comprador o admins leen, escribe service role), bucket privado `delivery-proofs` (solo admins). Paso de entrega `/dashboard/orders/[id]/checkout` antes de Stripe para Buy now, subastas y ofertas (`startBuyNow`, `saveDeliveryAndPay`, `confirmHandover` en `lib/actions/delivery.ts`); tarifa fija por tamaño provisoria y cotización manual (zona `other`, > 50 kg); retiro en persona con código de 6 dígitos; courier manual desde ops (`opsSetDeliveryQuote`, `opsScheduleCourierPickup`, `opsSetProofPhoto`, `opsMarkDelivered`) y lista de cotizaciones pendientes. Buy now con plazo de 30 min y sin strike al vencer. Se eliminaron `createCheckoutSession`, `payOrder` y `PayOrderButton`; `expireCheckoutSession` → `expireOpenCheckout`; idempotency key del checkout con total y `updated_at`; `out_for_delivery → delivered` sale de las transiciones genéricas. UI: `DeliveryForm`, `OrderDeliveryCard`, `HandoverCodeForm`, `DeliveryActions`. i18n: namespace `delivery`. |
+| 2026-11-19 | **Páginas públicas y fix de filtro por categoría** (rama `dev`, sin commitear; fase 2 commiteada en `ac452c6` y 017 aplicada). `/` pasa a ser landing (la búsqueda queda en `/listings`); nuevas `/how-it-works`, `/features`, `/categories`, `/faq`, `/about` con `generateMetadata`. Componentes en `components/marketing/` (`section`, `cta-band`, `category-cards`, `step-list`, `feature-card`). Números interpolados desde `lib/marketplace.ts`; nueva `SHOWCASE_CATEGORIES`. `resolveCategoryIds()` (slug o id + subcategorías) arregla `getListings`, que comparaba `category_id` con el slug; nueva `getCategoryShowcase()`. i18n: namespace `marketing` en en y ar. Links en menú móvil, navbar desktop (`2xl`) y footer. About con texto provisorio. |

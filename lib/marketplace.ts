@@ -121,3 +121,10 @@ export function bidIncrement(price: number): number {
   if (price < 5000) return 50;
   return 100;
 }
+
+export const SHOWCASE_CATEGORIES = [
+  { slug: "electronics", key: "electronics" },
+  { slug: "fashion", key: "fashion" },
+  { slug: "home-garden", key: "home_garden" },
+  { slug: "vehicles", key: "vehicles" },
+] as const;
