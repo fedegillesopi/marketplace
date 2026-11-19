@@ -1,5 +1,5 @@
 import { createClient as createServerClient } from "@/lib/supabase/server";
-import type { ListingStatus, ListingWithDetails, Profile, Category, TransactionWithDetails } from "./types";
+import type { ListingStatus, ListingWithDetails, Profile, Category } from "./types";
 
 type GetListingsParams = {
   category?: string;
@@ -167,35 +167,4 @@ export async function getSubcategories(parentId: string) {
     console.error("getSubcategories unexpected error:", String(error));
     return [];
   }
-}
-
-export async function getTransactionByPaymentIntent(paymentIntentId: string) {
-  const supabase = await createServerClient();
-
-  const { data, error } = await supabase
-    .from("transactions")
-    .select("*")
-    .eq("stripe_payment_intent_id", paymentIntentId)
-    .single();
-
-  if (error) return null;
-  return data as TransactionWithDetails;
-}
-
-export async function getUserTransactions(userId: string, role: "buyer" | "seller" = "buyer") {
-  const supabase = await createServerClient();
-
-  const column = role === "buyer" ? "buyer_id" : "seller_id";
-
-  const { data, error } = await supabase
-    .from("transactions")
-    .select("*, listing:listing_id(id, title, images:listing_images(url)), buyer:buyer_id(id, full_name), seller:seller_id(id, full_name)")
-    .eq(column, userId)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("getUserTransactions error:", JSON.stringify(error));
-    return [];
-  }
-  return (data || []) as unknown as TransactionWithDetails[];
 }

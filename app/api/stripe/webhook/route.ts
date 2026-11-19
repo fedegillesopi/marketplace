@@ -1,19 +1,12 @@
 import { NextResponse } from "next/server";
-import { getStripe } from "@/lib/stripe";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
+import { getStripe } from "@/lib/stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { recordOrderEvent } from "@/lib/orders/service";
+import type { Order } from "@/lib/db/types";
+import type { OrderStatus } from "@/lib/orders/status";
 
-let _supabaseAdmin: SupabaseClient | null = null;
-
-function getSupabaseAdmin(): SupabaseClient {
-  if (!_supabaseAdmin) {
-    _supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    );
-  }
-  return _supabaseAdmin;
-}
+const SYSTEM = { id: null, role: "system" as const };
 
 export async function POST(request: Request) {
   const body = await request.text();
@@ -38,29 +31,25 @@ export async function POST(request: Request) {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
-        const session = event.data.object as Stripe.Checkout.Session;
-        await handleCheckoutCompleted(session);
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded":
+        await handleCheckoutPaid(event.data.object as Stripe.Checkout.Session);
         break;
-      }
 
-      case "checkout.session.expired": {
-        const session = event.data.object as Stripe.Checkout.Session;
-        await handleCheckoutExpired(session);
+      case "checkout.session.expired":
+      case "checkout.session.async_payment_failed":
+        await handleCheckoutFailed(
+          event.data.object as Stripe.Checkout.Session,
+        );
         break;
-      }
 
-      case "payment_intent.payment_failed": {
-        const paymentIntent = event.data.object as Stripe.PaymentIntent;
-        await handlePaymentFailed(paymentIntent);
+      case "charge.refunded":
+        await handleChargeRefunded(event.data.object as Stripe.Charge);
         break;
-      }
 
-      case "charge.refunded": {
-        const charge = event.data.object as Stripe.Charge;
-        await handleChargeRefunded(charge);
+      case "charge.dispute.created":
+        await handleDisputeCreated(event.data.object as Stripe.Dispute);
         break;
-      }
 
       default:
         console.log(`Unhandled event type: ${event.type}`);
@@ -76,73 +65,123 @@ export async function POST(request: Request) {
   }
 }
 
-async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
-  const db = getSupabaseAdmin();
+async function findOrderForSession(
+  session: Stripe.Checkout.Session,
+): Promise<Order | null> {
+  const db = createAdminClient();
+  const orderId = session.metadata?.order_id;
 
-  const { data: transaction } = await db
-    .from("transactions")
-    .select("id, listing_id, status")
-    .eq("stripe_checkout_session_id", session.id)
+  const query = db.from("orders").select("*");
+  const { data } = orderId
+    ? await query.eq("id", orderId).maybeSingle()
+    : await query.eq("stripe_checkout_session_id", session.id).maybeSingle();
+
+  return (data as Order | null) ?? null;
+}
+
+async function findOrderByPaymentIntent(
+  paymentIntentId: string,
+): Promise<Order | null> {
+  const db = createAdminClient();
+  const { data } = await db
+    .from("orders")
+    .select("*")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .maybeSingle();
+  return (data as Order | null) ?? null;
+}
+
+async function setStatus(
+  order: Order,
+  to: OrderStatus,
+  fields: Record<string, unknown> = {},
+  note?: string,
+): Promise<boolean> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("orders")
+    .update({ ...fields, status: to })
+    .eq("id", order.id)
+    .eq("status", order.status)
+    .select("id")
     .maybeSingle();
 
-  if (!transaction) {
-    console.error("No transaction found for checkout session:", session.id);
+  if (error) throw error;
+  if (!data) return false;
+
+  await recordOrderEvent(order.id, order.status, to, SYSTEM, note);
+  return true;
+}
+
+async function handleCheckoutPaid(session: Stripe.Checkout.Session) {
+  if (session.payment_status !== "paid") return;
+
+  const order = await findOrderForSession(session);
+  if (!order) {
+    console.error("No order found for checkout session:", session.id);
     return;
   }
-
-  if (transaction.status !== "pending") return;
+  if (order.status !== "awaiting_payment") return;
 
   const paymentIntentId =
     typeof session.payment_intent === "string"
       ? session.payment_intent
       : (session.payment_intent?.id ?? null);
 
-  if (session.payment_status !== "paid") {
-    await db
-      .from("transactions")
-      .update({ stripe_payment_intent_id: paymentIntentId })
-      .eq("id", transaction.id);
-    return;
+  let chargeId: string | null = null;
+  if (paymentIntentId) {
+    const paymentIntent =
+      await getStripe().paymentIntents.retrieve(paymentIntentId);
+    chargeId =
+      typeof paymentIntent.latest_charge === "string"
+        ? paymentIntent.latest_charge
+        : (paymentIntent.latest_charge?.id ?? null);
   }
 
+  const updated = await setStatus(order, "paid", {
+    stripe_checkout_session_id: session.id,
+    stripe_payment_intent_id: paymentIntentId,
+    stripe_charge_id: chargeId,
+    paid_at: new Date().toISOString(),
+  });
+  if (!updated) return;
+
+  const db = createAdminClient();
   const { error } = await db
-    .from("transactions")
-    .update({ status: "succeeded", stripe_payment_intent_id: paymentIntentId })
-    .eq("id", transaction.id);
-
-  if (error) throw error;
-
-  const { error: listingError } = await db
     .from("listings")
     .update({ status: "sold" })
-    .eq("id", transaction.listing_id);
-
-  if (listingError) throw listingError;
+    .eq("id", order.listing_id);
+  if (error) throw error;
 }
 
-async function handleCheckoutExpired(session: Stripe.Checkout.Session) {
-  const db = getSupabaseAdmin();
-  await db
-    .from("transactions")
-    .update({ status: "failed" })
-    .eq("stripe_checkout_session_id", session.id)
-    .eq("status", "pending");
-}
-
-async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent) {
-  const db = getSupabaseAdmin();
-  await db
-    .from("transactions")
-    .update({ status: "failed" })
-    .eq("stripe_payment_intent_id", paymentIntent.id);
+async function handleCheckoutFailed(session: Stripe.Checkout.Session) {
+  const order = await findOrderForSession(session);
+  if (!order || order.status !== "awaiting_payment") return;
+  await setStatus(order, "payment_failed");
 }
 
 async function handleChargeRefunded(charge: Stripe.Charge) {
-  const paymentIntentId = charge.payment_intent as string;
-  const db = getSupabaseAdmin();
+  if (!charge.refunded) return;
+  const paymentIntentId =
+    typeof charge.payment_intent === "string"
+      ? charge.payment_intent
+      : charge.payment_intent?.id;
+  if (!paymentIntentId) return;
 
-  await db
-    .from("transactions")
-    .update({ status: "refunded" })
-    .eq("stripe_payment_intent_id", paymentIntentId);
+  const order = await findOrderByPaymentIntent(paymentIntentId);
+  if (!order || ["refunded", "cancelled"].includes(order.status)) return;
+  await setStatus(order, "refunded", {}, "Refunded in Stripe");
+}
+
+async function handleDisputeCreated(dispute: Stripe.Dispute) {
+  const paymentIntentId =
+    typeof dispute.payment_intent === "string"
+      ? dispute.payment_intent
+      : dispute.payment_intent?.id;
+  if (!paymentIntentId) return;
+
+  const order = await findOrderByPaymentIntent(paymentIntentId);
+  if (!order || ["refunded", "cancelled", "disputed"].includes(order.status))
+    return;
+  await setStatus(order, "disputed", {}, "Card dispute opened in Stripe");
 }

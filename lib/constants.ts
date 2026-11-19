@@ -4,11 +4,6 @@ export const LISTING_STATUS_OPTIONS = [
   { value: "sold", label: "Sold" },
 ] as const;
 
-export const CONDITION_OPTIONS = [
-  { value: "new", label: "New" },
-  { value: "used", label: "Used" },
-] as const;
-
 export const CURRENCY_OPTIONS = [
   { value: "AED", label: "AED - UAE Dirham" },
 ] as const;

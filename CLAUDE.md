@@ -1,6 +1,6 @@
 # OPI Marketplace (UAE Resell)
 
-Marketplace de usados tipo eBay para Emiratos (Dubai) de Off Plan International, marca "UAE Resell". El brief de producto y el roadmap por fases están en el doc "UAE Resell — Roadmap de producto" (https://claude.ai/artifact/AtFDvvHaXVAUbgsPf7EfmR). Los vendedores publican productos; los compradores no ven el contacto del vendedor: hablan por un chat interno y pagan con Stripe Connect Express (la plataforma cobra 5%). Solo AED. Idiomas: inglés (default) y árabe (RTL).
+Marketplace de usados tipo eBay para Emiratos (Dubai) de Off Plan International, marca "UAE Resell". El brief de producto y el roadmap por fases están en el doc "UAE Resell — Roadmap de producto" (https://claude.ai/artifact/AtFDvvHaXVAUbgsPf7EfmR). Los vendedores publican productos; los compradores no ven el contacto del vendedor: hablan por un chat interno y pagan con Stripe Connect Express. La plataforma retiene el pago en una orden y lo transfiere al vendedor después de la entrega (comisión de referencia 9%, en `lib/marketplace.ts`). Solo AED. Idiomas: inglés (default) y árabe (RTL).
 
 La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar en una feature. Los planes de cada feature están en `docs/PLAN_*.md`.
 
@@ -20,13 +20,16 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `app/api/stripe/webhook/route.ts` | Webhook de Stripe (service role, cliente propio con init lazy) |
 | `components/ui/` | Primitivas shadcn/ui |
 | `components/{listings,chat,stripe,filters,layout}/` | Componentes de feature |
-| `lib/actions/` | Server actions: `auth`, `listings`, `chat`, `profile`, `stripe` |
-| `lib/db/` | `queries.ts`, `chat-queries.ts` (RPC), `types.ts`, `schema.ts` (Zod) |
-| `lib/supabase/` | `server.ts` (`createClient`, `createDbClient`), `client.ts`, `storage.ts`, `admin.ts` (service role, hoy sin uso) |
-| `lib/stripe.ts` | `getStripe()` lazy + `PLATFORM_FEE_PERCENT` |
+| `app/[locale]/ops/` | Panel de operaciones (solo usuarios en la tabla `admins`) |
+| `lib/actions/` | Server actions: `auth`, `listings`, `chat`, `profile`, `stripe`, `orders`, `ops` |
+| `lib/db/` | `queries.ts`, `chat-queries.ts` (RPC), `order-queries.ts`, `ops-queries.ts` (service role), `types.ts`, `schema.ts` (Zod) |
+| `lib/orders/` | `status.ts` (estados y transiciones), `service.ts` (server-only: transiciones, liberar pago, reembolsos) |
+| `lib/marketplace.ts` | Reglas de negocio: comisión, retenciones, leave at door, límites |
+| `lib/supabase/` | `server.ts` (`createClient`, `createDbClient`), `client.ts`, `storage.ts`, `admin.ts` (service role, solo servidor) |
+| `lib/stripe.ts` | `getStripe()` lazy |
 | `i18n/` | `routing.ts` (`en`/`ar`, `localePrefix: "as-needed"`, `localeDetection: false`), `navigation.ts`, `request.ts` |
 | `messages/{en,ar}.json` | Traducciones; toda clave nueva va en los dos |
-| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–010) |
+| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–014) |
 | `tailwind.config.ts`, `app/globals.css` | Tokens del design system |
 | `public/brand/` | Logos. Los vigentes son `svg/uae-resell-mark*.svg`; el resto es el branding anterior |
 | `.opencode/agents/` | Agentes originales de opencode (los de Claude están en `.claude/agents/`) |
@@ -38,9 +41,10 @@ pnpm dev     # servidor de desarrollo (puerto 3000)
 pnpm build   # build de producción
 pnpm lint    # ESLint
 pnpm exec tsc --noEmit   # chequeo de tipos
+pnpm db:copy 11          # copia al portapapeles las migraciones 011 en adelante, en una transacción
 ```
 
-No hay tests ni stack local de Supabase: las migraciones se aplican a mano en el proyecto remoto. No conectarse ni aplicar migraciones al Supabase remoto sin pedirlo.
+No hay tests ni stack local de Supabase: las migraciones se aplican a mano en el proyecto remoto, pegando en el SQL editor de Supabase lo que copia `pnpm db:copy <desde> [hasta]`. No conectarse ni aplicar migraciones al Supabase remoto sin pedirlo.
 
 ## Reglas del proyecto
 
@@ -49,12 +53,14 @@ No hay tests ni stack local de Supabase: las migraciones se aplican a mano en el
 **Supabase**
 - En server actions y queries con usuario: verificar con `createClient().auth.getUser()` y después usar `createDbClient()` para leer/escribir (pasa el access token como `Bearer`; arregla la propagación de cookies de `@supabase/ssr` con Next 16).
 - RLS es la autorización real. Toda tabla nueva lleva RLS y políticas por comando.
-- Service role solo en código de servidor (webhook). Nunca importarlo desde un Client Component.
+- Service role solo en código de servidor (`lib/orders/service.ts`, `lib/db/ops-queries.ts`, checkout, webhook), con `import "server-only"` donde corresponda. Nunca importarlo desde un Client Component.
+- `orders` y `order_events` solo se escriben con service role; los usuarios solo leen las suyas. Todo cambio de estado pasa por `transitionOrder` (chequea el estado anterior y registra el evento).
 - Toda migración nueva: archivo siguiente en `supabase/migrations/`, idempotente cuando se pueda (`IF NOT EXISTS`).
 
 **Stripe**
 - El fee y los montos se calculan en el servidor, nunca desde el cliente.
-- El estado de la transacción y el paso del listing a `sold` los decide el webhook, no el redirect de éxito.
+- El estado de la orden y el paso del listing a `sold` los decide el webhook, no el redirect de éxito.
+- Pago retenido ("separate charges and transfers"): el checkout no lleva `transfer_data`; el pago al vendedor es un `transfer` con `source_transaction` al liberar la orden. Usar idempotency keys en cobros, transferencias y reembolsos.
 
 **i18n**
 - Textos visibles con `getTranslations()` (server) / `useTranslations()` (client); nada hardcodeado.

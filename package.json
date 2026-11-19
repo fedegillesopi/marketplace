@@ -4,7 +4,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:copy": "node scripts/copy-migrations.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

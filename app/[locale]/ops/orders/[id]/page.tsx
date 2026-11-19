@@ -1,0 +1,133 @@
+import { notFound } from "next/navigation";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { ChevronLeft } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getOrderForOps } from "@/lib/db/ops-queries";
+import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { OrderAmounts } from "@/components/orders/order-amounts";
+import { OrderTimeline } from "@/components/orders/order-timeline";
+import { OrderActions } from "@/components/ops/order-actions";
+import {
+  isRefundable,
+  isReleasable,
+  manualTransitionsFrom,
+} from "@/lib/orders/status";
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function OpsOrderPage({ params }: Props) {
+  const { id } = await params;
+  const result = await getOrderForOps(id);
+  if (!result) notFound();
+
+  const { order, events, pickup } = result;
+  const t = await getTranslations("ops");
+  const ot = await getTranslations("orders");
+  const lt = await getTranslations("listingForm");
+  const format = await getFormatter();
+
+  return (
+    <main className="container mx-auto max-w-4xl space-y-6 px-4 py-8">
+      <Link href="/ops">
+        <Button variant="ghost" size="sm" className="gap-2">
+          <ChevronLeft className="h-4 w-4" strokeWidth={1} />
+          {t("backToOrders")}
+        </Button>
+      </Link>
+
+      <div className="space-y-1">
+        <p className="text-sm text-text-secondary">
+          {ot("order")} {order.id}
+        </p>
+        <h1 className="text-2xl font-bold text-text-primary">
+          {order.listing?.title}
+        </h1>
+        <OrderStatusBadge status={order.status} />
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">{t("feeAndPayout")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <OrderAmounts order={order} view="admin" />
+            {order.release_after && (
+              <p className="text-sm text-text-secondary">
+                {t("releaseAfter")}:{" "}
+                {format.dateTime(new Date(order.release_after), {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </p>
+            )}
+            <p className="break-all text-xs text-text-secondary">
+              {t("stripe")}: {order.stripe_payment_intent_id ?? "—"} ·{" "}
+              {order.stripe_transfer_id ?? "—"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">{t("pickup")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1 text-sm text-text-primary">
+            <p>
+              {t("seller")}: {order.seller?.full_name ?? "—"}{" "}
+              {order.seller?.phone && `· ${order.seller.phone}`}
+            </p>
+            <p>
+              {t("buyer")}: {order.buyer?.full_name ?? "—"}{" "}
+              {order.buyer?.phone && `· ${order.buyer.phone}`}
+            </p>
+            {pickup ? (
+              <>
+                <p>{pickup.address}</p>
+                {pickup.pickup_window && (
+                  <p className="text-text-secondary">{pickup.pickup_window}</p>
+                )}
+              </>
+            ) : (
+              <p className="text-text-secondary">{ot("noPickup")}</p>
+            )}
+            {order.listing && (
+              <p className="text-text-secondary">
+                {order.listing.location} ·{" "}
+                {lt(`sizes.${order.listing.item_size}`)} ·{" "}
+                {lt(`weights.${order.listing.weight_band}`)}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">{t("actions")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <OrderActions
+            orderId={order.id}
+            transitions={manualTransitionsFrom(order.status)}
+            canRelease={isReleasable(order.status)}
+            canRefund={isRefundable(order.status)}
+            sellerAmount={Number(order.seller_amount)}
+            total={Number(order.total)}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">{ot("history")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <OrderTimeline events={events} showNotes />
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

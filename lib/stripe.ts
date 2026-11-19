@@ -11,4 +11,3 @@ export function getStripe(): Stripe {
   return _stripe;
 }
 
-export const PLATFORM_FEE_PERCENT = 5;
