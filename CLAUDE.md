@@ -19,19 +19,19 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `app/[locale]/` | Páginas: home, `listings`, `listings/[id]`, `dashboard` (+ `new`, `[id]/edit`, `stripe`), `profile` (+ `chats`), `auth/*` |
 | `app/api/stripe/webhook/route.ts` | Webhook de Stripe (service role, cliente propio con init lazy) |
 | `components/ui/` | Primitivas shadcn/ui |
-| `components/{listings,chat,stripe,filters,layout}/` | Componentes de feature |
+| `components/{listings,chat,stripe,filters,layout,orders,ops,auctions,offers,delivery}/` | Componentes de feature |
 | `app/[locale]/ops/` | Panel de operaciones (solo usuarios en la tabla `admins`) |
 | `app/api/cron/marketplace/route.ts` | Tareas programadas: cierra subastas vencidas y expira órdenes impagas (`Authorization: Bearer $CRON_SECRET`). Lo llama pg_cron cada 5 min (migración 016, URL y secreto en Supabase Vault) |
-| `lib/actions/` | Server actions: `auth`, `listings`, `chat`, `profile`, `stripe`, `orders`, `ops`, `auctions`, `offers` |
+| `lib/actions/` | Server actions: `auth`, `listings`, `chat`, `profile`, `stripe`, `orders`, `ops`, `auctions`, `offers`, `delivery` (Buy now, paso de entrega, código de retiro) |
 | `lib/db/` | `queries.ts`, `chat-queries.ts` (RPC), `order-queries.ts`, `ops-queries.ts` (service role), `types.ts`, `schema.ts` (Zod) |
 | `lib/orders/` | `status.ts` (estados y transiciones), `service.ts` (server-only: transiciones, liberar pago, reembolsos), `create.ts` (crear orden pendiente y su checkout) |
 | `lib/auctions/service.ts` | Server-only: crear, cerrar y volver a publicar subastas; ganadores que no pagan |
-| `lib/marketplace.ts` | Reglas de negocio: comisión, retenciones, leave at door, límites |
+| `lib/marketplace.ts` | Reglas de negocio: comisión, retenciones, leave at door, límites, zonas de Dubai y tarifas de entrega provisorias (`quoteDelivery`) |
 | `lib/supabase/` | `server.ts` (`createClient`, `createDbClient`), `client.ts`, `storage.ts`, `admin.ts` (service role, solo servidor) |
 | `lib/stripe.ts` | `getStripe()` lazy |
 | `i18n/` | `routing.ts` (`en`/`ar`, `localePrefix: "as-needed"`, `localeDetection: false`), `navigation.ts`, `request.ts` |
 | `messages/{en,ar}.json` | Traducciones; toda clave nueva va en los dos |
-| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–016) |
+| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–017) |
 | `tailwind.config.ts`, `app/globals.css` | Tokens del design system |
 | `public/brand/` | Logos. Los vigentes son `svg/uae-resell-mark*.svg`; el resto es el branding anterior |
 | `.opencode/agents/` | Agentes originales de opencode (los de Claude están en `.claude/agents/`) |

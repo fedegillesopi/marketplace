@@ -4,29 +4,25 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { createCheckoutSession } from "@/lib/actions/stripe";
+import { useRouter } from "@/i18n/navigation";
+import { startBuyNow } from "@/lib/actions/delivery";
 import { ShoppingCart, Loader2 } from "lucide-react";
 
 export function BuyNowButton({ listingId }: { listingId: string }) {
   const t = useTranslations("stripe");
   const ot = useTranslations("orders");
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleBuy() {
     setLoading(true);
-
-    const result = await createCheckoutSession(listingId);
-    if ("error" in result && result.error) {
+    const result = await startBuyNow(listingId);
+    if ("error" in result) {
       toast.error(result.error);
       setLoading(false);
       return;
     }
-
-    if ("url" in result && result.url) {
-      window.location.assign(result.url);
-    } else {
-      setLoading(false);
-    }
+    router.push(`/dashboard/orders/${result.orderId}/checkout`);
   }
 
   return (

@@ -1,9 +1,8 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getStripe } from "@/lib/stripe";
 import { AUCTION_PAYMENT_HOURS } from "@/lib/marketplace";
-import { createPendingOrder } from "@/lib/orders/create";
+import { createPendingOrder, expireOpenCheckout } from "@/lib/orders/create";
 import { transitionOrder } from "@/lib/orders/service";
 import type { Auction, Order } from "@/lib/db/types";
 
@@ -234,23 +233,6 @@ export async function closeDueAuctions(limit = 50) {
   return data?.length ?? 0;
 }
 
-async function expireCheckoutSession(order: Order): Promise<boolean> {
-  if (!order.stripe_checkout_session_id) return true;
-  try {
-    const stripe = getStripe();
-    const session = await stripe.checkout.sessions.retrieve(
-      order.stripe_checkout_session_id,
-    );
-    if (session.status === "complete") return false;
-    if (session.status === "open")
-      await stripe.checkout.sessions.expire(session.id);
-    return true;
-  } catch (err) {
-    console.error("expireCheckoutSession error:", err);
-    return false;
-  }
-}
-
 export async function expireUnpaidOrders(limit = 50) {
   const db = createAdminClient();
   const { data } = await db
@@ -264,18 +246,20 @@ export async function expireUnpaidOrders(limit = 50) {
   for (const row of data ?? []) {
     const order = row as Order;
     try {
-      if (!(await expireCheckoutSession(order))) continue;
+      if (!(await expireOpenCheckout(order))) continue;
 
       const result = await transitionOrder(order, "payment_failed", SYSTEM, {
         note: "Payment deadline passed",
       });
       if (!result.ok) continue;
 
-      await db.from("user_strikes").insert({
-        user_id: order.buyer_id,
-        reason: order.source === "auction" ? "unpaid_auction" : "unpaid_offer",
-        order_id: order.id,
-      });
+      if (order.source !== "buy_now") {
+        await db.from("user_strikes").insert({
+          user_id: order.buyer_id,
+          reason: order.source === "auction" ? "unpaid_auction" : "unpaid_offer",
+          order_id: order.id,
+        });
+      }
 
       if (order.source === "auction") {
         await offerToNextBidder(order);

@@ -41,6 +41,8 @@ export default async function ListingDetailPage({ params }: Props) {
   }
 
   const ot = await getTranslations("orders");
+
+  const dt = await getTranslations("delivery");
   const at = await getTranslations("auction");
   const auctionView = listing.sale_format !== "buy_now" ? await getAuctionView(listing.id) : null;
   const liveAuction = auctionView?.auction.status === "live" ? auctionView.auction : null;
@@ -143,6 +145,7 @@ export default async function ListingDetailPage({ params }: Props) {
               <p>
                 {ct("condition")}: {ct(listing.condition)}
               </p>
+              <p>{listing.allows_local_pickup ? dt("courierOrPickup") : dt("courierOnly")}</p>
             </div>
 
             {openOrder ? (

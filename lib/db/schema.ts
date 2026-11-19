@@ -35,6 +35,10 @@ export const listingFormSchema = z
     weight_band: z.enum(WEIGHT_BANDS),
     pickup_address: z.string().trim().min(5).max(300),
     pickup_window: z.string().trim().max(100).optional(),
+    allows_local_pickup: z.preprocess(
+      (value) => value === true || value === "true",
+      z.boolean(),
+    ),
     status: z.enum(["draft", "active"]).default("active"),
   })
   .superRefine((data, ctx) => {

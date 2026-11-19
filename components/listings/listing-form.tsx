@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -51,6 +52,7 @@ type Props = {
     weight_band: WeightBand;
     pickup_address: string;
     pickup_window: string | null;
+    allows_local_pickup: boolean;
     sale_format: SaleFormat;
     auction_starting_price: number | null;
     auction_reserve_price: number | null;
@@ -76,6 +78,7 @@ type FormValues = {
   weight_band: string;
   pickup_address: string;
   pickup_window?: string;
+  allows_local_pickup: boolean;
 };
 
 export function ListingForm({ categories, subcategories, initialData }: Props) {
@@ -111,6 +114,7 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
       weight_band: initialData?.weight_band ?? "under_5kg",
       pickup_address: initialData?.pickup_address ?? "",
       pickup_window: initialData?.pickup_window ?? "",
+      allows_local_pickup: initialData?.allows_local_pickup ?? false,
     },
   });
 
@@ -469,6 +473,24 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
             {...register("pickup_window")}
           />
         </div>
+
+        <Controller
+          name="allows_local_pickup"
+          control={control}
+          render={({ field }) => (
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="allows_local_pickup"
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
+              />
+              <div className="space-y-1">
+                <Label htmlFor="allows_local_pickup">{ft("allowsLocalPickup")}</Label>
+                <p className="text-xs text-text-secondary">{ft("allowsLocalPickupHint")}</p>
+              </div>
+            </div>
+          )}
+        />
       </div>
 
       <div className="space-y-4">

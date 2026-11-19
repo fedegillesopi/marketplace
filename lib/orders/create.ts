@@ -68,6 +68,23 @@ export async function createPendingOrder(input: {
   return { order: data as Order };
 }
 
+export async function expireOpenCheckout(order: Order): Promise<boolean> {
+  if (!order.stripe_checkout_session_id) return true;
+  try {
+    const stripe = getStripe();
+    const session = await stripe.checkout.sessions.retrieve(
+      order.stripe_checkout_session_id,
+    );
+    if (session.status === "complete") return false;
+    if (session.status === "open")
+      await stripe.checkout.sessions.expire(session.id);
+    return true;
+  } catch (err) {
+    console.error("expireOpenCheckout error:", err);
+    return false;
+  }
+}
+
 export async function createCheckoutForOrder(
   order: Order,
   locale: string,
@@ -115,10 +132,22 @@ export async function createCheckoutForOrder(
                 name: listing?.title ?? "UAE Resell order",
                 images,
               },
-              unit_amount: toMinorUnits(Number(order.total)),
+              unit_amount: toMinorUnits(Number(order.item_price)),
             },
             quantity: 1,
           },
+          ...(Number(order.delivery_fee) > 0
+            ? [
+                {
+                  price_data: {
+                    currency: "aed",
+                    product_data: { name: "Delivery" },
+                    unit_amount: toMinorUnits(Number(order.delivery_fee)),
+                  },
+                  quantity: 1,
+                },
+              ]
+            : []),
         ],
         payment_intent_data: {
           transfer_group: order.id,
@@ -126,17 +155,11 @@ export async function createCheckoutForOrder(
         },
         expires_at: Math.floor(minExpiry / 1000),
         success_url: `${origin}${getPathname({ href: `/dashboard/orders/${order.id}`, locale })}?purchase=success`,
-        cancel_url: `${origin}${getPathname({
-          href:
-            order.source === "buy_now"
-              ? `/listings/${order.listing_id}`
-              : `/dashboard/orders/${order.id}`,
-          locale,
-        })}`,
+        cancel_url: `${origin}${getPathname({ href: `/dashboard/orders/${order.id}/checkout`, locale })}`,
         metadata: { order_id: order.id, listing_id: order.listing_id },
       },
       {
-        idempotencyKey: `checkout-${order.id}-${Math.floor(Date.now() / 60_000)}`,
+        idempotencyKey: `checkout-${order.id}-${toMinorUnits(Number(order.total))}-${new Date(order.updated_at).getTime()}`,
       },
     );
 

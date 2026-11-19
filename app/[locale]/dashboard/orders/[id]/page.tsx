@@ -11,7 +11,7 @@ import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
-import { PayOrderButton } from "@/components/orders/pay-order-button";
+import { OrderDeliveryCard } from "@/components/delivery/order-delivery-card";
 import { expireUnpaidOrders } from "@/lib/auctions/service";
 import { isCancellable } from "@/lib/orders/status";
 
@@ -34,7 +34,7 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
   const result = await getMyOrder(id);
   if (!result) notFound();
 
-  const { order, role, events, pickup } = result;
+  const { order, role, events, pickup, delivery, proofPhotoUrl } = result;
   const t = await getTranslations("orders");
   const format = await getFormatter();
   const sellerProfile = role === "seller" ? await getProfile(user.id) : null;
@@ -99,7 +99,11 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
                   })
                 : t("completePayment")}
             </p>
-            <PayOrderButton orderId={order.id} />
+            <Link href={`/dashboard/orders/${order.id}/checkout`}>
+              <Button variant="money" className="w-full">
+                {t("payNow")}
+              </Button>
+            </Link>
           </CardContent>
         </Card>
       )}
@@ -158,6 +162,14 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      <OrderDeliveryCard
+        order={order}
+        role={role}
+        delivery={delivery}
+        pickup={pickup}
+        proofPhotoUrl={proofPhotoUrl}
+      />
 
       {role === "seller" && (
         <Card>
