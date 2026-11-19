@@ -6,7 +6,8 @@ import { useRouter } from "@/i18n/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { deleteListing } from "@/lib/actions/listings";
+import { deleteListing, relistListing } from "@/lib/actions/listings";
+import { toast } from "sonner";
 import type { ListingWithDetails } from "@/lib/db/types";
 import { Pencil, Trash2, MapPin, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -20,10 +21,28 @@ export function DashboardListingCard({ listing }: Props) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
 
+  const [relisting, setRelisting] = useState(false);
+
   const handleDelete = async () => {
     if (!confirm(t("deleteConfirmation"))) return;
     setDeleting(true);
-    await deleteListing(listing.id);
+    const result = await deleteListing(listing.id);
+    if ("error" in result && result.error) {
+      toast.error(result.error);
+      setDeleting(false);
+      return;
+    }
+    router.refresh();
+  };
+
+  const handleRelist = async () => {
+    setRelisting(true);
+    const result = await relistListing(listing.id);
+    setRelisting(false);
+    if ("error" in result && result.error) {
+      toast.error(result.error);
+      return;
+    }
     router.refresh();
   };
 
@@ -59,7 +78,7 @@ export function DashboardListingCard({ listing }: Props) {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <Badge variant={statusVariant as "success" | "destructive" | "warning"}>
-                    {listing.status}
+                    {t(listing.status)}
                   </Badge>
                   <span className="text-xs text-muted-foreground">
                     {listing.category?.name}
@@ -90,9 +109,15 @@ export function DashboardListingCard({ listing }: Props) {
             <Link href={`/dashboard/${listing.id}/edit`}>
               <Button variant="outline" size="sm" className="gap-2">
                 <Pencil className="h-3 w-3" />
-                Edit
+                {t("edit")}
               </Button>
             </Link>
+            {listing.status === "expired" && (
+              <Button size="sm" className="gap-2" onClick={handleRelist} disabled={relisting}>
+                {relisting && <Loader2 className="h-3 w-3 animate-spin" />}
+                {t("relist")}
+              </Button>
+            )}
             <Button
               variant="destructive"
               size="sm"
@@ -105,7 +130,7 @@ export function DashboardListingCard({ listing }: Props) {
               ) : (
                 <Trash2 className="h-3 w-3" />
               )}
-              Delete
+              {t("delete")}
             </Button>
           </div>
         </CardContent>

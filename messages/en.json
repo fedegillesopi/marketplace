@@ -115,7 +115,9 @@
     },
     "like_new": "Like new",
     "good": "Good",
-    "fair": "Fair"
+    "fair": "Fair",
+    "reserved": "Reserved",
+    "relist": "Relist"
   },
   "home": {
     "heroTitle": "Find what you need in Dubai",
@@ -142,7 +144,8 @@
     "draft": "Draft ({count})",
     "sold": "Sold ({count})",
     "expired": "Expired ({count})",
-    "orders": "Orders"
+    "orders": "Orders",
+    "reserved": "Reserved ({count})"
   },
   "navigation": {
     "developers": "Developers",
@@ -168,7 +171,9 @@
     "unread": "Unread",
     "yesterday": "Yesterday",
     "daysAgo": "{days}d ago",
-    "justNow": "Just now"
+    "justNow": "Just now",
+    "unknownUser": "Unknown",
+    "send": "Send"
   },
   "footer": {
     "live_support": "Live Support",
@@ -244,7 +249,22 @@
     "feeTitle": "What you receive",
     "feeEstimate": "If this sells for AED {price} you receive AED {amount}.",
     "feeBreakdown": "Platform fee {rate}% (AED {fee}). Listing is free; you only pay if it sells.",
-    "maxImages": "Up to {count} photos"
+    "maxImages": "Up to {count} photos",
+    "saleFormat": "Selling format",
+    "pricingLocked": "Bidding has started, so the price and format can no longer change.",
+    "formats": {
+      "buy_now": "Buy it now",
+      "auction": "Auction",
+      "both": "Both"
+    },
+    "buyNowPrice": "Buy it now price",
+    "startingPrice": "Starting price",
+    "reservePrice": "Reserve price",
+    "optional": "Optional",
+    "reserveHint": "The lowest price you will accept. Bidders only see whether it has been met.",
+    "duration": "Duration",
+    "days": "{count} days",
+    "bothHint": "Buy it now disappears once the first bid is placed."
   },
   "orders": {
     "title": "Orders",
@@ -292,7 +312,10 @@
     "pickupAddress": "Pickup address",
     "pickupWindow": "Pickup window",
     "noPickup": "No pickup address saved for this product.",
-    "sellerPayout": "Seller payout"
+    "sellerPayout": "Seller payout",
+    "payNow": "Pay now",
+    "payBefore": "Pay before {date} to secure this item.",
+    "completePayment": "Complete your payment to secure this item."
   },
   "ops": {
     "title": "Operations",
@@ -321,5 +344,64 @@
     "actions": "Actions",
     "done": "Done",
     "feeAndPayout": "Fee and payout"
+  },
+  "auction": {
+    "ended": "Ended",
+    "timeLeftDays": "{days}d {hours}h left",
+    "timeLeftHours": "{hours}h {minutes}m left",
+    "timeLeftMinutes": "{minutes}m {seconds}s left",
+    "bidTooLow": "Your maximum bid must be at least AED {amount}.",
+    "youAreLeading": "You are the highest bidder",
+    "outbidByMax": "Someone else has a higher maximum bid",
+    "startingBid": "Starting bid",
+    "currentBid": "Current bid",
+    "bids": "{count, plural, =0 {No bids} one {# bid} other {# bids}}",
+    "reserveMet": "Reserve met",
+    "reserveNotMet": "Reserve not met",
+    "leadingWithMax": "You are winning. Your maximum bid is AED {amount}.",
+    "outbid": "You have been outbid. Place a higher maximum to get back in front.",
+    "youWon": "You won this auction. Pay within 24 hours from your orders.",
+    "results": {
+      "sold": "Auction ended with a winner",
+      "no_bids": "Auction ended with no bids",
+      "reserve_not_met": "Auction ended without reaching the reserve",
+      "unpaid": "The winner did not pay",
+      "cancelled": "Auction closed"
+    },
+    "yourMaxBid": "Your maximum bid (AED)",
+    "placeBid": "Place bid",
+    "minimumBid": "Minimum AED {amount}.",
+    "proxyHint": "We bid for you only as much as needed to keep you in front, up to your maximum.",
+    "logInToBid": "Log in to bid",
+    "ownerHint": "This is your auction. You can edit it until the first bid.",
+    "buyItNow": "Buy it now",
+    "logInToBuy": "Log in to buy",
+    "logInToContact": "Log in to contact seller",
+    "endsInDays": "ends in {days}d",
+    "endsInHours": "ends in {hours}h"
+  },
+  "offers": {
+    "makeOffer": "Make an offer",
+    "chatWithSeller": "Chat with seller",
+    "youOffered": "You offered",
+    "theyOffered": "New offer",
+    "statuses": {
+      "pending": "Waiting for a reply",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "countered": "Countered",
+      "withdrawn": "Withdrawn",
+      "expired": "Expired"
+    },
+    "payNow": "Pay now",
+    "withdraw": "Withdraw",
+    "accept": "Accept",
+    "counter": "Counter",
+    "decline": "Decline",
+    "counterAmount": "Counteroffer amount",
+    "send": "Send",
+    "yourOffer": "Your offer (Buy it now price: AED {price})",
+    "cancel": "Cancel",
+    "offerHint": "Offers last 48 hours. If accepted, you have 24 hours to pay."
   }
 }

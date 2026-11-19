@@ -28,7 +28,6 @@ export async function getMyOrders(
     .from("orders")
     .select(ORDER_DETAILS)
     .eq(role === "buyer" ? "buyer_id" : "seller_id", userId)
-    .neq("status", "awaiting_payment")
     .order("created_at", { ascending: false });
 
   if (error) {

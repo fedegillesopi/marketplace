@@ -11,6 +11,8 @@ import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
+import { PayOrderButton } from "@/components/orders/pay-order-button";
+import { expireUnpaidOrders } from "@/lib/auctions/service";
 import { isCancellable } from "@/lib/orders/status";
 
 type Props = {
@@ -28,6 +30,7 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
 
   const { id } = await params;
   const { purchase } = await searchParams;
+  await expireUnpaidOrders();
   const result = await getMyOrder(id);
   if (!result) notFound();
 
@@ -85,6 +88,21 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
           <OrderStatusBadge status={order.status} />
         </div>
       </div>
+
+      {role === "buyer" && order.status === "awaiting_payment" && (
+        <Card className="border-saffron">
+          <CardContent className="space-y-3 pt-6">
+            <p className="text-sm text-text-primary">
+              {order.payment_due_at
+                ? t("payBefore", {
+                    date: format.dateTime(new Date(order.payment_due_at), { dateStyle: "medium", timeStyle: "short" }),
+                  })
+                : t("completePayment")}
+            </p>
+            <PayOrderButton orderId={order.id} />
+          </CardContent>
+        </Card>
+      )}
 
       {needsPayoutAccount && (
         <Card className="border-saffron">

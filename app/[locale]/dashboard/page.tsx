@@ -24,6 +24,8 @@ export default async function DashboardPage() {
   const active = listings.filter((l) => l.status === "active");
   const draft = listings.filter((l) => l.status === "draft");
   const sold = listings.filter((l) => l.status === "sold");
+  const reserved = listings.filter((l) => l.status === "reserved");
+  const expired = listings.filter((l) => l.status === "expired");
 
   return (
     <>
@@ -73,6 +75,32 @@ export default async function DashboardPage() {
                 </h2>
                 <div className="space-y-4">
                   {active.map((listing) => (
+                    <DashboardListingCard key={listing.id} listing={listing} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {reserved.length > 0 && (
+              <section>
+                <h2 className="text-lg font-semibold mb-4">
+                  {t("reserved", { count: reserved.length })}
+                </h2>
+                <div className="space-y-4">
+                  {reserved.map((listing) => (
+                    <DashboardListingCard key={listing.id} listing={listing} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {expired.length > 0 && (
+              <section>
+                <h2 className="text-lg font-semibold mb-4">
+                  {t("expired", { count: expired.length })}
+                </h2>
+                <div className="space-y-4">
+                  {expired.map((listing) => (
                     <DashboardListingCard key={listing.id} listing={listing} />
                   ))}
                 </div>

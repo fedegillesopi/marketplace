@@ -7,6 +7,41 @@ import { uploadImage } from "@/lib/supabase/storage";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { MAX_LISTING_IMAGES } from "@/lib/marketplace";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ListingFormValues } from "@/lib/db/schema";
+import type { Auction } from "@/lib/db/types";
+import {
+  cancelAuctionWithoutBids,
+  createAuctionForListing,
+  getAuctionReserve,
+  updateAuctionBeforeBids,
+} from "@/lib/auctions/service";
+
+function splitListingValues(values: ListingFormValues) {
+  const {
+    pickup_address,
+    pickup_window,
+    auction_starting_price,
+    auction_reserve_price,
+    auction_duration_days,
+    price,
+    ...rest
+  } = values;
+
+  const auction =
+    values.sale_format !== "buy_now" && auction_starting_price && auction_duration_days
+      ? {
+          startingPrice: auction_starting_price,
+          reservePrice: auction_reserve_price ?? null,
+          durationDays: auction_duration_days,
+        }
+      : null;
+
+  return {
+    pickup: { address: pickup_address, window: pickup_window },
+    auction,
+    listing: { ...rest, price: values.sale_format === "auction" ? auction_starting_price : price },
+  };
+}
 
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -73,12 +108,12 @@ export async function createListing(formData: FormData) {
   }
 
   const db = await createDbClient();
-  const { pickup_address, pickup_window, ...listingData } = parsed.data;
+  const values = splitListingValues(parsed.data);
 
   const { data: listing, error } = await db
     .from("listings")
     .insert({
-      ...listingData,
+      ...values.listing,
       user_id: user.id,
     })
     .select()
@@ -86,11 +121,16 @@ export async function createListing(formData: FormData) {
 
   if (error) return { error: error.message };
 
-  const pickupError = await savePickup(db, listing.id, user.id, {
-    address: pickup_address,
-    window: pickup_window,
-  });
+  const pickupError = await savePickup(db, listing.id, user.id, values.pickup);
   if (pickupError) return { error: pickupError.message };
+
+  if (values.auction && listing.status === "active") {
+    const auctionResult = await createAuctionForListing(listing.id, values.auction);
+    if ("error" in auctionResult) {
+      await db.from("listings").update({ status: "draft" }).eq("id", listing.id);
+      return { error: auctionResult.error };
+    }
+  }
 
   if (imageFiles.length > 0) {
     const imageUrls: { listing_id: string; url: string; order: number }[] = [];
@@ -153,8 +193,24 @@ export async function updateListing(id: string, formData: FormData) {
   }
 
   const db = await createDbClient();
-  const { pickup_address, pickup_window, ...editable } = parsed.data;
-  const listingData = { ...editable, status: undefined };
+  const values = splitListingValues(parsed.data);
+
+  const { data: current } = await db
+    .from("listings")
+    .select("status, sale_format, price, auctions(*)")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!current) return { error: "Listing not found" };
+
+  const liveAuction = ((current.auctions as Auction[] | null) ?? []).find(
+    (auction) => auction.status === "live",
+  );
+  const biddingStarted = Boolean(liveAuction && liveAuction.bid_count > 0);
+
+  const listingData = biddingStarted
+    ? { ...values.listing, status: undefined, sale_format: current.sale_format, price: current.price }
+    : { ...values.listing, status: undefined };
 
   const removedImagesRaw = formData.get("removedImages") as string | null;
   const removedCount = removedImagesRaw ? (JSON.parse(removedImagesRaw) as string[]).length : 0;
@@ -178,11 +234,19 @@ export async function updateListing(id: string, formData: FormData) {
   if (error) return { error: error.message };
   if (!updated) return { error: "Listing not found" };
 
-  const pickupError = await savePickup(db, id, user.id, {
-    address: pickup_address,
-    window: pickup_window,
-  });
+  const pickupError = await savePickup(db, id, user.id, values.pickup);
   if (pickupError) return { error: pickupError.message };
+
+  if (!biddingStarted) {
+    if (liveAuction && values.auction) {
+      await updateAuctionBeforeBids(liveAuction.id, values.auction);
+    } else if (liveAuction && !values.auction) {
+      await cancelAuctionWithoutBids(liveAuction.id);
+    } else if (!liveAuction && values.auction && current.status === "active") {
+      const auctionResult = await createAuctionForListing(id, values.auction);
+      if ("error" in auctionResult) return { error: auctionResult.error };
+    }
+  }
 
   const removedImages = formData.get("removedImages") as string | null;
   if (removedImages) {
@@ -245,6 +309,14 @@ export async function deleteListing(id: string) {
 
   const db = await createDbClient();
 
+  const { data: auctions } = await db
+    .from("auctions")
+    .select("bid_count, status")
+    .eq("listing_id", id);
+  if ((auctions ?? []).some((auction) => auction.status === "live" && auction.bid_count > 0)) {
+    return { error: "Products with bids cannot be deleted" };
+  }
+
   const { data: images } = await db
     .from("listing_images")
     .select("url")
@@ -275,3 +347,47 @@ function getStoragePath(url: string): string {
   if (idx === -1) return url;
   return url.substring(idx + prefix.length);
 }
+
+export async function relistListing(id: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Unauthorized" };
+
+  const db = await createDbClient();
+  const { data: listing } = await db
+    .from("listings")
+    .select("id, status, sale_format, price, auctions(*)")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!listing || listing.status !== "expired") return { error: "This product cannot be relisted" };
+
+  if (listing.sale_format !== "buy_now") {
+    const previous = [...((listing.auctions as Auction[] | null) ?? [])].sort((a, b) =>
+      b.created_at.localeCompare(a.created_at),
+    )[0];
+    const durationDays = previous
+      ? Math.max(1, Math.round((Date.parse(previous.ends_at) - Date.parse(previous.starts_at)) / 86_400_000))
+      : 7;
+    const reserve = previous ? await getAuctionReserve(previous.id) : null;
+
+    const auctionResult = await createAuctionForListing(id, {
+      startingPrice: Number(previous?.starting_price ?? listing.price),
+      reservePrice: reserve,
+      durationDays,
+    });
+    if ("error" in auctionResult) return { error: auctionResult.error };
+  }
+
+  const { error } = await db.from("listings").update({ status: "active" }).eq("id", id).eq("user_id", user.id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard");
+  revalidatePath(`/listings/${id}`);
+  return { success: true };
+}
+

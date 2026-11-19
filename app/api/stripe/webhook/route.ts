@@ -152,11 +152,28 @@ async function handleCheckoutPaid(session: Stripe.Checkout.Session) {
     .update({ status: "sold" })
     .eq("id", order.listing_id);
   if (error) throw error;
+
+  await db
+    .from("auctions")
+    .update({ status: "cancelled" })
+    .eq("listing_id", order.listing_id)
+    .eq("status", "live");
 }
 
 async function handleCheckoutFailed(session: Stripe.Checkout.Session) {
   const order = await findOrderForSession(session);
   if (!order || order.status !== "awaiting_payment") return;
+
+  if (order.payment_due_at) {
+    const db = createAdminClient();
+    await db
+      .from("orders")
+      .update({ stripe_checkout_session_id: null })
+      .eq("id", order.id)
+      .eq("stripe_checkout_session_id", session.id);
+    return;
+  }
+
   await setStatus(order, "payment_failed");
 }
 
