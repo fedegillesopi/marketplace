@@ -21,7 +21,19 @@ import { createListing, updateListing } from "@/lib/actions/listings";
 import { listingFormSchema } from "@/lib/db/schema";
 import type { Category } from "@/lib/db/types";
 import { DUBAI_AREAS } from "@/lib/constants";
+import {
+  AUCTION_DURATION_DAYS,
+  calculateFees,
+  ITEM_SIZES,
+  SALE_FORMATS,
+  LISTING_CONDITIONS,
+  MAX_LISTING_IMAGES,
+  PLATFORM_FEE_RATE,
+  WEIGHT_BANDS,
+} from "@/lib/marketplace";
+import type { ItemSize, ListingCondition, SaleFormat, WeightBand } from "@/lib/db/types";
 import { Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 type Props = {
@@ -32,11 +44,18 @@ type Props = {
     title: string;
     description: string;
     price: number;
-    condition: "new" | "used";
+    condition: ListingCondition;
     category_id: string;
     location: string | null;
-    contact_email: string | null;
-    contact_phone: string | null;
+    item_size: ItemSize;
+    weight_band: WeightBand;
+    pickup_address: string;
+    pickup_window: string | null;
+    sale_format: SaleFormat;
+    auction_starting_price: number | null;
+    auction_reserve_price: number | null;
+    auction_duration_days: number | null;
+    bidding_started: boolean;
     images: { url: string }[];
   };
 };
@@ -44,17 +63,24 @@ type Props = {
 type FormValues = {
   title: string;
   description: string;
-  price: number;
+  sale_format: SaleFormat;
+  price?: number;
+  auction_starting_price?: number;
+  auction_reserve_price?: number;
+  auction_duration_days?: string;
   currency: string;
   condition: string;
   category_id: string;
   location?: string;
-  contact_email?: string;
-  contact_phone?: string;
+  item_size: string;
+  weight_band: string;
+  pickup_address: string;
+  pickup_window?: string;
 };
 
 export function ListingForm({ categories, subcategories, initialData }: Props) {
   const t = useTranslations("common");
+  const ft = useTranslations("listingForm");
   const router = useRouter();
   const isEditing = !!initialData;
   const [serverError, setServerError] = useState<string | null>(null);
@@ -65,21 +91,35 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
     register,
     handleSubmit,
     control,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(listingFormSchema) as any,
     defaultValues: {
       title: initialData?.title ?? "",
       description: initialData?.description ?? "",
-      price: initialData?.price ?? undefined,
+      sale_format: initialData?.sale_format ?? "buy_now",
+      price: initialData?.sale_format === "auction" ? undefined : (initialData?.price ?? undefined),
+      auction_starting_price: initialData?.auction_starting_price ?? undefined,
+      auction_reserve_price: initialData?.auction_reserve_price ?? undefined,
+      auction_duration_days: String(initialData?.auction_duration_days ?? 7),
       currency: "AED",
       condition: initialData?.condition ?? "new",
       category_id: initialData?.category_id ?? "",
       location: initialData?.location ?? "",
-      contact_email: initialData?.contact_email ?? "",
-      contact_phone: initialData?.contact_phone ?? "",
+      item_size: initialData?.item_size ?? "small",
+      weight_band: initialData?.weight_band ?? "under_5kg",
+      pickup_address: initialData?.pickup_address ?? "",
+      pickup_window: initialData?.pickup_window ?? "",
     },
   });
+
+  const saleFormat = watch("sale_format");
+  const sellsNow = saleFormat !== "auction";
+  const hasAuction = saleFormat !== "buy_now";
+  const pricingLocked = Boolean(initialData?.bidding_started);
+  const watchedPrice = Number(sellsNow ? watch("price") : watch("auction_starting_price"));
+  const fees = Number.isFinite(watchedPrice) && watchedPrice > 0 ? calculateFees(watchedPrice) : null;
 
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
@@ -137,7 +177,7 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
           <Label htmlFor="title">{t("title")}</Label>
           <Input
             id="title"
-            placeholder="e.g. iPhone 15 Pro Max 256GB"
+            placeholder={ft("titlePlaceholder")}
             {...register("title")}
           />
           {errors.title && (
@@ -150,7 +190,7 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
           <Textarea
             id="description"
             rows={5}
-            placeholder="Describe your item in detail..."
+            placeholder={ft("descriptionPlaceholder")}
             {...register("description")}
           />
           {errors.description && (
@@ -158,22 +198,106 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="price">{t("price")} (AED)</Label>
-            <Input
-              id="price"
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-              {...register("price")}
-            />
-            {errors.price && (
-              <p className="text-sm text-destructive">{errors.price.message}</p>
+        <fieldset className="space-y-3" disabled={pricingLocked}>
+          <legend className="text-sm font-medium">{ft("saleFormat")}</legend>
+          {pricingLocked && (
+            <p className="text-xs text-text-secondary">{ft("pricingLocked")}</p>
+          )}
+          <Controller
+            name="sale_format"
+            control={control}
+            render={({ field }) => (
+              <div className="grid grid-cols-3 gap-2" role="radiogroup">
+                {SALE_FORMATS.map((format) => (
+                  <button
+                    key={format}
+                    type="button"
+                    role="radio"
+                    aria-checked={field.value === format}
+                    onClick={() => field.onChange(format)}
+                    className={cn(
+                      "rounded-1 border px-3 py-2 text-sm transition-colors disabled:opacity-50",
+                      field.value === format
+                        ? "border-primary-main bg-primary-light text-primary-dark"
+                        : "border-sand-line bg-card text-text-secondary hover:bg-muted",
+                    )}
+                  >
+                    {ft(`formats.${format}`)}
+                  </button>
+                ))}
+              </div>
+            )}
+          />
+
+          <div className="grid grid-cols-2 gap-4">
+            {sellsNow && (
+              <div className="space-y-2">
+                <Label htmlFor="price">{ft("buyNowPrice")} (AED)</Label>
+                <Input id="price" type="number" min="0" step="0.01" placeholder="0.00" {...register("price")} />
+                {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
+              </div>
+            )}
+            {hasAuction && (
+              <div className="space-y-2">
+                <Label htmlFor="auction_starting_price">{ft("startingPrice")} (AED)</Label>
+                <Input
+                  id="auction_starting_price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  {...register("auction_starting_price")}
+                />
+                {errors.auction_starting_price && (
+                  <p className="text-sm text-destructive">{errors.auction_starting_price.message}</p>
+                )}
+              </div>
+            )}
+            {hasAuction && (
+              <div className="space-y-2">
+                <Label htmlFor="auction_reserve_price">{ft("reservePrice")} (AED)</Label>
+                <Input
+                  id="auction_reserve_price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder={ft("optional")}
+                  {...register("auction_reserve_price")}
+                />
+                <p className="text-xs text-text-secondary">{ft("reserveHint")}</p>
+                {errors.auction_reserve_price && (
+                  <p className="text-sm text-destructive">{errors.auction_reserve_price.message}</p>
+                )}
+              </div>
+            )}
+            {hasAuction && (
+              <div className="space-y-2">
+                <Label>{ft("duration")}</Label>
+                <Controller
+                  name="auction_duration_days"
+                  control={control}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={pricingLocked}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {AUCTION_DURATION_DAYS.map((days) => (
+                          <SelectItem key={days} value={String(days)}>
+                            {ft("days", { count: days })}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
             )}
           </div>
+          {saleFormat === "both" && <p className="text-xs text-text-secondary">{ft("bothHint")}</p>}
+        </fieldset>
 
+        <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t("condition")}</Label>
             <Controller
@@ -185,8 +309,11 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="new">{t("new")}</SelectItem>
-                    <SelectItem value="used">{t("used")}</SelectItem>
+                    {LISTING_CONDITIONS.map((condition) => (
+                      <SelectItem key={condition} value={condition}>
+                        {t(condition)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               )}
@@ -235,7 +362,7 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
               render={({ field }) => (
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select area" />
+                    <SelectValue placeholder={ft("selectArea")} />
                   </SelectTrigger>
                   <SelectContent>
                     {DUBAI_AREAS.map((area) => (
@@ -250,30 +377,106 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
           </div>
         </div>
 
+        {fees && (
+          <div className="rounded-1 border border-sand-line bg-primary-light p-4 space-y-1">
+            <p className="text-sm font-medium text-text-primary">{ft("feeTitle")}</p>
+            <p className="text-sm text-text-primary">
+              {ft("feeEstimate", {
+                price: fees.itemPrice.toLocaleString(),
+                amount: fees.sellerAmount.toLocaleString(),
+              })}
+            </p>
+            <p className="text-xs text-text-secondary">
+              {ft("feeBreakdown", {
+                rate: Math.round(PLATFORM_FEE_RATE * 100),
+                fee: fees.platformFee.toLocaleString(),
+              })}
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold">{ft("deliveryTitle")}</h2>
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="contact_email">{t("email")}</Label>
-            <Input
-              id="contact_email"
-              type="email"
-              placeholder="optional"
-              {...register("contact_email")}
+            <Label>{ft("itemSize")}</Label>
+            <Controller
+              name="item_size"
+              control={control}
+              render={({ field }) => (
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ITEM_SIZES.map((size) => (
+                      <SelectItem key={size} value={size}>
+                        {ft(`sizes.${size}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="contact_phone">{t("phone")}</Label>
-            <Input
-              id="contact_phone"
-              type="tel"
-              placeholder="+971 XX XXX XXXX"
-              {...register("contact_phone")}
+            <Label>{ft("weightBand")}</Label>
+            <Controller
+              name="weight_band"
+              control={control}
+              render={({ field }) => (
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {WEIGHT_BANDS.map((band) => (
+                      <SelectItem key={band} value={band}>
+                        {ft(`weights.${band}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             />
           </div>
         </div>
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold">{ft("pickupTitle")}</h2>
+        <div className="space-y-2">
+          <Label htmlFor="pickup_address">{ft("pickupAddress")}</Label>
+          <Input
+            id="pickup_address"
+            placeholder={ft("pickupAddressPlaceholder")}
+            autoComplete="street-address"
+            {...register("pickup_address")}
+          />
+          <p className="text-xs text-text-secondary">{ft("pickupAddressHint")}</p>
+          {errors.pickup_address && (
+            <p className="text-sm text-destructive">{errors.pickup_address.message}</p>
+          )}
+        </div>
 
         <div className="space-y-2">
+          <Label htmlFor="pickup_window">{ft("pickupWindow")}</Label>
+          <Input
+            id="pickup_window"
+            placeholder={ft("pickupWindowPlaceholder")}
+            {...register("pickup_window")}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-2">
           <Label>{t("images")}</Label>
+          <p className="text-xs text-text-secondary">
+            {ft("maxImages", { count: MAX_LISTING_IMAGES })}
+          </p>
           <ImageUpload
             onChange={(files) => {
               const dt = new DataTransfer();
@@ -296,6 +499,7 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
             }}
             onRemoveExisting={(url) => setRemovedImages((prev: string[]) => [...prev, url])}
             existingImages={initialData?.images?.map((img) => img.url)}
+            maxImages={MAX_LISTING_IMAGES}
           />
         </div>
       </div>

@@ -5,7 +5,7 @@ import { getUserListings } from "@/lib/db/queries";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, CreditCard, Package } from "lucide-react";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -24,6 +24,8 @@ export default async function DashboardPage() {
   const active = listings.filter((l) => l.status === "active");
   const draft = listings.filter((l) => l.status === "draft");
   const sold = listings.filter((l) => l.status === "sold");
+  const reserved = listings.filter((l) => l.status === "reserved");
+  const expired = listings.filter((l) => l.status === "expired");
 
   return (
     <>
@@ -35,12 +37,26 @@ export default async function DashboardPage() {
               {ct("listings")}: {listings.length}
             </p>
           </div>
-          <Link href="/dashboard/new">
-            <Button className="gap-2">
-              <Plus className="h-4 w-4" />
-              {ct("createListing")}
-            </Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/dashboard/orders">
+              <Button variant="outline" className="gap-2">
+                <Package className="h-4 w-4" strokeWidth={1} />
+                {t("orders")}
+              </Button>
+            </Link>
+            <Link href="/dashboard/stripe">
+              <Button variant="outline" className="gap-2">
+                <CreditCard className="h-4 w-4" />
+                Payments
+              </Button>
+            </Link>
+            <Link href="/dashboard/new">
+              <Button className="gap-2">
+                <Plus className="h-4 w-4" />
+                {ct("createListing")}
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {listings.length === 0 ? (
@@ -59,6 +75,32 @@ export default async function DashboardPage() {
                 </h2>
                 <div className="space-y-4">
                   {active.map((listing) => (
+                    <DashboardListingCard key={listing.id} listing={listing} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {reserved.length > 0 && (
+              <section>
+                <h2 className="text-lg font-semibold mb-4">
+                  {t("reserved", { count: reserved.length })}
+                </h2>
+                <div className="space-y-4">
+                  {reserved.map((listing) => (
+                    <DashboardListingCard key={listing.id} listing={listing} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {expired.length > 0 && (
+              <section>
+                <h2 className="text-lg font-semibold mb-4">
+                  {t("expired", { count: expired.length })}
+                </h2>
+                <div className="space-y-4">
+                  {expired.map((listing) => (
                     <DashboardListingCard key={listing.id} listing={listing} />
                   ))}
                 </div>

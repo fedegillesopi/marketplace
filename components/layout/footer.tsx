@@ -1,23 +1,17 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { InstagramIcon, LinkedInIcon } from "@/components/ui/icons";
+import { Logo } from "@/components/brand/logo";
 
 export async function Footer() {
   const t = await getTranslations("footer");
 
   return (
-    <footer className="bg-text-primary">
+    <footer className="bg-primary-dark">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-6 py-6">
         <div className="flex w-full flex-col justify-between gap-5 text-others-grey-100 md:flex-row">
           <div className="flex w-full flex-col gap-5">
-            <Image
-              src="/brand/IsoLogotype-White-Color.png"
-              alt="Off Plan International"
-              width={200}
-              height={50}
-              className="h-auto w-[200px]"
-            />
+            <Logo tone="dark" className="text-2xl" markClassName="size-10" />
             <div className="flex items-center gap-5">
               <div className="flex flex-col gap-2">
                 <p className="font-body text-base font-light text-others-white">
@@ -25,7 +19,7 @@ export async function Footer() {
                 </p>
                 <a
                   href="mailto:sales@offplaninternational.com?subject=Off%20Plan%20Site%20Contact"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   sales@offplaninternational.com
                 </a>
@@ -40,7 +34,7 @@ export async function Footer() {
                   href="https://www.instagram.com/offplaninternational/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-others-white hover:text-primary-main"
+                  className="text-others-white hover:text-sand"
                 >
                   <InstagramIcon />
                 </a>
@@ -48,7 +42,7 @@ export async function Footer() {
                   href="#"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-others-white hover:text-primary-main"
+                  className="text-others-white hover:text-sand"
                 >
                   <LinkedInIcon />
                 </a>
@@ -58,37 +52,37 @@ export async function Footer() {
 
           <div className="flex w-full justify-between gap-6 md:justify-end">
             <div className="flex flex-col gap-2">
-              <p className="font-body text-base font-light text-primary-main">
+              <p className="font-body text-base font-light text-sand">
                 {t("quick_search")}
               </p>
               <div className="flex flex-col gap-2">
                 <Link
                   href="/"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("home")}
                 </Link>
                 <Link
                   href="/listings"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("listings")}
                 </Link>
                 <Link
                   href="#"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("developments")}
                 </Link>
                 <Link
                   href="#"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("developers")}
                 </Link>
                 <Link
                   href="#"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("communities")}
                 </Link>
@@ -96,31 +90,31 @@ export async function Footer() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <p className="font-body text-base font-light text-primary-main">
+              <p className="font-body text-base font-light text-sand">
                 {t("legal")}
               </p>
               <div className="flex flex-col gap-2">
                 <Link
                   href="#"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("terms")}
                 </Link>
                 <Link
                   href="#"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("privacy")}
                 </Link>
                 <Link
                   href="#"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("contact")}
                 </Link>
                 <Link
                   href="#"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("faq")}
                 </Link>
@@ -128,13 +122,13 @@ export async function Footer() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <p className="font-body text-base font-light text-primary-main">
+              <p className="font-body text-base font-light text-sand">
                 {t("other_links")}
               </p>
               <div className="flex flex-col gap-2">
                 <Link
                   href="#"
-                  className="font-heading text-base font-light text-others-white no-underline hover:text-primary-main hover:underline"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("market_news")}
                 </Link>

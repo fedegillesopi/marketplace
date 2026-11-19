@@ -282,7 +282,7 @@ app/[locale]/listings/[id]/page.tsx  ← ocultar contacto, agregar ContactSeller
 components/layout/navbar.tsx         ← agregar badge de chat no-leídos
 messages/en.json                     ← agregar namespace "chat"
 messages/ar.json                     ← agregar namespace "chat"
-docs/PROJECT_DOC.md                  ← actualizar estado
+docs/CONTEXT.md                  ← actualizar estado
 ```
 
 ---

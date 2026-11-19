@@ -75,7 +75,7 @@ export function SignUpEmailForm({
               {error && (
                 <p className="text-sm text-red-500">{error}</p>
               )}
-              <Button type="submit" className="w-full bg-text-primary text-others-white" disabled={isLoading}>
+              <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? "Please wait..." : "Continue"}
               </Button>
             </div>
@@ -90,7 +90,7 @@ export function SignUpEmailForm({
           </div>
           <Button
             variant="outline"
-            className="w-full gap-2 bg-text-primary text-others-white"
+            className="w-full gap-2"
             disabled
           >
             <Chrome className="h-4 w-4" />

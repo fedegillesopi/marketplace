@@ -1,5 +1,11 @@
-export type ListingStatus = "draft" | "active" | "sold" | "expired";
-export type ListingCondition = "new" | "used";
+import type { OrderActorRole, OrderStatus } from "@/lib/orders/status";
+import type { ITEM_SIZES, LISTING_CONDITIONS, SALE_FORMATS, WEIGHT_BANDS } from "@/lib/marketplace";
+
+export type ListingStatus = "draft" | "active" | "reserved" | "sold" | "expired";
+export type ListingCondition = (typeof LISTING_CONDITIONS)[number];
+export type ItemSize = (typeof ITEM_SIZES)[number];
+export type WeightBand = (typeof WEIGHT_BANDS)[number];
+export type SaleFormat = (typeof SALE_FORMATS)[number];
 export type Currency = "AED";
 
 export interface Profile {
@@ -8,6 +14,8 @@ export interface Profile {
   phone: string | null;
   avatar_url: string | null;
   address: string | null;
+  stripe_account_id: string | null;
+  stripe_customer_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -32,8 +40,9 @@ export interface Listing {
   condition: ListingCondition;
   status: ListingStatus;
   location: string | null;
-  contact_email: string | null;
-  contact_phone: string | null;
+  item_size: ItemSize;
+  weight_band: WeightBand;
+  sale_format: SaleFormat;
   created_at: string;
   updated_at: string;
 }
@@ -46,10 +55,57 @@ export interface ListingImage {
   created_at: string;
 }
 
+export interface Auction {
+  id: string;
+  listing_id: string;
+  starting_price: number;
+  current_price: number;
+  has_reserve: boolean;
+  reserve_met: boolean;
+  bid_count: number;
+  starts_at: string;
+  ends_at: string;
+  status: "live" | "ended" | "cancelled";
+  result: "sold" | "no_bids" | "reserve_not_met" | "unpaid" | null;
+  created_at: string;
+}
+
+export interface AuctionPosition {
+  has_bid: boolean;
+  leading: boolean;
+  my_max: number | null;
+  won: boolean;
+}
+
 export type ListingWithDetails = Listing & {
   category: Category | null;
   images: ListingImage[];
+  auctions?: Auction[];
 };
+
+export function latestAuction(listing: { auctions?: Auction[] | null }): Auction | null {
+  const auctions = listing.auctions ?? [];
+  if (auctions.length === 0) return null;
+  return [...auctions].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+}
+
+export type OfferStatus = "pending" | "accepted" | "declined" | "countered" | "withdrawn" | "expired";
+
+export interface Offer {
+  id: string;
+  conversation_id: string;
+  listing_id: string;
+  buyer_id: string;
+  seller_id: string;
+  proposed_by: string;
+  amount: number;
+  status: OfferStatus;
+  parent_offer_id: string | null;
+  order_id: string | null;
+  expires_at: string;
+  responded_at: string | null;
+  created_at: string;
+}
 
 export interface Conversation {
   id: string;
@@ -89,3 +145,55 @@ export interface ConversationWithDetails extends Conversation {
     avatar_url: string | null;
   };
 }
+
+export interface ListingPickup {
+  listing_id: string;
+  seller_id: string;
+  address: string;
+  pickup_window: string | null;
+}
+
+export interface Order {
+  id: string;
+  listing_id: string;
+  buyer_id: string;
+  seller_id: string;
+  item_price: number;
+  delivery_fee: number;
+  fee_rate: number;
+  platform_fee: number;
+  seller_amount: number;
+  total: number;
+  currency: Currency;
+  status: OrderStatus;
+  source: "buy_now" | "auction" | "offer";
+  payment_due_at: string | null;
+  stripe_checkout_session_id: string | null;
+  stripe_payment_intent_id: string | null;
+  stripe_charge_id: string | null;
+  stripe_transfer_id: string | null;
+  stripe_refund_id: string | null;
+  paid_at: string | null;
+  delivered_at: string | null;
+  release_after: string | null;
+  released_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderEvent {
+  id: string;
+  order_id: string;
+  from_status: OrderStatus | null;
+  to_status: OrderStatus;
+  actor_role: OrderActorRole;
+  note: string | null;
+  created_at: string;
+}
+
+export type OrderWithDetails = Order & {
+  listing: { id: string; title: string; images: { url: string; order: number }[] } | null;
+  buyer: { id: string; full_name: string | null } | null;
+  seller: { id: string; full_name: string | null } | null;
+};

@@ -1,51 +1,121 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { sendMessage, markAsRead } from "@/lib/actions/chat";
-import type { ConversationWithDetails, Message } from "@/lib/db/types";
+import { sendMessage, markAsRead, getMessagesAction } from "@/lib/actions/chat";
+import { getConversationOffers } from "@/lib/actions/offers";
+import { createClient } from "@/lib/supabase/client";
+import type { ConversationWithDetails, Message, Offer } from "@/lib/db/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Send, User, Loader2 } from "lucide-react";
+import { OfferCard } from "@/components/offers/offer-card";
+import { OfferComposer } from "@/components/offers/offer-composer";
+import { ArrowLeft, HandCoins, Send, User, Loader2 } from "lucide-react";
 
 type Props = {
   conversation: ConversationWithDetails;
   messages: Message[];
+  offers: Offer[];
   currentUserId: string;
+  offersEnabled: boolean;
+  startWithOffer: boolean;
 };
 
-export function ChatView({ conversation, messages: initialMessages, currentUserId }: Props) {
+type TimelineItem =
+  | { kind: "message"; at: string; message: Message }
+  | { kind: "offer"; at: string; offer: Offer };
+
+export function ChatView({
+  conversation,
+  messages: initialMessages,
+  offers: initialOffers,
+  currentUserId,
+  offersEnabled,
+  startWithOffer,
+}: Props) {
+  const t = useTranslations("chat");
+  const ot = useTranslations("offers");
   const [messages, setMessages] = useState(initialMessages);
+  const [offers, setOffers] = useState(initialOffers);
   const [input, setInput] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const isBuyer = conversation.buyer_id === currentUserId;
+  const [composing, setComposing] = useState(
+    startWithOffer && isBuyer && offersEnabled,
+  );
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
 
+  const reload = useCallback(async () => {
+    const [nextMessages, nextOffers] = await Promise.all([
+      getMessagesAction(conversation.id),
+      getConversationOffers(conversation.id),
+    ]);
+    setMessages(nextMessages);
+    setOffers(nextOffers);
+    markAsRead(conversation.id);
+    setTimeout(scrollToBottom, 50);
+  }, [conversation.id, scrollToBottom]);
+
   useEffect(() => {
     setMessages(initialMessages);
+    setOffers(initialOffers);
     scrollToBottom();
     markAsRead(conversation.id);
-  }, [initialMessages, conversation.id, scrollToBottom]);
+  }, [initialMessages, initialOffers, conversation.id, scrollToBottom]);
 
   useEffect(() => {
-    const interval = setInterval(async () => {
-      const { getMessagesAction } = await import("@/lib/actions/chat");
-      const updated = await getMessagesAction(conversation.id);
-      if (updated.length !== messages.length) {
-        setMessages(updated);
-        markAsRead(conversation.id);
-      }
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [conversation.id, messages.length]);
+    const supabase = createClient();
+    const filter = `conversation_id=eq.${conversation.id}`;
+    const channel = supabase
+      .channel(`conversation:${conversation.id}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages", filter },
+        reload,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "offers", filter },
+        reload,
+      )
+      .subscribe();
+
+    const fallback = setInterval(reload, 30000);
+    return () => {
+      clearInterval(fallback);
+      supabase.removeChannel(channel);
+    };
+  }, [conversation.id, reload]);
+
+  const timeline = useMemo<TimelineItem[]>(
+    () =>
+      [
+        ...messages.map((message) => ({
+          kind: "message" as const,
+          at: message.created_at,
+          message,
+        })),
+        ...offers.map((offer) => ({
+          kind: "offer" as const,
+          at: offer.created_at,
+          offer,
+        })),
+      ].sort((a, b) => a.at.localeCompare(b.at)),
+    [messages, offers],
+  );
+
+  const hasOpenOffer = offers.some((offer) => offer.status === "pending");
 
   const handleSend = async () => {
-    if (!input.trim() || isPending) return;
+    const content = input.trim();
+    if (!content || isPending) return;
     setIsPending(true);
-    const result = await sendMessage(conversation.id, input.trim());
+    const result = await sendMessage(conversation.id, content);
     if (!("error" in result)) {
       setInput("");
       setMessages((prev) => [
@@ -54,7 +124,7 @@ export function ChatView({ conversation, messages: initialMessages, currentUserI
           id: `temp-${Date.now()}`,
           conversation_id: conversation.id,
           sender_id: currentUserId,
-          content: input.trim(),
+          content,
           created_at: new Date().toISOString(),
           read_at: null,
         },
@@ -69,9 +139,9 @@ export function ChatView({ conversation, messages: initialMessages, currentUserI
       <div className="flex items-center gap-3 p-4 border-b bg-background">
         <Link
           href="/profile/chats"
-          className="md:hidden p-1 -ml-1 hover:bg-accent rounded"
+          className="md:hidden p-1 -ms-1 hover:bg-accent rounded"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
         </Link>
         <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center flex-shrink-0 overflow-hidden">
           {conversation.other_user.avatar_url ? (
@@ -86,19 +156,42 @@ export function ChatView({ conversation, messages: initialMessages, currentUserI
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-medium text-sm truncate">
-            {conversation.other_user.full_name || "Unknown"}
+            {conversation.other_user.full_name || t("unknownUser")}
           </p>
           <Link
             href={`/listings/${conversation.listing.id}`}
             className="text-xs text-muted-foreground truncate block hover:underline"
           >
-            {conversation.listing.title}
+            {conversation.listing.title} · AED{" "}
+            {Number(conversation.listing.price).toLocaleString()}
           </Link>
         </div>
+        {isBuyer && offersEnabled && !hasOpenOffer && !composing && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1"
+            onClick={() => setComposing(true)}
+          >
+            <HandCoins className="h-4 w-4" strokeWidth={1} />
+            {ot("makeOffer")}
+          </Button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {messages.map((msg) => {
+        {timeline.map((item) => {
+          if (item.kind === "offer") {
+            return (
+              <OfferCard
+                key={`offer-${item.offer.id}`}
+                offer={item.offer}
+                currentUserId={currentUserId}
+                onChange={reload}
+              />
+            );
+          }
+          const msg = item.message;
           const isMine = msg.sender_id === currentUserId;
           return (
             <div
@@ -108,15 +201,13 @@ export function ChatView({ conversation, messages: initialMessages, currentUserI
               <div
                 className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${
                   isMine
-                    ? "bg-primary-main text-white rounded-br-md"
-                    : "bg-muted rounded-bl-md"
+                    ? "bg-primary-main text-cream rounded-ee-md"
+                    : "bg-muted rounded-es-md"
                 }`}
               >
                 <p>{msg.content}</p>
                 <p
-                  className={`text-[10px] mt-1 ${
-                    isMine ? "text-white/70" : "text-muted-foreground"
-                  }`}
+                  className={`text-[10px] mt-1 ${isMine ? "text-cream/70" : "text-muted-foreground"}`}
                 >
                   {new Date(msg.created_at).toLocaleTimeString([], {
                     hour: "2-digit",
@@ -130,6 +221,18 @@ export function ChatView({ conversation, messages: initialMessages, currentUserI
         <div ref={bottomRef} />
       </div>
 
+      {composing && (
+        <OfferComposer
+          conversationId={conversation.id}
+          listingPrice={Number(conversation.listing.price)}
+          onSent={() => {
+            setComposing(false);
+            reload();
+          }}
+          onCancel={() => setComposing(false)}
+        />
+      )}
+
       <div className="p-4 border-t">
         <form
           onSubmit={(e) => {
@@ -141,14 +244,20 @@ export function ChatView({ conversation, messages: initialMessages, currentUserI
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type a message..."
+            placeholder={t("typeMessage")}
+            maxLength={2000}
             disabled={isPending}
           />
-          <Button type="submit" size="icon" disabled={!input.trim() || isPending}>
+          <Button
+            type="submit"
+            size="icon"
+            disabled={!input.trim() || isPending}
+            aria-label={t("send")}
+          >
             {isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4 rtl:rotate-180" />
             )}
           </Button>
         </form>

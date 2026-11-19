@@ -16,14 +16,23 @@ export default {
       },
       colors: {
         primary: {
-          main: "#ebc03f",
-          dark: "#827254",
-          light: "#f9ecc5",
+          main: "#0B5D4B",
+          dark: "#063A30",
+          light: "#D6EBE3",
         },
         text: {
-          primary: "#1c1c1c",
-          secondary: "#333333",
+          primary: "#063A30",
+          secondary: "#5B6B64",
           hint: "whitesmoke",
+        },
+        sand: {
+          DEFAULT: "#E9DCC3",
+          line: "#D9CDB4",
+        },
+        cream: "#FAF6EE",
+        saffron: {
+          DEFAULT: "#F2A316",
+          foreground: "#2A1B02",
         },
         others: {
           white: "#ffffff",

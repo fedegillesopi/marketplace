@@ -163,7 +163,7 @@ export function ProfileForm({ profile }: Props) {
         <Button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-text-primary text-others-white"
+          className="w-full"
         >
           {isLoading ? (
             <>

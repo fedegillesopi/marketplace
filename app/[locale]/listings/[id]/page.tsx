@@ -8,6 +8,10 @@ import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { ContactSellerButton } from "@/components/chat/contact-seller-button";
+import { BuyNowButton } from "@/components/stripe/buy-now-button";
+import { getOpenOrderForListing } from "@/lib/db/order-queries";
+import { getAuctionView } from "@/lib/db/auction-queries";
+import { AuctionPanel } from "@/components/auctions/auction-panel";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -30,10 +34,20 @@ export default async function ListingDetailPage({ params }: Props) {
   }
 
   const isOwner = user?.id === listing.user_id;
+  const openOrder = user ? await getOpenOrderForListing(listing.id) : null;
 
-  if (!listing || (listing.status !== "active" && !isOwner)) {
+  if (!listing || (listing.status !== "active" && !isOwner && !openOrder)) {
     notFound();
   }
+
+  const ot = await getTranslations("orders");
+  const at = await getTranslations("auction");
+  const auctionView = listing.sale_format !== "buy_now" ? await getAuctionView(listing.id) : null;
+  const liveAuction = auctionView?.auction.status === "live" ? auctionView.auction : null;
+  const canBuyNow =
+    listing.status === "active" &&
+    listing.sale_format !== "auction" &&
+    !(liveAuction && liveAuction.bid_count > 0);
 
   const statusVariant =
     listing.status === "active"
@@ -93,9 +107,23 @@ export default async function ListingDetailPage({ params }: Props) {
               <h1 className="text-3xl font-bold">{listing.title}</h1>
             </div>
 
-            <p className="text-3xl font-bold text-primary">
-              {listing.currency} {Number(listing.price).toLocaleString()}
-            </p>
+            {listing.sale_format !== "auction" && (
+              <p className="text-3xl font-bold text-primary">
+                {listing.sale_format === "both" && (
+                  <span className="me-2 text-base font-normal text-text-secondary">{at("buyItNow")}</span>
+                )}
+                {listing.currency} {Number(listing.price).toLocaleString()}
+              </p>
+            )}
+
+            {auctionView && (listing.status === "active" || isOwner || openOrder) && (
+              <AuctionPanel
+                auction={auctionView.auction}
+                position={auctionView.position}
+                listingId={listing.id}
+                mode={isOwner ? "owner" : user ? "bidder" : "guest"}
+              />
+            )}
 
             <p className="text-muted-foreground whitespace-pre-wrap">
               {listing.description}
@@ -117,20 +145,35 @@ export default async function ListingDetailPage({ params }: Props) {
               </p>
             </div>
 
-            {isOwner ? (
+            {openOrder ? (
+              <div className="border-t pt-4">
+                <Link href={`/dashboard/orders/${openOrder.id}`}>
+                  <Button variant="outline" className="w-full">
+                    {ot("order")}: {ot(`statuses.${openOrder.status}`)}
+                  </Button>
+                </Link>
+              </div>
+            ) : isOwner ? (
               <div className="border-t pt-4">
                 <Link href={`/dashboard/${listing.id}/edit`}>
                   <Button variant="outline">{ct("edit")}</Button>
                 </Link>
               </div>
             ) : user ? (
-              <div className="border-t pt-4">
+              <div className="border-t pt-4 space-y-3">
+                {canBuyNow && <BuyNowButton listingId={listing.id} />}
+                {canBuyNow && <ContactSellerButton listingId={listing.id} intent="offer" />}
                 <ContactSellerButton listingId={listing.id} />
               </div>
             ) : (
-              <div className="border-t pt-4">
+              <div className="border-t pt-4 space-y-3">
+                {canBuyNow && (
+                  <Link href="/auth/login">
+                    <Button variant="money" className="w-full">{at("logInToBuy")}</Button>
+                  </Link>
+                )}
                 <Link href="/auth/login">
-                  <Button className="w-full">Log in to contact seller</Button>
+                  <Button variant="outline" className="w-full">{at("logInToContact")}</Button>
                 </Link>
               </div>
             )}
