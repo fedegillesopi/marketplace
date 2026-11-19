@@ -1,6 +1,61 @@
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import type { ListingStatus, ListingWithDetails, Profile, Category } from "./types";
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function resolveCategoryIds(slugOrId: string): Promise<string[]> {
+  const supabase = await createServerClient();
+  const { data: parent } = await supabase
+    .from("categories")
+    .select("id")
+    .eq(UUID_PATTERN.test(slugOrId) ? "id" : "slug", slugOrId)
+    .maybeSingle();
+  if (!parent) return [];
+
+  const { data: children } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("parent_id", parent.id);
+  return [parent.id, ...(children ?? []).map((child) => child.id as string)];
+}
+
+export type CategoryShowcase = {
+  slug: string;
+  count: number;
+  imageUrl: string | null;
+};
+
+export async function getCategoryShowcase(
+  slugs: readonly string[],
+): Promise<Record<string, CategoryShowcase>> {
+  const supabase = await createServerClient();
+  const entries = await Promise.all(
+    slugs.map(async (slug) => {
+      const ids = await resolveCategoryIds(slug);
+      if (ids.length === 0) return [slug, { slug, count: 0, imageUrl: null }] as const;
+
+      const { data, count } = await supabase
+        .from("listings")
+        .select("id, images:listing_images(url, order)", { count: "exact" })
+        .eq("status", "active")
+        .in("category_id", ids)
+        .order("created_at", { ascending: false })
+        .limit(6);
+
+      const withImage = (data ?? []).find(
+        (row) => ((row.images as { url: string }[] | null) ?? []).length > 0,
+      );
+      const images = ((withImage?.images as { url: string; order: number }[] | null) ?? [])
+        .slice()
+        .sort((a, b) => a.order - b.order);
+
+      return [slug, { slug, count: count ?? 0, imageUrl: images[0]?.url ?? null }] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
 type GetListingsParams = {
   category?: string;
   minPrice?: number;
@@ -31,7 +86,9 @@ export async function getListings(params: GetListingsParams = {}) {
       .order("created_at", { ascending: false });
 
     if (category) {
-      query = query.eq("category_id", category);
+      const ids = await resolveCategoryIds(category);
+      if (ids.length === 0) return { listings: [], count: 0 };
+      query = query.in("category_id", ids);
     }
 
     if (minPrice !== undefined) {

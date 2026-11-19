@@ -1,13 +1,29 @@
 import { createClient, createDbClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   ListingPickup,
   Order,
+  OrderDelivery,
   OrderEvent,
   OrderWithDetails,
 } from "./types";
 
 const ORDER_DETAILS =
   "*, listing:listing_id(id, title, images:listing_images(url, order)), buyer:buyer_id(id, full_name), seller:seller_id(id, full_name)";
+
+const BUYER_PICKUP_STATUSES: Order["status"][] = [
+  "paid",
+  "awaiting_pickup",
+  "delivered",
+  "disputed",
+];
+
+export async function signedProofUrl(path: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .storage.from("delivery-proofs")
+    .createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
+}
 
 async function currentUserId(): Promise<string | null> {
   const supabase = await createClient();
@@ -44,6 +60,8 @@ export async function getMyOrder(
   role: "buyer" | "seller";
   events: OrderEvent[];
   pickup: ListingPickup | null;
+  delivery: OrderDelivery | null;
+  proofPhotoUrl: string | null;
 } | null> {
   const userId = await currentUserId();
   if (!userId) return null;
@@ -65,26 +83,53 @@ export async function getMyOrder(
         : null;
   if (!role) return null;
 
-  const [{ data: events }, pickupResult] = await Promise.all([
+  const [{ data: events }, deliveryResult] = await Promise.all([
     db
       .from("order_events")
       .select("*")
       .eq("order_id", orderId)
       .order("created_at"),
-    role === "seller"
+    role === "buyer"
       ? db
-          .from("listing_pickups")
+          .from("order_deliveries")
           .select("*")
-          .eq("listing_id", order.listing_id)
+          .eq("order_id", orderId)
           .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
+  const delivery = (deliveryResult.data as OrderDelivery | null) ?? null;
+
+  const buyerSeesPickup =
+    role === "buyer" &&
+    order.delivery_method === "local_pickup" &&
+    BUYER_PICKUP_STATUSES.includes(order.status);
+
+  let pickup: ListingPickup | null = null;
+  if (role === "seller") {
+    const { data } = await db
+      .from("listing_pickups")
+      .select("*")
+      .eq("listing_id", order.listing_id)
+      .maybeSingle();
+    pickup = (data as ListingPickup | null) ?? null;
+  } else if (buyerSeesPickup) {
+    const { data } = await createAdminClient()
+      .from("listing_pickups")
+      .select("*")
+      .eq("listing_id", order.listing_id)
+      .maybeSingle();
+    pickup = (data as ListingPickup | null) ?? null;
+  }
 
   return {
     order,
     role,
     events: (events || []) as OrderEvent[],
-    pickup: (pickupResult.data as ListingPickup | null) ?? null,
+    pickup,
+    delivery,
+    proofPhotoUrl: delivery?.proof_photo_path
+      ? await signedProofUrl(delivery.proof_photo_path)
+      : null,
   };
 }
 

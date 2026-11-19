@@ -1,5 +1,12 @@
 import type { OrderActorRole, OrderStatus } from "@/lib/orders/status";
-import type { ITEM_SIZES, LISTING_CONDITIONS, SALE_FORMATS, WEIGHT_BANDS } from "@/lib/marketplace";
+import type {
+  DELIVERY_METHODS,
+  DUBAI_AREAS,
+  ITEM_SIZES,
+  LISTING_CONDITIONS,
+  SALE_FORMATS,
+  WEIGHT_BANDS,
+} from "@/lib/marketplace";
 
 export type ListingStatus = "draft" | "active" | "reserved" | "sold" | "expired";
 export type ListingCondition = (typeof LISTING_CONDITIONS)[number];
@@ -7,6 +14,8 @@ export type ItemSize = (typeof ITEM_SIZES)[number];
 export type WeightBand = (typeof WEIGHT_BANDS)[number];
 export type SaleFormat = (typeof SALE_FORMATS)[number];
 export type Currency = "AED";
+export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
+export type DubaiArea = (typeof DUBAI_AREAS)[number];
 
 export interface Profile {
   id: string;
@@ -43,6 +52,7 @@ export interface Listing {
   item_size: ItemSize;
   weight_band: WeightBand;
   sale_format: SaleFormat;
+  allows_local_pickup: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -168,6 +178,9 @@ export interface Order {
   status: OrderStatus;
   source: "buy_now" | "auction" | "offer";
   payment_due_at: string | null;
+  delivery_method: DeliveryMethod | null;
+  delivery_area: string | null;
+  courier_pickup_at: string | null;
   stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;
   stripe_charge_id: string | null;
@@ -178,6 +191,25 @@ export interface Order {
   release_after: string | null;
   released_at: string | null;
   cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderDelivery {
+  order_id: string;
+  buyer_id: string;
+  method: DeliveryMethod;
+  area: string | null;
+  address: string | null;
+  instructions: string | null;
+  recipient_name: string | null;
+  recipient_phone: string | null;
+  leave_at_door: boolean;
+  quote_status: "auto" | "pending" | "quoted";
+  handover_code: string;
+  code_attempts: number;
+  courier_reference: string | null;
+  proof_photo_path: string | null;
   created_at: string;
   updated_at: string;
 }

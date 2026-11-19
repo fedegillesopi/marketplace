@@ -41,7 +41,7 @@ const MANUAL_TRANSITIONS: Partial<Record<OrderStatus, OrderStatus[]>> = {
   paid: ["awaiting_pickup", "delivery_failed"],
   awaiting_pickup: ["picked_up", "delivery_failed"],
   picked_up: ["out_for_delivery", "delivery_failed"],
-  out_for_delivery: ["delivered", "delivery_failed"],
+  out_for_delivery: ["delivery_failed"],
   delivery_failed: ["awaiting_pickup", "out_for_delivery"],
   delivered: ["disputed"],
 };

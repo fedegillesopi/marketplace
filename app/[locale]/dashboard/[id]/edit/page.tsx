@@ -52,6 +52,7 @@ export default async function EditListingPage({ params }: Props) {
     item_size: listing.item_size as ItemSize,
     weight_band: listing.weight_band as WeightBand,
     pickup_address: listing.pickup?.address ?? "",
+    allows_local_pickup: listing.allows_local_pickup ?? false,
     pickup_window: listing.pickup?.pickup_window ?? null,
     sale_format: listing.sale_format as SaleFormat,
     auction_starting_price: auction ? Number(auction.starting_price) : null,

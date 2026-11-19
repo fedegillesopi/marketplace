@@ -2,10 +2,16 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { OrderStatus } from "@/lib/orders/status";
-import type { ListingPickup, OrderEvent, OrderWithDetails } from "./types";
+import type {
+  ListingPickup,
+  OrderDelivery,
+  OrderEvent,
+  OrderWithDetails,
+} from "./types";
+import { signedProofUrl } from "./order-queries";
 
 const ORDER_DETAILS =
-  "*, listing:listing_id(id, title, location, item_size, weight_band, images:listing_images(url, order)), buyer:buyer_id(id, full_name, phone), seller:seller_id(id, full_name, phone, stripe_account_id)";
+  "*, listing:listing_id(id, title, location, item_size, weight_band, allows_local_pickup, images:listing_images(url, order)), buyer:buyer_id(id, full_name, phone), seller:seller_id(id, full_name, phone, stripe_account_id)";
 
 export type OpsOrder = OrderWithDetails & {
   listing:
@@ -13,6 +19,7 @@ export type OpsOrder = OrderWithDetails & {
         location: string | null;
         item_size: string;
         weight_band: string;
+        allows_local_pickup: boolean;
       })
     | null;
   buyer: { id: string; full_name: string | null; phone: string | null } | null;
@@ -51,6 +58,8 @@ export async function getOrderForOps(
   order: OpsOrder;
   events: OrderEvent[];
   pickup: ListingPickup | null;
+  delivery: OrderDelivery | null;
+  proofPhotoUrl: string | null;
 } | null> {
   const db = createAdminClient();
   const { data } = await db
@@ -61,22 +70,55 @@ export async function getOrderForOps(
   const order = data as unknown as OpsOrder | null;
   if (!order) return null;
 
-  const [{ data: events }, { data: pickup }] = await Promise.all([
-    db
-      .from("order_events")
-      .select("*")
-      .eq("order_id", orderId)
-      .order("created_at"),
-    db
-      .from("listing_pickups")
-      .select("*")
-      .eq("listing_id", order.listing_id)
-      .maybeSingle(),
-  ]);
+  const [{ data: events }, { data: pickup }, { data: delivery }] =
+    await Promise.all([
+      db
+        .from("order_events")
+        .select("*")
+        .eq("order_id", orderId)
+        .order("created_at"),
+      db
+        .from("listing_pickups")
+        .select("*")
+        .eq("listing_id", order.listing_id)
+        .maybeSingle(),
+      db
+        .from("order_deliveries")
+        .select("*")
+        .eq("order_id", orderId)
+        .maybeSingle(),
+    ]);
+  const typedDelivery = (delivery as OrderDelivery | null) ?? null;
 
   return {
     order,
     events: (events || []) as OrderEvent[],
     pickup: (pickup as ListingPickup | null) ?? null,
+    delivery: typedDelivery,
+    proofPhotoUrl: typedDelivery?.proof_photo_path
+      ? await signedProofUrl(typedDelivery.proof_photo_path)
+      : null,
   };
+}
+
+export async function listPendingQuotes(): Promise<OpsOrder[]> {
+  const db = createAdminClient();
+  const { data: rows } = await db
+    .from("order_deliveries")
+    .select("order_id")
+    .eq("quote_status", "pending");
+  const ids = (rows ?? []).map((row) => row.order_id as string);
+  if (ids.length === 0) return [];
+
+  const { data, error } = await db
+    .from("orders")
+    .select(ORDER_DETAILS)
+    .in("id", ids)
+    .eq("status", "awaiting_payment")
+    .order("created_at");
+  if (error) {
+    console.error("listPendingQuotes error:", error);
+    return [];
+  }
+  return (data || []) as unknown as OpsOrder[];
 }

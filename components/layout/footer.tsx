@@ -5,6 +5,7 @@ import { Logo } from "@/components/brand/logo";
 
 export async function Footer() {
   const t = await getTranslations("footer");
+  const mt = await getTranslations("marketing.nav");
 
   return (
     <footer className="bg-primary-dark">
@@ -69,22 +70,22 @@ export async function Footer() {
                   {t("listings")}
                 </Link>
                 <Link
-                  href="#"
+                  href="/categories"
                   className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
-                  {t("developments")}
+                  {mt("categories")}
                 </Link>
                 <Link
-                  href="#"
+                  href="/how-it-works"
                   className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
-                  {t("developers")}
+                  {mt("howItWorks")}
                 </Link>
                 <Link
-                  href="#"
+                  href="/features"
                   className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
-                  {t("communities")}
+                  {mt("features")}
                 </Link>
               </div>
             </div>
@@ -113,7 +114,7 @@ export async function Footer() {
                   {t("contact")}
                 </Link>
                 <Link
-                  href="#"
+                  href="/faq"
                   className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {t("faq")}
@@ -127,10 +128,10 @@ export async function Footer() {
               </p>
               <div className="flex flex-col gap-2">
                 <Link
-                  href="#"
+                  href="/about"
                   className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
-                  {t("market_news")}
+                  {mt("about")}
                 </Link>
               </div>
             </div>

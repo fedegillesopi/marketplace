@@ -9,6 +9,7 @@ import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { OrderActions } from "@/components/ops/order-actions";
+import { DeliveryActions } from "@/components/ops/delivery-actions";
 import {
   isRefundable,
   isReleasable,
@@ -22,10 +23,11 @@ export default async function OpsOrderPage({ params }: Props) {
   const result = await getOrderForOps(id);
   if (!result) notFound();
 
-  const { order, events, pickup } = result;
+  const { order, events, pickup, delivery, proofPhotoUrl } = result;
   const t = await getTranslations("ops");
   const ot = await getTranslations("orders");
   const lt = await getTranslations("listingForm");
+  const dt = await getTranslations("delivery");
   const format = await getFormatter();
 
   return (
@@ -103,6 +105,64 @@ export default async function OpsOrderPage({ params }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      {delivery && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">
+              {t("delivery")} ·{" "}
+              {delivery.method === "courier" ? dt("courier") : dt("localPickup")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm text-text-primary">
+            {delivery.method === "courier" && (
+              <div className="space-y-1">
+                {delivery.area && <p>{dt(`areas.${delivery.area}`)}</p>}
+                <p>{delivery.address}</p>
+                {delivery.instructions && (
+                  <p className="text-text-secondary">{delivery.instructions}</p>
+                )}
+                <p>
+                  {delivery.recipient_name} ·{" "}
+                  <span dir="ltr">{delivery.recipient_phone}</span>
+                </p>
+                {delivery.leave_at_door && <p>{dt("leaveAtDoorChosen")}</p>}
+                {delivery.quote_status !== "auto" && (
+                  <p className="text-text-secondary">
+                    {t(`quoteStatus.${delivery.quote_status}`)}
+                  </p>
+                )}
+                {order.courier_pickup_at && (
+                  <p className="text-text-secondary">
+                    {dt("courierPickupAt", {
+                      date: format.dateTime(new Date(order.courier_pickup_at), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }),
+                    })}
+                    {delivery.courier_reference && ` · ${delivery.courier_reference}`}
+                  </p>
+                )}
+              </div>
+            )}
+            {proofPhotoUrl && (
+              <img
+                src={proofPhotoUrl}
+                alt={dt("proofPhoto")}
+                className="max-h-64 rounded-2 object-cover"
+              />
+            )}
+            <DeliveryActions
+              orderId={order.id}
+              status={order.status}
+              method={delivery.method}
+              quotePending={delivery.quote_status === "pending"}
+              leaveAtDoor={delivery.leave_at_door}
+              hasProofPhoto={Boolean(delivery.proof_photo_path)}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { listOrdersForOps } from "@/lib/db/ops-queries";
+import { listOrdersForOps, listPendingQuotes } from "@/lib/db/ops-queries";
 import { OrderList } from "@/components/orders/order-list";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/status";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,10 @@ export default async function OpsPage({ searchParams }: Props) {
     : undefined;
   const t = await getTranslations("ops");
   const st = await getTranslations("orders.statuses");
-  const orders = await listOrdersForOps(current);
+  const [orders, pendingQuotes] = await Promise.all([
+    listOrdersForOps(current),
+    current ? Promise.resolve([]) : listPendingQuotes(),
+  ]);
 
   return (
     <main className="container mx-auto space-y-6 px-4 py-8">
@@ -49,6 +52,15 @@ export default async function OpsPage({ searchParams }: Props) {
           </Link>
         ))}
       </nav>
+
+      {pendingQuotes.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-text-primary">
+            {t("pendingQuotes")}
+          </h2>
+          <OrderList orders={pendingQuotes} role="buyer" hrefPrefix="/ops/orders" />
+        </section>
+      )}
 
       <OrderList orders={orders} role="buyer" hrefPrefix="/ops/orders" />
     </main>

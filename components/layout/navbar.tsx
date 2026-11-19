@@ -26,12 +26,21 @@ const categories = [
   { key: "community", slug: "community" },
 ];
 
+const MARKETING_LINKS = [
+  { href: "/how-it-works", key: "howItWorks" },
+  { href: "/features", key: "features" },
+  { href: "/categories", key: "categories" },
+  { href: "/faq", key: "faq" },
+  { href: "/about", key: "about" },
+] as const;
+
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const ct = useTranslations("common");
   const dt = useTranslations("dashboard");
+  const mt = useTranslations("marketing.nav");
   const router = useRouter();
   const pathname = usePathname();
   const supabase = createClient();
@@ -135,6 +144,13 @@ export function Navbar() {
           >
             Sell
           </button>
+
+          <Link
+            href="/how-it-works"
+            className="hidden whitespace-nowrap text-sm text-others-white hover:text-sand transition-colors 2xl:block"
+          >
+            {mt("howItWorks")}
+          </Link>
         </div>
 
         <div className="flex justify-center">
@@ -242,6 +258,16 @@ export function Navbar() {
               <X className="h-5 w-5" strokeWidth={1} />
             </button>
             <nav className="flex flex-col pt-16">
+              {MARKETING_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="font-heading px-4 py-2 text-base font-light text-others-white no-underline hover:text-sand"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {mt(item.key)}
+                </Link>
+              ))}
               <div className="border-t border-others-grey-50/20 mx-4 my-2" />
               {user && !isCompletingSignup ? (
                 <>
