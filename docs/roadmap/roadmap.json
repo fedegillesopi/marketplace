@@ -1,0 +1,558 @@
+{
+  "meta": {
+    "branch": "dev",
+    "docUrl": "https://claude.ai/artifact/AtFDvvHaXVAUbgsPf7EfmR",
+    "updatedAt": "2026-11-19"
+  },
+  "phases": [
+    {
+      "id": "p0",
+      "doneWhen": "no screen uses the old gold and the new logo is in the navbar, footer and favicon.",
+      "goal": "New palette, logo and favicon applied across the site.",
+      "label": "Phase 0",
+      "name": "Brand",
+      "order": 0,
+      "status": "done"
+    },
+    {
+      "id": "p1",
+      "doneWhen": "a Buy it now purchase ends with the money held by the platform, and the team can release or refund it from the panel.",
+      "goal": "Held payments with Stripe, orders with statuses, seller privacy and an operations panel.",
+      "label": "Phase 1",
+      "name": "Foundations",
+      "order": 1,
+      "status": "in_progress"
+    },
+    {
+      "id": "p2",
+      "doneWhen": "a buyer in Dubai chooses an address, sees the delivery price and pays for item and delivery in one charge.",
+      "goal": "Delivery step with address and quote, in-person pickup, leave at door and a courier coordinated by hand.",
+      "label": "Phase 2",
+      "name": "Delivery",
+      "order": 2,
+      "status": "in_progress"
+    },
+    {
+      "id": "p3",
+      "doneWhen": "an order moves through every status to completed with no manual work except the courier's.",
+      "goal": "Order tracking, receipt confirmation, automatic payout release, disputes, ratings and emails at each step.",
+      "label": "Phase 3",
+      "name": "After the sale",
+      "order": 3,
+      "status": "pending"
+    },
+    {
+      "id": "p4",
+      "doneWhen": "an auction closes on time by itself, the winner pays and the order enters the same delivery flow.",
+      "goal": "Offers in chat and auctions with automatic bidding, reserve price and a scheduled close.",
+      "label": "Phase 4",
+      "name": "Offers and auctions",
+      "order": 4,
+      "status": "done"
+    },
+    {
+      "id": "launch",
+      "doneWhen": "real purchases on Stripe live, quality and security review done, and the whole site in English and Arabic.",
+      "goal": "Go live with phases 0 to 4 closed.",
+      "label": "Milestone",
+      "name": "Launch",
+      "order": 4.5,
+      "status": "pending"
+    },
+    {
+      "id": "p5",
+      "goal": "Same-day delivery with a cut-off time, a service area and live courier tracking.",
+      "label": "Phase 5",
+      "name": "Same-day",
+      "order": 5,
+      "status": "blocked"
+    },
+    {
+      "id": "p6",
+      "goal": "Paid upgrades, phone sign-up, verified seller badge, push and WhatsApp.",
+      "label": "Phase 6",
+      "name": "After launch",
+      "order": 6,
+      "status": "pending"
+    }
+  ],
+  "features": [
+    {
+      "id": "brand",
+      "howToTest": [
+        "Open the home page in English and Arabic.",
+        "Check the navbar, the footer and the browser tab icon."
+      ],
+      "order": 1,
+      "phase": "p0",
+      "refs": "commit c194147",
+      "status": "done",
+      "summary": "Emerald, pine, sand, cream and saffron palette; new logo and icons.",
+      "title": "UAE Resell branding"
+    },
+    {
+      "id": "held-payments",
+      "howToTest": [
+        "With a buyer account, tap Buy now on someone else's product and complete the delivery step.",
+        "The order shows in `/dashboard/orders` as Awaiting payment.",
+        "As an admin, open the order in `/ops`: you see the amounts, the fee and the history."
+      ],
+      "order": 1,
+      "phase": "p1",
+      "refs": "migrations 011–014 · PR #11",
+      "status": "done",
+      "summary": "The platform charges, holds the money and transfers it to the seller on release. Every sale is an order with a history.",
+      "title": "Held payments and orders"
+    },
+    {
+      "id": "stripe-e2e",
+      "blockedBy": [
+        {
+          "fix": "create the account, add the keys to `.env.local` and Vercel, and register the webhook with `checkout.session.completed`, `expired`, `async_payment_succeeded`, `async_payment_failed`, `charge.refunded` and `charge.dispute.created`.",
+          "what": "There is no Stripe account"
+        },
+        {
+          "fix": "confirm with Stripe UAE when opening the account.",
+          "what": "Holding third-party funds in the UAE may have requirements"
+        }
+      ],
+      "missing": [
+        "Pay an order in test mode and see the webhook move it to Paid.",
+        "Release the payout from `/ops` and see the transfer to the seller.",
+        "Refund an order from `/ops`."
+      ],
+      "order": 2,
+      "phase": "p1",
+      "status": "blocked",
+      "summary": "The code is ready, but no order has been paid yet, real or test.",
+      "title": "End-to-end purchase with Stripe"
+    },
+    {
+      "id": "privacy",
+      "howToTest": [
+        "Open a product you don't own: there are no contact details.",
+        "Buyers reach the seller only through the in-app chat."
+      ],
+      "order": 3,
+      "phase": "p1",
+      "refs": "migration 014",
+      "status": "done",
+      "summary": "Products no longer show an email or phone; the pickup address is private.",
+      "title": "Seller privacy"
+    },
+    {
+      "id": "ops-panel",
+      "howToTest": [
+        "Add your user to the `admins` table in Supabase.",
+        "Go to `/ops`, filter by status and open an order.",
+        "Add a note and move the order to another status: both show in the history."
+      ],
+      "order": 4,
+      "phase": "p1",
+      "refs": "migration 014",
+      "status": "done",
+      "summary": "`/ops` for admins: orders by status, status changes, notes, payout release and refunds.",
+      "title": "Operations panel"
+    },
+    {
+      "id": "listing-base",
+      "howToTest": [
+        "List a product from `/dashboard/new`.",
+        "As you type the price you see what you receive after the fee.",
+        "Try uploading 9 photos: the limit is 8."
+      ],
+      "order": 5,
+      "phase": "p1",
+      "status": "done",
+      "summary": "Four condition levels, up to 8 photos, size and weight, and a preview of the 9% fee.",
+      "title": "Better product listings"
+    },
+    {
+      "id": "email",
+      "blockedBy": [
+        {
+          "fix": "pick one (proposal: Resend), create the API key and verify the sending domain.",
+          "what": "No email provider chosen"
+        }
+      ],
+      "missing": [
+        "Templates in English and Arabic.",
+        "Sending on every order status change."
+      ],
+      "order": 6,
+      "phase": "p1",
+      "status": "blocked",
+      "summary": "Sale notices, outbid notices and order updates.",
+      "title": "Transactional email"
+    },
+    {
+      "id": "delivery-step",
+      "howToTest": [
+        "With a buyer account, tap Buy now: it takes you to `/dashboard/orders/<id>/checkout`.",
+        "Choose Courier delivery, an area, and enter address, name and phone.",
+        "The total adds delivery: small AED 25, medium AED 35, large AED 60.",
+        "For an item over 50 kg or the Other area, the button becomes Request delivery quote and the order shows in `/ops` as a pending quote.",
+        "Enter the price in `/ops`: the buyer can now pay."
+      ],
+      "order": 1,
+      "phase": "p2",
+      "refs": "migration 017 · commit ac452c6",
+      "status": "done",
+      "summary": "Courier to one of 29 Dubai areas with a private address. Item and delivery in one charge.",
+      "title": "Delivery step before paying"
+    },
+    {
+      "id": "local-pickup",
+      "howToTest": [
+        "Edit a product and tick Allow in-person pickup.",
+        "With another account, buy it choosing In-person pickup.",
+        "After payment, the buyer sees the pickup address and their code on the order.",
+        "The seller enters the code on their order: it moves to Delivered."
+      ],
+      "missing": [
+        "Test the payment step (needs Stripe)."
+      ],
+      "order": 2,
+      "phase": "p2",
+      "refs": "migration 017",
+      "status": "done",
+      "summary": "If the seller allows it, the buyer collects for free and confirms the handover with a 6-digit code.",
+      "title": "In-person pickup with a code"
+    },
+    {
+      "id": "leave-at-door",
+      "howToTest": [
+        "Buy an item of AED 500 or less and tick Leave at my door.",
+        "In `/ops`, with the order Out for delivery, upload the photo.",
+        "Confirm delivery without a code: the buyer sees the photo on their order."
+      ],
+      "order": 3,
+      "phase": "p2",
+      "refs": "migration 017",
+      "status": "done",
+      "summary": "For items up to AED 500. Operations uploads the photo as proof.",
+      "title": "Leave at door with a photo"
+    },
+    {
+      "id": "courier-ops",
+      "howToTest": [
+        "In `/ops`, open a paid courier order.",
+        "Enter the pickup date and reference: it moves to Awaiting pickup and the seller sees the time.",
+        "Move it to Picked up and Out for delivery.",
+        "Enter the code the buyer sees and confirm: it moves to Delivered."
+      ],
+      "order": 4,
+      "phase": "p2",
+      "status": "done",
+      "summary": "Operations schedules the pickup, moves the statuses and marks the order delivered with the buyer's code.",
+      "title": "Courier coordinated by hand"
+    },
+    {
+      "id": "map",
+      "blockedBy": [
+        {
+          "fix": "create a Google Cloud project with Places and Routes enabled (billed per use) and share the API key.",
+          "what": "No Google Maps account"
+        }
+      ],
+      "order": 5,
+      "phase": "p2",
+      "status": "blocked",
+      "summary": "Today the buyer picks an area from a list; the map, address search and route are missing.",
+      "title": "Map with pin and distance"
+    },
+    {
+      "id": "real-pricing",
+      "blockedBy": [
+        {
+          "fix": "the partner sends base fee, per km, by size and same-day prices.",
+          "what": "The delivery pricing document is missing"
+        }
+      ],
+      "order": 6,
+      "phase": "p2",
+      "status": "blocked",
+      "summary": "Today a provisional flat fee by size is used, set in `lib/marketplace.ts`.",
+      "title": "Real delivery prices"
+    },
+    {
+      "id": "next-day",
+      "blockedBy": [
+        {
+          "fix": "choose the partner; phase 2 can start with manual coordination.",
+          "what": "No courier chosen"
+        },
+        {
+          "fix": "the partner decides the latest order time for next-day delivery.",
+          "what": "No cut-off time defined"
+        }
+      ],
+      "order": 7,
+      "phase": "p2",
+      "status": "blocked",
+      "summary": "Delivery is promised for the next day, but with no cut-off time or assigned courier.",
+      "title": "Next-day with a cut-off time"
+    },
+    {
+      "id": "tracking",
+      "order": 1,
+      "phase": "p3",
+      "status": "pending",
+      "summary": "Order tracking page, pickup time confirmed by the seller, and \"I received it\" for the buyer.",
+      "title": "Tracking and receipt confirmation"
+    },
+    {
+      "id": "auto-release",
+      "missing": [
+        "It can be built now on top of the cron; testing it for real needs Stripe."
+      ],
+      "order": 2,
+      "phase": "p3",
+      "status": "pending",
+      "summary": "The cron releases the payout 48 h after delivery (72 h for new sellers) unless there is a claim.",
+      "title": "Automatic payout release"
+    },
+    {
+      "id": "disputes",
+      "order": 3,
+      "phase": "p3",
+      "status": "pending",
+      "summary": "Report with photos within 48 h, which freezes the payout until operations resolves it.",
+      "title": "Problem reports and disputes"
+    },
+    {
+      "id": "ratings",
+      "order": 4,
+      "phase": "p3",
+      "status": "pending",
+      "summary": "Buyer and seller rate each other when the order completes.",
+      "title": "Ratings"
+    },
+    {
+      "id": "notifications",
+      "blockedBy": [
+        {
+          "fix": "pick one (proposal: Resend), create the API key and verify the domain.",
+          "what": "No email provider chosen"
+        }
+      ],
+      "order": 5,
+      "phase": "p3",
+      "status": "blocked",
+      "summary": "Notices for payment, pickup, delivery and payout release.",
+      "title": "Emails at every step"
+    },
+    {
+      "id": "auctions",
+      "howToTest": [
+        "List a product as Auction with a reserve.",
+        "Bid from two buyer accounts: the page updates live and shows who is winning.",
+        "When it ends (the cron runs every 5 minutes), the winner sees the order with Pay now."
+      ],
+      "order": 1,
+      "phase": "p4",
+      "refs": "migrations 015–016 · PR #12",
+      "status": "done",
+      "summary": "Automatic bidding, optional reserve, 3, 5 or 7 days. The winner has 24 h to pay; if they don't, it goes to the next bidder.",
+      "title": "Auctions"
+    },
+    {
+      "id": "offers",
+      "howToTest": [
+        "On a Buy now product, tap Make an offer.",
+        "As the seller, counter from the chat.",
+        "Accept as the buyer: the order appears with Pay now and the product is reserved."
+      ],
+      "order": 2,
+      "phase": "p4",
+      "status": "done",
+      "summary": "The buyer offers and the seller accepts, declines or counters. Once accepted, the buyer has 24 h to pay.",
+      "title": "Offers in chat"
+    },
+    {
+      "id": "cron",
+      "howToTest": [
+        "In the Supabase SQL editor: `select status_code, content, created from net._http_response order by created desc limit 5;`",
+        "There should be recent 200 responses."
+      ],
+      "order": 3,
+      "phase": "p4",
+      "refs": "migration 016",
+      "status": "done",
+      "summary": "Supabase calls `/api/cron/marketplace` every 5 minutes: it closes auctions and expires unpaid orders.",
+      "title": "Automatic closing (cron)"
+    },
+    {
+      "id": "auction-extras",
+      "missing": [
+        "Email notices: outbid, you won (needs the email provider).",
+        "Extend the auction when someone bids in the last minutes.",
+        "Consequences for strikes on buyers who don't pay."
+      ],
+      "order": 4,
+      "phase": "p4",
+      "status": "pending",
+      "summary": "What was left out of the first version.",
+      "title": "Auction improvements"
+    },
+    {
+      "id": "launch-checklist",
+      "missing": [
+        "Run `reviewer` and `security-reviewer` on what is in `dev`.",
+        "Add the 29 missing Arabic translations in chat and sign-up.",
+        "Stripe live mode with the webhook configured.",
+        "Close phase 2 (real prices) and phase 3."
+      ],
+      "order": 1,
+      "phase": "launch",
+      "status": "pending",
+      "summary": "The minimum before opening to the public.",
+      "title": "Launch checklist"
+    },
+    {
+      "id": "public-pages",
+      "done": [
+        "Fees, hold times, delivery prices and auction days come from the business rules, so the pages stay correct when they change.",
+        "Fixed the category filter: the menu and filters sent a name the search didn't understand and returned nothing."
+      ],
+      "howToTest": [
+        "Open `/` and scroll: hero, new products, before and after, three steps, categories, ways to buy.",
+        "Open `/how-it-works`, `/features`, `/categories`, `/faq` and `/about`.",
+        "Switch to Arabic (`/ar`, `/ar/faq`): the layout flips right to left.",
+        "On a phone, open the menu: the new pages are listed at the top.",
+        "Tap a category card: `/listings` shows only that category."
+      ],
+      "order": 2,
+      "phase": "launch",
+      "refs": "branch dev · not committed yet",
+      "status": "done",
+      "summary": "New landing on the home page, plus How it works, Features, Categories, FAQ and About, in English and Arabic.",
+      "title": "Public pages"
+    },
+    {
+      "id": "about-copy",
+      "blockedBy": [
+        {
+          "fix": "the partner sends the story, team and photos they want on the page.",
+          "what": "We need the real About content"
+        }
+      ],
+      "missing": [
+        "Real story of UAE Resell and Off Plan International.",
+        "Team names and photos, if we want to show them.",
+        "Brand photos for the home hero and category cards (today they use product photos or brand illustrations)."
+      ],
+      "order": 3,
+      "phase": "launch",
+      "status": "pending",
+      "summary": "The About page uses placeholder text written for now: the story, the quote and the values are invented.",
+      "title": "About page copy (to modify)"
+    },
+    {
+      "id": "design-review",
+      "blockedBy": [
+        {
+          "fix": "share the site and this roadmap with Corey; their proposals come back as a list per screen and we turn them into tasks.",
+          "what": "Waiting on Corey's review"
+        }
+      ],
+      "missing": [
+        "Public pages: `/`, `/how-it-works`, `/features`, `/categories`, `/faq`, `/about`.",
+        "Shopping: `/listings`, a product page, the checkout at `/dashboard/orders/<id>/checkout`.",
+        "Selling: `/dashboard`, `/dashboard/new` (listing form), an order as the seller.",
+        "Account and chat: sign-up and login, `/profile`, `/profile/chats` with offers.",
+        "Operations: `/ops` and an order in `/ops`.",
+        "Check each screen in English and Arabic, on desktop and phone.",
+        "Send the proposed changes as a list per screen, with screenshots or mockups."
+      ],
+      "order": 4,
+      "phase": "launch",
+      "status": "pending",
+      "summary": "Corey reviews every screen of the site and proposes changes before launch.",
+      "title": "Design review of the site (Corey)"
+    },
+    {
+      "id": "same-day",
+      "blockedBy": [
+        {
+          "fix": "choose a courier that offers an order and tracking API.",
+          "what": "No courier API integrated"
+        },
+        {
+          "fix": "the partner defines them.",
+          "what": "Cut-off time and area not defined"
+        }
+      ],
+      "order": 1,
+      "phase": "p5",
+      "status": "blocked",
+      "summary": "Cut-off time, service area, countdown and live location.",
+      "title": "Same-day"
+    },
+    {
+      "id": "post-launch",
+      "order": 1,
+      "phase": "p6",
+      "status": "pending",
+      "summary": "Priority listing, \"Top buys of the week\" email, phone sign-up, verified badge, push and WhatsApp.",
+      "title": "Upgrades and channels"
+    }
+  ],
+  "log": [
+    {
+      "id": "2026-11-19-design-review",
+      "date": "2026-11-19",
+      "detail": "Corey will review all screens and propose changes before launch.",
+      "order": 3,
+      "title": "Design review requested"
+    },
+    {
+      "id": "2026-11-19-public-pages",
+      "date": "2026-11-19",
+      "detail": "New landing, How it works, Features, Categories, FAQ and About. Filtering by category works again.",
+      "order": 2,
+      "title": "Public pages and category filter fix"
+    },
+    {
+      "id": "2026-11-19-delivery",
+      "date": "2026-11-19",
+      "detail": "Dubai areas, provisional fee by size, in-person pickup with a code, leave at door and manual courier from ops. Migration 017.",
+      "order": 1,
+      "title": "Phase 2: delivery step without a map"
+    },
+    {
+      "id": "2026-11-18-analytics",
+      "date": "2026-11-18",
+      "order": 4,
+      "title": "Vercel Analytics and Speed Insights"
+    },
+    {
+      "id": "2026-11-18-cron",
+      "date": "2026-11-18",
+      "detail": "Maintenance every 5 minutes from Supabase. `/api` routes returned 404 because of the proxy. Migration 016.",
+      "order": 3,
+      "title": "Cron with pg_cron and `/api` fix"
+    },
+    {
+      "id": "2026-11-18-phase4",
+      "date": "2026-11-18",
+      "detail": "Automatic bidding, reserve, offers in chat, real-time chat. Migration 015.",
+      "order": 2,
+      "title": "Phase 4: auctions and offers"
+    },
+    {
+      "id": "2026-11-18-phase1",
+      "date": "2026-11-18",
+      "detail": "Orders with statuses, privacy, operations panel. Migrations 011–014.",
+      "order": 1,
+      "title": "Phase 1: held payments and orders"
+    },
+    {
+      "id": "2026-11-12-brand",
+      "date": "2026-11-12",
+      "detail": "UAE Resell palette, logo and icons; phased roadmap agreed.",
+      "order": 1,
+      "title": "New branding applied"
+    }
+  ]
+}
