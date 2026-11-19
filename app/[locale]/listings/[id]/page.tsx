@@ -9,6 +9,7 @@ import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { ContactSellerButton } from "@/components/chat/contact-seller-button";
 import { BuyNowButton } from "@/components/stripe/buy-now-button";
+import { getOpenOrderForListing } from "@/lib/db/order-queries";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -31,10 +32,13 @@ export default async function ListingDetailPage({ params }: Props) {
   }
 
   const isOwner = user?.id === listing.user_id;
+  const openOrder = user ? await getOpenOrderForListing(listing.id) : null;
 
-  if (!listing || (listing.status !== "active" && !isOwner)) {
+  if (!listing || (listing.status !== "active" && !isOwner && !openOrder)) {
     notFound();
   }
+
+  const ot = await getTranslations("orders");
 
   const statusVariant =
     listing.status === "active"
@@ -118,7 +122,15 @@ export default async function ListingDetailPage({ params }: Props) {
               </p>
             </div>
 
-            {isOwner ? (
+            {openOrder && openOrder.status !== "awaiting_payment" ? (
+              <div className="border-t pt-4">
+                <Link href={`/dashboard/orders/${openOrder.id}`}>
+                  <Button variant="outline" className="w-full">
+                    {ot("order")}: {ot(`statuses.${openOrder.status}`)}
+                  </Button>
+                </Link>
+              </div>
+            ) : isOwner ? (
               <div className="border-t pt-4">
                 <Link href={`/dashboard/${listing.id}/edit`}>
                   <Button variant="outline">{ct("edit")}</Button>

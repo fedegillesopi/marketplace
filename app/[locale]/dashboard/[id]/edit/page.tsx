@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createDbClient } from "@/lib/supabase/server";
+import type { ItemSize, ListingCondition, WeightBand } from "@/lib/db/types";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
 import { ListingForm } from "@/components/listings/listing-form";
@@ -21,9 +22,10 @@ export default async function EditListingPage({ params }: Props) {
   }
   const { id } = await params;
 
-  const { data: listing, error } = await supabase
+  const db = await createDbClient();
+  const { data: listing, error } = await db
     .from("listings")
-    .select("*, images:listing_images(*)")
+    .select("*, images:listing_images(*), pickup:listing_pickups(address, pickup_window)")
     .eq("id", id)
     .eq("user_id", user.id)
     .single();
@@ -40,11 +42,13 @@ export default async function EditListingPage({ params }: Props) {
     title: listing.title,
     description: listing.description,
     price: listing.price,
-    condition: listing.condition as "new" | "used",
+    condition: listing.condition as ListingCondition,
     category_id: listing.category_id,
     location: listing.location,
-    contact_email: listing.contact_email,
-    contact_phone: listing.contact_phone,
+    item_size: listing.item_size as ItemSize,
+    weight_band: listing.weight_band as WeightBand,
+    pickup_address: listing.pickup?.address ?? "",
+    pickup_window: listing.pickup?.pickup_window ?? null,
     images: listing.images?.map((img: { url: string }) => ({ url: img.url })) || [],
   };
 

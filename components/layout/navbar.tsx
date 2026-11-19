@@ -31,6 +31,7 @@ export function Navbar() {
   const [user, setUser] = useState<User | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const ct = useTranslations("common");
+  const dt = useTranslations("dashboard");
   const router = useRouter();
   const pathname = usePathname();
   const supabase = createClient();
@@ -170,6 +171,9 @@ export function Navbar() {
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => router.push("/dashboard")}>
                       Dashboard
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => router.push("/dashboard/orders")}>
+                      {dt("orders")}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => router.push("/dashboard/new")}>
                       Publish your AD

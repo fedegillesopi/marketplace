@@ -5,9 +5,30 @@ import { createClient, createDbClient } from "@/lib/supabase/server";
 import { listingFormSchema } from "@/lib/db/schema";
 import { uploadImage } from "@/lib/supabase/storage";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { MAX_LISTING_IMAGES } from "@/lib/marketplace";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+function countImages(files: File[]): number {
+  return files.filter((file) => file.size > 0).length;
+}
+
+async function savePickup(
+  db: SupabaseClient,
+  listingId: string,
+  sellerId: string,
+  pickup: { address: string; window?: string },
+) {
+  const { error } = await db.from("listing_pickups").upsert({
+    listing_id: listingId,
+    seller_id: sellerId,
+    address: pickup.address,
+    pickup_window: pickup.window || null,
+  });
+  return error;
+}
 
 function validateImage(file: File): string | null {
   if (file.size === 0) return null;
@@ -46,12 +67,18 @@ export async function createListing(formData: FormData) {
     return { error: firstIssue?.message || "Invalid form data" };
   }
 
+  const imageFiles = formData.getAll("images") as File[];
+  if (countImages(imageFiles) > MAX_LISTING_IMAGES) {
+    return { error: `You can upload up to ${MAX_LISTING_IMAGES} images` };
+  }
+
   const db = await createDbClient();
+  const { pickup_address, pickup_window, ...listingData } = parsed.data;
 
   const { data: listing, error } = await db
     .from("listings")
     .insert({
-      ...parsed.data,
+      ...listingData,
       user_id: user.id,
     })
     .select()
@@ -59,7 +86,12 @@ export async function createListing(formData: FormData) {
 
   if (error) return { error: error.message };
 
-  const imageFiles = formData.getAll("images") as File[];
+  const pickupError = await savePickup(db, listing.id, user.id, {
+    address: pickup_address,
+    window: pickup_window,
+  });
+  if (pickupError) return { error: pickupError.message };
+
   if (imageFiles.length > 0) {
     const imageUrls: { listing_id: string; url: string; order: number }[] = [];
 
@@ -121,14 +153,36 @@ export async function updateListing(id: string, formData: FormData) {
   }
 
   const db = await createDbClient();
+  const { pickup_address, pickup_window, ...editable } = parsed.data;
+  const listingData = { ...editable, status: undefined };
 
-  const { error } = await db
+  const removedImagesRaw = formData.get("removedImages") as string | null;
+  const removedCount = removedImagesRaw ? (JSON.parse(removedImagesRaw) as string[]).length : 0;
+  const { count: existingCount } = await db
+    .from("listing_images")
+    .select("id", { count: "exact", head: true })
+    .eq("listing_id", id);
+  const newImages = countImages(formData.getAll("images") as File[]);
+  if ((existingCount ?? 0) - removedCount + newImages > MAX_LISTING_IMAGES) {
+    return { error: `You can upload up to ${MAX_LISTING_IMAGES} images` };
+  }
+
+  const { data: updated, error } = await db
     .from("listings")
-    .update(parsed.data)
+    .update(listingData)
     .eq("id", id)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
 
   if (error) return { error: error.message };
+  if (!updated) return { error: "Listing not found" };
+
+  const pickupError = await savePickup(db, id, user.id, {
+    address: pickup_address,
+    window: pickup_window,
+  });
+  if (pickupError) return { error: pickupError.message };
 
   const removedImages = formData.get("removedImages") as string | null;
   if (removedImages) {

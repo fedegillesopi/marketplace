@@ -2,7 +2,7 @@
 
 ## 1. Estado actual del proyecto
 
-**Última actualización:** 2026-11-12
+**Última actualización:** 2026-11-18 (rama `feature/orders-held-payments`, sin commitear)
 
 **Features completadas:**
 - Autenticación con Supabase (login, signup, logout, sesión por cookies)
@@ -18,10 +18,17 @@
 - **Chat MVP (Fase 1 - sin pagos)** — Migraciones SQL (007_conversations, 008_messages, 009_chat_functions), tablas `conversations` (con unique index por listing_id + buyer_id) y `messages` con RLS policies. 3 RPC functions (`get_conversations`, `get_conversation_details`, `get_unread_count`). Server actions en `lib/actions/chat.ts`, queries en `lib/db/chat-queries.ts`. Componentes: `ContactSellerButton`, `ChatList` (con filtro All/Unread), `ChatView` (burbujas estilo chat, polling 5s). Páginas: `/profile/chats` y `/profile/chats/[id]`. Navbar: icono MessageCircle reemplaza ShoppingCart, con badge de no-leídos (polling 30s). Namespace `chat` en i18n.
 - **Arreglo de auth para Supabase + Next.js 16** — `createDbClient()` en `lib/supabase/server.ts` extrae session token del server client y crea cliente Supabase con `Authorization: Bearer` explícito, solucionando bug de propagación de cookies entre `@supabase/ssr` 0.12.0 y Next.js 16. Refactorizadas todas las server actions para usar `createDbClient()`.
 - **Frontend: "Listings" → "Products"** — Valores de i18n actualizados en `en.json` y `ar.json` ("Listing"/"إعلان" → "Product"/"منتج"). Hardcoded strings reemplazados por i18n keys en `listing-grid.tsx` y `dashboard-listing-card.tsx`. Botón default de shadcn/ui cambiado de `bg-primary` a `bg-text-primary`.
-- **Stripe Connect Express** — Integración completa de pagos con Stripe Connect Express. Migración SQL `010_stripe_connect.sql` (campos `stripe_account_id`/`stripe_customer_id` en profiles + tabla `transactions`). Server actions: `createStripeAccount()`, `createOnboardingLink()`, `getStripeStatus()`, `createCheckoutSession()`. Webhook handler en `app/api/stripe/webhook/route.ts` (events: `checkout.session.completed`, `checkout.session.expired`, `payment_intent.payment_failed`, `charge.refunded`). UI: `ConnectButton`, `BuyNowButton`, `SellerStatus`, `TransactionList`. Dashboard de pagos en `/dashboard/stripe`. Platform fee: 5%. Las escrituras en `transactions` se hacen solo con service role (`createAdminClient()` en `createCheckoutSession` y el webhook); la migración `011_transactions_rls_fix.sql` eliminó las políticas INSERT/UPDATE abiertas. Ver `docs/PLAN_STRIPE_CONNECT.md`.
+- **Stripe Connect Express (onboarding del vendedor)** — Migración `010_stripe_connect.sql` (`stripe_account_id`/`stripe_customer_id` en profiles). Server actions `createStripeAccount()` (cuenta Express con payouts manuales), `createOnboardingLink()`, `getStripeStatus()`. UI: `ConnectButton`, `SellerStatus` en `/dashboard/stripe`. El cobro ya no usa `transactions` (ver abajo). Ver `docs/PLAN_STRIPE_CONNECT.md` (describe el modelo anterior de 5% con cargo directo).
 
 **Features en progreso:**
-- Ninguna activa
+- **Fase 1 del roadmap "Base": órdenes con pago retenido** (rama `feature/orders-held-payments`, sin commitear; la migración `014_orders_and_listing_base.sql` todavía no está aplicada en Supabase):
+  - **Órdenes:** `orders` reemplaza a `transactions` como fuente de verdad del cobro; `order_events` guarda el historial. Estados y transiciones permitidas en `lib/orders/status.ts`; lógica de transición, liberación y reembolso en `lib/orders/service.ts` (service role).
+  - **Pago retenido:** `createCheckoutSession` crea primero la orden (`awaiting_payment`) y después la Checkout Session sin `transfer_data`: la plataforma retiene el cobro. La sesión vence a los 30 min. Ya no se exige que el vendedor tenga cuenta Stripe para vender; sí para liberar el pago.
+  - **Liberación al vendedor:** transferencia manual desde `/ops` (`releaseOrderPayout`, con `source_transaction` y `transfer_group` = id de orden). Al pasar a `delivered` se calcula `release_after` (48 h, o 72 h si el vendedor tiene menos de 3 órdenes `completed`), pero no hay proceso automático que libere al vencer.
+  - **Cancelación:** comprador o vendedor pueden cancelar en `paid`/`awaiting_pickup` con reembolso total (`cancelOrder`). Si cancela el comprador el producto vuelve a `active`; si cancela el vendedor, a `draft`.
+  - **Panel de operaciones** `/ops` (solo admins, tabla `admins`): listado por estado, detalle con datos de retiro y teléfonos, transiciones manuales, liberar pago, reembolsar (con opción de republicar) y notas.
+  - **Formulario de producto:** sin email/teléfono de contacto, condición en 4 niveles (`new`, `like_new`, `good`, `fair`), tamaño y banda de peso, dirección y ventana de retiro privadas (`listing_pickups`), vista previa de comisión y lo que recibe el vendedor, hasta 8 fotos (también validado en el servidor). Al editar ya no se pisa el `status`.
+  - **Reglas de negocio** centralizadas en `lib/marketplace.ts` (comisión de referencia 9%, retenciones, tope leave at door AED 500, 8 fotos, enums de condición/tamaño/peso, `calculateFees`, `toMinorUnits`).
 
 **Deuda técnica conocida:**
 - Varios componentes usan `<img>` en vez de `next/image` (ver `listing-card.tsx`, `image-upload.tsx`, `dashboard-listing-card.tsx`, `listings/[id]/page.tsx`)
@@ -34,8 +41,13 @@
 - **El chat usa polling (setInterval) en vez de Supabase Realtime** — migrar a Realtime subscriptions para producción.
 - **No hay límite de caracteres en mensajes** — agregar validación server-side.
 - **`chat-queries.ts` depende de RPC functions de PostgreSQL** — si se cambia de DB hay que reimplementarlas.
-- **Webhook de Stripe sin idempotencia explícita** — se apoya en que solo actualiza transacciones `pending`. No guarda `event.id`.
-- **`payment_intent.payment_failed` solo encuentra transacciones ya vinculadas a un PaymentIntent**; un pago rechazado dentro de Checkout deja la transacción `pending` hasta que la sesión vence (`checkout.session.expired` la pasa a `failed`).
+- **Webhook de Stripe sin idempotencia explícita** — no guarda `event.id`; se apoya en que cada update de orden está condicionado al estado anterior (`.eq("status", ...)`), así que un evento repetido no hace nada.
+- **`charge.refunded` desde el dashboard de Stripe** pasa la orden a `refunded` pero no republica el producto (queda `sold`).
+- **Liberación de pagos manual** — `release_after` se calcula pero no hay cron/job que libere al vencer.
+- **`delivery_fee` siempre 0** y `LEAVE_AT_DOOR_MAX_AED` definido pero sin uso: la cotización de envío es de una fase posterior.
+- **Tabla `transactions` obsoleta** — queda en la base (no se borra en 014) pero el código ya no la usa. Borrarla en una migración futura.
+- **Textos hardcodeados en inglés**: `ImageUpload` ("Upload up to…"), "Log in to contact seller" en el detalle de producto, ítems "Dashboard"/"Publish your AD" del navbar, y los mensajes de error de las server actions.
+- **No hay enlace a `/ops` en el navbar**: los admins entran por URL.
 
 ---
 
@@ -89,12 +101,15 @@
 4. **Server Components por defecto** — Solo se usa `"use client"` cuando es necesario (interactividad del usuario, hooks de estado/efecto, contextos).
 5. **Spacing custom con prefijo `space-`** — Para no romper la escala default de Tailwind (usada por shadcn/ui), los valores de spacing del design system se definieron como `space-0` a `space-10`.
 6. **Chat MVP con polling y RPC functions** — Se priorizó velocidad de desarrollo sobre arquitectura en tiempo real. Se implementó polling vía `setInterval` (5s en `ChatView` para mensajes nuevos, 30s en Navbar para badge de no-leídos) en vez de Supabase Realtime subscriptions para evitar latencia de setup de WebSocket y complejidad de canal. Las consultas de listado de conversaciones, detalles y conteo de no-leídos se implementaron como RPC functions de PostgreSQL (`get_conversations`, `get_conversation_details`, `get_unread_count`) con `SECURITY DEFINER` para acceder a tablas protegidas por RLS de forma eficiente. Las operaciones de escritura (crear conversación, enviar mensaje, marcar como leído) se implementaron como server actions en `lib/actions/chat.ts`. **Deuda aceptada:** migrar a Realtime subscriptions para reducir latencia y polling overhead antes de producción.
+7. **Pago retenido con "separate charges and transfers"** (2026-11-18) — La Checkout Session cobra en la cuenta de la plataforma (sin `transfer_data` ni `application_fee`). El vendedor cobra recién con una transferencia explícita (`stripe.transfers.create` con `source_transaction` = charge de la orden) cuando la orden se entrega. Permite reembolsar sin revertir transferencias y retener mientras dura la entrega. La comisión se guarda por orden (`fee_rate`, `platform_fee`, `seller_amount`) para que un cambio de tarifa no afecte órdenes viejas.
+8. **Órdenes escritas solo por el servidor** — `orders` y `order_events` no tienen políticas de escritura; todo pasa por `lib/orders/service.ts` y el webhook con service role. Cada cambio de estado es un update condicionado al estado actual (bloqueo optimista) más un `order_events`. Un índice único parcial impide dos órdenes abiertas para el mismo producto.
+9. **Admins en tabla propia** — `admins` + función `is_admin()` (`SECURITY DEFINER`) en vez de claims en el JWT. Se dan de alta a mano en la base.
 
 ---
 
 ## 3. Arquitectura de componentes
 
-Total: **39 componentes** (11 Server, 28 Client)
+41 archivos `.tsx` en `components/` (algunos exportan más de un componente).
 
 ### UI primitives (shadcn/ui) — Server / Props only
 
@@ -122,8 +137,8 @@ Total: **39 componentes** (11 Server, 28 Client)
 | `ListingCard` | `components/listings/listing-card.tsx` | Server | `{ listing: ListingWithDetails }` | Props |
 | `ListingGrid` | `components/listings/listing-grid.tsx` | Server | `{ listings: ListingWithDetails[] }` | Props |
 | `DashboardListingCard` | `components/listings/dashboard-listing-card.tsx` | Client | `{ listing: ListingWithDetails }` | Props + server action `deleteListing` |
-| `ListingForm` | `components/listings/listing-form.tsx` | Client | `{ categories, subcategories, initialData? }` | Server actions `createListing`/`updateListing` + i18n |
-| `ImageUpload` | `components/listings/image-upload.tsx` | Client | `{ onChange, existingImages?, maxImages? }` | Props + local state |
+| `ListingForm` | `components/listings/listing-form.tsx` | Client | `{ categories, subcategories, initialData? }` | Server actions `createListing`/`updateListing`; constantes de `lib/marketplace.ts` (condiciones, tamaños, pesos, `calculateFees` para la vista previa de comisión, `MAX_LISTING_IMAGES`); namespace `listingForm` |
+| `ImageUpload` | `components/listings/image-upload.tsx` | Client | `{ onChange, existingImages?, maxImages? }` (default 5; el formulario pasa 8) | Props + local state |
 | `CategoryFilter` | `components/filters/category-filter.tsx` | Client | `{ categories, current? }` | URL search params + i18n |
 | `PriceRangeFilter` | `components/filters/price-range-filter.tsx` | Client | Ninguna | URL search params + i18n |
 | `Navbar` | `components/layout/navbar.tsx` | Client | Ninguna | `supabase.auth.getUser()`, `onAuthStateChange` subscription |
@@ -140,10 +155,16 @@ Total: **39 componentes** (11 Server, 28 Client)
 | `ContactSellerButton` | `components/chat/contact-seller-button.tsx` | Client | listing | `getOrCreateConversation()` |
 | `ChatList` | `components/chat/chat-list.tsx` | Client | conversaciones | Filtro All/Unread |
 | `ChatView` | `components/chat/chat-view.tsx` | Client | conversación + mensajes | `sendMessage()`, `markAsRead()`, polling 5s |
-| `BuyNowButton` | `components/stripe/buy-now-button.tsx` | Client | listing | `createCheckoutSession()` |
+| `BuyNowButton` | `components/stripe/buy-now-button.tsx` | Client | `{ listingId }` | `createCheckoutSession()`; error por toast, redirige con `window.location.assign`; muestra el texto de protección al comprador |
 | `ConnectButton` | `components/stripe/connect-button.tsx` | Client | estado | `createStripeAccount()` + `createOnboardingLink()` |
 | `SellerStatus` | `components/stripe/seller-status.tsx` | Client | estado Stripe | `getStripeStatus()` |
-| `TransactionList` | `components/stripe/transaction-list.tsx` | Server | transacciones | Props |
+| `OrderList` | `components/orders/order-list.tsx` | Server (async) | `{ orders: OrderWithDetails[], role, hrefPrefix? }` | Props; `hrefPrefix` default `/dashboard/orders`, en ops `/ops/orders` |
+| `OrderStatusBadge` | `components/orders/order-status-badge.tsx` | Server (async) | `{ status }` | Mapea estado → variante de `Badge`; texto de `orders.statuses` |
+| `OrderAmounts` | `components/orders/order-amounts.tsx` | Server (async) | `{ order, view: "buyer" \| "seller" \| "admin" }` | Desglose de precio, comisión y neto según quién mira |
+| `OrderTimeline` | `components/orders/order-timeline.tsx` | Server (async) | `{ events, showNotes? }` | Historial de `order_events`; las notas solo con `showNotes` (ops) |
+| `CancelOrderButton` | `components/orders/cancel-order-button.tsx` | Client | `{ orderId, role }` | `cancelOrder()` con `window.confirm` |
+| `OrderActions` | `components/ops/order-actions.tsx` | Client | `{ orderId, transitions, canRelease, canRefund, sellerAmount, total }` | `opsTransitionOrder`, `opsReleasePayout`, `opsRefundOrder` (con checkbox de republicar), `opsAddNote` |
+| `Logo` / `LogoMark` | `components/brand/logo.tsx` | Server | `tone?` | Branding UAE Resell |
 | `Table` | `components/ui/table.tsx` | Server | HTML table attrs | shadcn/ui |
 
 ### Navbar — comportamiento interno
@@ -154,7 +175,7 @@ El navbar (`components/layout/navbar.tsx`) tiene tres estados visuales:
 |--------|-------------|
 | **No autenticado** | Logo + "All Categories" dropdown + "Sell" link (left), Search centrado (center), Sign Up / Login links (right). Mobile: menú hamburguesa con X (lucide-react) |
 | **Autenticado + complete-signup** | Logo + categorías + sell + search (sin iconos de usuario) |
-| **Autenticado** | Logo + categorías + sell + search (center) + profile DropdownMenu (CircleUser + name + Dashboard/Logout), Heart, Bell, ShoppingCart (right). Mobile: los mismos iconos + dashboard/publish/logout links |
+| **Autenticado** | Logo + categorías + sell + search (center) + profile DropdownMenu (CircleUser + name + Dashboard / Orders / Publish your AD / Logout), Heart, Bell, MessageCircle con badge de no leídos (right). Mobile: los mismos iconos + dashboard/publish/logout links |
 
 Layout: `grid-cols-3` con `max-w-[1440px]`. Search input: `bg-white`, íconos con `strokeWidth={1}`.
 
@@ -175,13 +196,27 @@ Layout: `grid-cols-3` con `max-w-[1440px]`. Search input: `bg-white`, íconos co
 | `description` | `text` | NOT NULL |
 | `price` | `numeric` | NOT NULL |
 | `currency` | `text` | `'AED'` |
-| `condition` | `text` | `'new'` o `'used'` |
+| `condition` | `text` | `'new'`, `'like_new'`, `'good'`, `'fair'` (014; los `'used'` existentes pasan a `'good'`) |
 | `status` | `text` | `'draft'`, `'active'`, `'sold'` o `'expired'` |
 | `location` | `text` | Nullable |
-| `contact_email` | `text` | Nullable |
-| `contact_phone` | `text` | Nullable |
+| `item_size` | `text` | `'small'`, `'medium'`, `'large'`. Default `'small'` (014) |
+| `weight_band` | `text` | `'under_5kg'`, `'5_to_20kg'`, `'20_to_50kg'`, `'over_50kg'`. Default `'under_5kg'` (014) |
 | `created_at` | `timestamptz` | Default `now()` |
 | `updated_at` | `timestamptz` | Default `now()` |
+
+`contact_email` y `contact_phone` se eliminan en 014: el contacto entre partes es solo por chat. Política extra (014): el comprador puede leer un producto si tiene una orden sobre él (para seguir viéndolo cuando pasa a `sold`).
+
+**`listing_pickups`** (014) — Dirección de retiro privada, una por producto
+
+| Columna | Tipo | Notas |
+|---------|------|-------|
+| `listing_id` | `uuid` | PK, FK → `listings.id` (cascade) |
+| `seller_id` | `uuid` | FK → `profiles.id` |
+| `address` | `text` | NOT NULL, 5–300 caracteres |
+| `pickup_window` | `text` | Nullable, ≤ 100 caracteres |
+| `created_at` / `updated_at` | `timestamptz` | Trigger de `updated_at` |
+
+RLS: SELECT/INSERT/UPDATE/DELETE solo el vendedor (`seller_id = auth.uid()` y dueño del listing). El comprador nunca la ve; ops la lee con service role.
 
 **`categories`** — Categorías y subcategorías
 
@@ -244,39 +279,57 @@ RLS: SELECT/UPDATE para participantes; INSERT con `sender_id = auth.uid()` y par
 
 **RPC functions** (009, endurecidas en 012; `SECURITY DEFINER`, `search_path = public`, solo `authenticated`): `get_conversations(current_user_id)`, `get_conversation_details(conversation_id, current_user_id)`, `get_unread_count(current_user_id)`. Si `current_user_id` no es `auth.uid()` devuelven vacío (o 0), así que hay que llamarlas con `createDbClient()`.
 
-**`transactions`** (010, 011, 013)
+**`orders`** (014) — Una orden por compra; fuente de verdad del cobro
 
 | Columna | Tipo | Notas |
 |---------|------|-------|
-| `id` | `uuid` | PK |
-| `listing_id` | `uuid` | FK → `listings.id` |
-| `buyer_id` / `seller_id` | `uuid` | FK → `profiles.id` |
-| `amount` / `platform_fee` / `seller_amount` | `numeric` | Calculados en servidor (fee 5%) |
-| `currency` | `text` | Default `'AED'` |
-| `stripe_checkout_session_id` | `text` | Único (013). Vincula la transacción con la Checkout Session |
-| `stripe_payment_intent_id` / `stripe_transfer_id` | `text` | Nullable. El PaymentIntent lo completa el webhook al pagar |
-| `status` | `text` | `pending`, `succeeded`, `failed`, `refunded` |
+| `id` | `uuid` | PK. También es `transfer_group` en Stripe |
+| `listing_id` | `uuid` | FK → `listings.id` (restrict) |
+| `buyer_id` / `seller_id` | `uuid` | FK → `profiles.id` (restrict); `CHECK buyer_id <> seller_id` |
+| `item_price` / `delivery_fee` / `total` | `numeric(12,2)` | `delivery_fee` hoy siempre 0, `total = item_price` |
+| `fee_rate` / `platform_fee` / `seller_amount` | `numeric` | Calculados en servidor con `calculateFees()` y congelados en la orden |
+| `currency` | `text` | Solo `'AED'` |
+| `status` | `text` | `awaiting_payment`, `paid`, `awaiting_pickup`, `picked_up`, `out_for_delivery`, `delivered`, `completed`, `payment_failed`, `cancelled`, `delivery_failed`, `disputed`, `refunded` |
+| `stripe_checkout_session_id` | `text` | Único |
+| `stripe_payment_intent_id` / `stripe_charge_id` / `stripe_transfer_id` / `stripe_refund_id` | `text` | Los completan webhook y `lib/orders/service.ts` |
+| `paid_at` / `delivered_at` / `release_after` / `released_at` / `cancelled_at` | `timestamptz` | `release_after` se calcula al pasar a `delivered` |
 | `created_at` / `updated_at` | `timestamptz` | Trigger de `updated_at` |
 
-RLS: solo SELECT para comprador o vendedor. Sin políticas de escritura: inserta y actualiza el servidor con service role.
+Índice único parcial `orders_one_open_per_listing`: una sola orden por producto fuera de `payment_failed`/`cancelled`/`refunded`. RLS: solo SELECT para comprador, vendedor o `is_admin()`. Sin políticas de escritura (service role).
+
+**`order_events`** (014) — Historial de estados: `order_id`, `from_status`, `to_status`, `actor_id`, `actor_role` (`buyer`/`seller`/`admin`/`system`), `note` (≤ 1000), `created_at`. Las notas de ops son eventos con `from = to`. RLS: SELECT para participantes de la orden o admins; escritura solo service role.
+
+**`admins`** (014) — `user_id` (PK, FK → `auth.users`), `created_at`. RLS: cada admin ve solo su fila. Alta manual en la base. Función `is_admin()` (`SECURITY DEFINER`, solo `authenticated`) usada en las políticas de `orders` y `order_events`.
+
+**`transactions`** (010, 011, 013) — **Obsoleta desde 014.** Sigue en la base pero el código ya no la lee ni la escribe.
+
+### Ciclo de vida de una orden
+
+- `createCheckoutSession` → `awaiting_payment` (si falla la creación de la sesión, `payment_failed`). Si el mismo comprador ya tiene una orden `awaiting_payment` con sesión abierta, se reutiliza su URL.
+- Webhook: pago confirmado → `paid` + listing `sold`; sesión vencida o pago asíncrono fallido → `payment_failed`; reembolso en Stripe → `refunded`; disputa → `disputed`.
+- Ops (transiciones manuales, `MANUAL_TRANSITIONS` en `lib/orders/status.ts`): `paid → awaiting_pickup → picked_up → out_for_delivery → delivered`, cualquiera de esos → `delivery_failed`, `delivery_failed → awaiting_pickup | out_for_delivery`, `delivered → disputed`.
+- Liberar pago (`delivered`/`disputed`) → `completed`. Reembolsable desde `paid` hasta `disputed` → `refunded`. Cancelable por las partes solo en `paid`/`awaiting_pickup` → `cancelled`.
 
 ### Migraciones
 
-`supabase/migrations/001`–`013`, se aplican a mano en el proyecto remoto, en orden.
+`supabase/migrations/001`–`014`, se aplican a mano en el proyecto remoto, en orden. **014 (`orders_and_listing_base`) no está aplicada todavía**; el código de esta rama la necesita. Que 011–013 estén aplicadas no se puede verificar desde el código.
 
 ### Tipos TypeScript
 
 Definidos en `lib/db/types.ts`:
 - `ListingStatus`: `"draft" | "active" | "sold" | "expired"`
-- `ListingCondition`: `"new" | "used"`
+- `ListingCondition`, `ItemSize`, `WeightBand`: derivados de las constantes de `lib/marketplace.ts`
 - `Currency`: `"AED"`
-- `Profile`, `Category`, `Listing`, `ListingImage`: interfaces que reflejan las tablas
+- `Profile`, `Category`, `Listing`, `ListingImage`, `ListingPickup`, `Order`, `OrderEvent`: interfaces que reflejan las tablas
 - `ListingWithDetails`: `Listing & { category: Category | null; images: ListingImage[] }`
+- `OrderWithDetails`: `Order` + `listing` (id, título, imágenes), `buyer` y `seller` (id, nombre)
+- `OrderStatus`, `OrderActorRole`: en `lib/orders/status.ts`. `OpsOrder` (con teléfonos y datos de envío) en `lib/db/ops-queries.ts`
 
 ### Schema de validación Zod
 
 Definido en `lib/db/schema.ts`:
-- `listingFormSchema`: valida title (3-100), description (10-5000), price (positivo), currency (AED), condition, category_id (uuid), location (opcional), contact_email/phone (opcionales), status (draft/active, default active)
+- `listingFormSchema`: title (3-100), description (10-5000), price (positivo), currency (AED), condition (4 niveles), category_id (uuid), location (opcional, 2-200), item_size, weight_band, pickup_address (5-300, obligatorio), pickup_window (≤ 100, opcional), status (draft/active, default active)
+- `lib/actions/ops.ts` tiene sus propios schemas para transición, reembolso y nota (uuid + nota ≤ 1000)
 
 ### Queries a Supabase
 
@@ -289,6 +342,17 @@ Definidas en `lib/db/queries.ts`:
 | `getUserListings(userId)` | Listings del usuario ordenados por fecha | Dashboard |
 | `getCategories()` | Categorías raíz (parent_id IS NULL) | Filtros, formularios |
 | `getSubcategories(parentId)` | Subcategorías por parent | Formularios |
+| `getProfile(userId)` | Perfil | Perfil, detalle de orden (aviso de conectar Stripe) |
+
+Órdenes del usuario en `lib/db/order-queries.ts` (con `createDbClient()`, RLS filtra):
+
+| Función | Uso |
+|---------|-----|
+| `getMyOrders(role)` | Ventas o compras del usuario, sin las `awaiting_payment` |
+| `getMyOrder(id)` | Orden + rol del usuario + eventos + dirección de retiro (solo si es el vendedor). `null` si no participa |
+| `getOpenOrderForListing(listingId)` | Orden abierta visible para el usuario sobre un producto (detalle de producto) |
+
+Ops en `lib/db/ops-queries.ts` (`server-only`, service role; la página verifica admin antes): `listOrdersForOps(status?)` (hasta 200, sin `awaiting_payment` si no hay filtro) y `getOrderForOps(id)` (orden con teléfonos, eventos y retiro).
 
 ### Server actions
 
@@ -296,9 +360,19 @@ Definidas en `lib/db/queries.ts`:
 
 | Acción | Propósito |
 |--------|-----------|
-| `createListing(formData)` | Crea listing + sube imágenes a Storage. Valida con Zod. Revalida `/listings` y `/dashboard` |
-| `updateListing(id, formData)` | Actualiza listing + sube nuevas imágenes. Revalida rutas afectadas |
+| `createListing(formData)` | Valida con Zod y máximo 8 imágenes, crea listing, guarda `listing_pickups` (upsert) y sube imágenes. Revalida `/listings` y `/dashboard` |
+| `updateListing(id, formData)` | Igual que crear, pero no toca `status`; valida existentes − borradas + nuevas ≤ 8. Devuelve error si el listing no es del usuario |
 | `deleteListing(id)` | Elimina listing. Solo el dueño puede eliminar |
+
+**Stripe** (`lib/actions/stripe.ts`): `createStripeAccount`, `createOnboardingLink`, `getStripeStatus`, `createCheckoutSession(listingId)` (ver ciclo de vida; montos con `calculateFees`, `idempotencyKey` por orden, `success_url` a `/dashboard/orders/[id]?purchase=success`, `cancel_url` al producto, ambos con locale).
+
+**Órdenes** (`lib/actions/orders.ts`): `cancelOrder(orderId)` — comprador o vendedor, rate limit 5/min, reembolso total vía `refundOrder`.
+
+**Ops** (`lib/actions/ops.ts`, todas exigen `getAdminUserId()` de `lib/auth/admin.ts`): `opsTransitionOrder`, `opsReleasePayout`, `opsRefundOrder` (`relist` opcional → producto `active`), `opsAddNote`.
+
+**Servicio de órdenes** (`lib/orders/service.ts`, `server-only`, service role): `getOrderForUpdate`, `recordOrderEvent`, `transitionOrder` (update condicionado al estado + evento; calcula `release_after` al entregar), `releaseOrderPayout` (exige charge y cuenta del vendedor con `transfers` activo; idempotency `release-<id>`), `refundOrder` (reembolso total del PaymentIntent, idempotency `refund-<id>`, republica opcionalmente si estaba `sold`).
+
+**Webhook** (`app/api/stripe/webhook/route.ts`): `checkout.session.completed` y `async_payment_succeeded` → `paid` (guarda PaymentIntent y charge) + listing `sold`; `checkout.session.expired` y `async_payment_failed` → `payment_failed`; `charge.refunded` → `refunded` (si no estaba `refunded`/`cancelled`); `charge.dispute.created` → `disputed`. Busca la orden por `metadata.order_id` o por sesión/PaymentIntent. Esos eventos tienen que estar habilitados en el endpoint de Stripe.
 
 **Auth** (`lib/actions/auth.ts`):
 
@@ -316,7 +390,7 @@ Bucket `avatars` (público, 006): avatares de perfil.
 - **Server**: `lib/supabase/server.ts` — `createServerClient` de `@supabase/ssr` con manejo de cookies. Usar en Server Components y Server Actions.
 - **Client**: `lib/supabase/client.ts` — `createBrowserClient` de `@supabase/ssr`. Usar en Client Components.
 - **DB con sesión**: `createDbClient()` en `lib/supabase/server.ts` — cliente con `Authorization: Bearer <access_token>`. Usar en server actions y queries después de `auth.getUser()`.
-- **Admin**: `lib/supabase/admin.ts` — `createAdminClient()` con service role, solo servidor. Hoy lo usa `createCheckoutSession` para `transactions`; el webhook tiene su propio cliente lazy.
+- **Admin**: `lib/supabase/admin.ts` — `createAdminClient()` con service role, solo servidor. Lo usan `createCheckoutSession`, el webhook, `lib/orders/service.ts` y `lib/db/ops-queries.ts`. Importa `server-only`.
 - **Storage**: `lib/supabase/storage.ts` — `uploadImage`, `deleteImage`, `getImagePath` para el bucket `listing-images`.
 
 ---
@@ -344,11 +418,15 @@ Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-nee
 |------|------|-----------|-------------------|
 | `/` | Dinámica (searchParams) | `getCategories()`, `getListings()` | Navbar, CategoryFilter, PriceRangeFilter, ListingGrid |
 | `/[locale]/listings` | Dinámica (searchParams) | `getCategories()`, `getListings()` | Navbar, CategoryFilter, PriceRangeFilter, ListingGrid |
-| `/[locale]/listings/[id]` | Dinámica (params) | `getListingById(id)`, `supabase.auth.getUser()` | Navbar, Badge, galería, info de contacto |
-| `/[locale]/dashboard` | Dinámica (auth) | `supabase.auth.getUser()`, `getUserListings()` | Navbar, DashboardListingCard |
-| `/[locale]/dashboard/new` | Dinámica (auth) | `supabase.auth.getUser()`, `getCategories()`, subcategorías | Navbar, ListingForm (create) |
-| `/[locale]/dashboard/[id]/edit` | Dinámica (params + auth) | `supabase.auth.getUser()`, listing query, `getCategories()`, subcategorías | Navbar, ListingForm (edit) |
-| `/[locale]/dashboard/stripe` | Dinámica (auth) | `getStripeStatus()`, transacciones | SellerStatus, ConnectButton, TransactionList |
+| `/[locale]/listings/[id]` | Dinámica (params) | `getListingById(id)`, `supabase.auth.getUser()`, `getOpenOrderForListing()` | Badge, galería, BuyNowButton + ContactSellerButton; si hay orden propia pagada, botón a la orden en su lugar |
+| `/[locale]/dashboard` | Dinámica (auth) | `supabase.auth.getUser()`, `getUserListings()` | DashboardListingCard, botones a Orders y Payments |
+| `/[locale]/dashboard/new` | Dinámica (auth) | `supabase.auth.getUser()`, `getCategories()`, subcategorías | ListingForm (create) |
+| `/[locale]/dashboard/[id]/edit` | Dinámica (params + auth) | listing + `listing_pickups` con `createDbClient()`, `getCategories()`, subcategorías | ListingForm (edit) |
+| `/[locale]/dashboard/orders` | Dinámica (auth) | `getMyOrders("seller")`, `getMyOrders("buyer")` | OrderList (ventas y compras) |
+| `/[locale]/dashboard/orders/[id]` | Dinámica (params + auth) | `getMyOrder(id)`, `getProfile()` si es vendedor | Aviso de compra exitosa (`?purchase=success`), aviso de conectar Stripe si el vendedor no tiene cuenta, OrderAmounts, OrderTimeline, dirección de retiro (vendedor), CancelOrderButton |
+| `/[locale]/dashboard/stripe` | Dinámica (auth) | `getStripeStatus()` | SellerStatus, ConnectButton, link a Orders |
+| `/[locale]/ops` | Dinámica (admin, `?status=`) | `listOrdersForOps(status)` | Chips por estado, OrderList con `hrefPrefix="/ops/orders"` |
+| `/[locale]/ops/orders/[id]` | Dinámica (admin) | `getOrderForOps(id)` | OrderAmounts (admin), datos de retiro y teléfonos, OrderActions, OrderTimeline con notas |
 | `/[locale]/dashboard/stripe/success` | Dinámica (auth) | Ninguno | Retorno del onboarding de Stripe |
 | `/[locale]/profile` | Dinámica (auth) | `getProfile()` | ProfileForm |
 | `/[locale]/profile/chats` | Dinámica (auth) | `getConversations()` | ChatList |
@@ -361,8 +439,11 @@ Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-nee
 
 ### Protección de rutas
 - `/dashboard/*`: redirige a `/auth/login` si no hay sesión
-- `/listings/[id]`: muestra 404 si no está activo y el usuario no es el dueño
+- `/listings/[id]`: muestra 404 si no está activo, el usuario no es el dueño y no tiene una orden abierta sobre él
 - `/dashboard/[id]/edit`: muestra 404 si el listing no pertenece al usuario
+- `/dashboard/orders/[id]`: 404 si el usuario no es comprador ni vendedor
+- `/ops/*`: `app/[locale]/ops/layout.tsx` devuelve 404 si `getAdminUserId()` es `null` (sin sesión o sin fila en `admins`); las actions de ops lo vuelven a verificar
+- `proxy.ts` solo refresca la sesión y resuelve el locale: la protección está en cada página/layout
 - `/auth/complete-signup`: redirige a `/auth/signup` si no hay usuario logueado (verificado en `CompleteSignUpForm` useEffect)
 - `/auth/signup/check-email`: no requiere auth (es pantalla intermedia post registro)
 
@@ -394,7 +475,7 @@ Paleta UAE Resell (adoptada el 2026-11-12, reemplaza al dorado). Definida en `ta
 | `saffron` / `saffron-foreground` | `#F2A316` / `#2A1B02` | Solo acciones de dinero (`<Button variant="money">`) |
 | `others-*` | blancos, negro, grises | Heredados |
 
-Logo: `components/brand/logo.tsx` (`Logo`, `LogoMark`, prop `tone`). Íconos y Open Graph generados en `app/[locale]/icon.svg`, `apple-icon.tsx`, `opengraph-image.tsx`, `twitter-image.tsx` (dentro de `[locale]` porque el proxy reescribe todo lo que no es un archivo estático).
+Logo: `components/brand/logo.tsx` (`Logo`, `LogoMark`, prop `tone`). Íconos y Open Graph generados en `app/[locale]/icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`, `twitter-image.tsx` (dentro de `[locale]` porque el proxy reescribe todo lo que no es un archivo estático).
 
 ### Colores shadcn/ui (CSS variables)
 
@@ -478,6 +559,10 @@ Escala custom (no reemplaza la default de Tailwind):
 - [ ] **Container queries**: El plugin `@tailwindcss/container-queries` está instalado pero no se usa aún. Definir dónde aplicarlo.
 - [ ] **LocaleSwitcher / CurrencySwitcher huérfanos**: Ambos componentes existen como standalone pero ya no se renderizan en el navbar. Decidir si eliminarlos, moverlos al footer, o dejarlos para uso futuro.
 - [ ] **localeDetection disabled**: `localeDetection: false` en `i18n/routing.ts` hace que la raíz `/` siempre cargue `/en`. Si se quiere detección por `Accept-Language`, hay que re-activarlo.
+- [ ] **Comisión**: el código usa 9% (`PLATFORM_FEE_RATE` en `lib/marketplace.ts`, "de referencia"); `docs/PLAN_STRIPE_CONNECT.md` todavía dice 5%. Confirmar la tarifa final con negocio.
+- [ ] **Liberación automática**: decidir si un job libera los pagos al vencer `release_after` o si sigue siendo manual desde ops.
+- [ ] **Borrar `transactions`**: en una migración posterior, una vez aplicada y validada la 014.
+- [ ] **Alta de admins**: hoy es un insert manual en `admins`; definir si hace falta UI.
 - [ ] **Root layout duplicado corregido**: `app/layout.tsx` solía tener tags `<html>` y `<body>` duplicados (por el template del starter). Se corrigió a un layout mínimo que solo retorna `children`. El HTML real está en `app/[locale]/layout.tsx`.
 
 ---
@@ -500,3 +585,4 @@ Escala custom (no reemplaza la default de Tailwind):
 | 2026-11-12 | **Seguridad chat:** migración `012_chat_functions_auth.sql` — las RPC del chat solo responden para `auth.uid()`, fijan `search_path` y se revoca `EXECUTE` a `anon`. Sin cambios en la app. |
 | 2026-11-12 | **Fix flujo de compra Stripe:** migración `013_transactions_checkout_session.sql` agrega `stripe_checkout_session_id`. `createCheckoutSession` guarda el id de la sesión (el PaymentIntent no existe hasta el pago) y si falla el insert expira la sesión. El webhook busca por sesión, completa el PaymentIntent, solo procesa transacciones `pending` y maneja `checkout.session.expired` para liberar el producto. `success_url` va a `/dashboard/stripe?purchase=success` (con aviso traducido) y `success_url`/`cancel_url` respetan el locale. |
 | 2026-11-12 | **Branding nuevo UAE Resell:** paleta emerald/pine/sand/cream/saffron en Tailwind y variables shadcn; `Logo` en navbar y footer; variante `money` de `Button` para Buy now; favicon, apple-icon y Open Graph generados (se eliminaron las imágenes del starter y el `favicon.ico`); metadata del sitio con nombre UAE Resell. |
+| 2026-11-18 | **Fase 1 "Base" — órdenes con pago retenido** (rama `feature/orders-held-payments`, sin commitear). Migración `014_orders_and_listing_base.sql` (sin aplicar): condición en 4 niveles, `item_size`/`weight_band`, se borran `contact_email`/`contact_phone`, tablas `admins` (+ `is_admin()`), `listing_pickups`, `orders`, `order_events`; `transactions` queda obsoleta. Checkout sin `transfer_data` (la plataforma retiene), sesión de 30 min, liberación por transferencia desde ops. Webhook reescrito sobre `orders` (+ `async_payment_*`, `charge.dispute.created`). Reglas en `lib/marketplace.ts` (comisión 9%), estados en `lib/orders/status.ts`, servicio en `lib/orders/service.ts`. Actions `orders.ts` y `ops.ts`, queries `order-queries.ts` y `ops-queries.ts`. Rutas `/dashboard/orders(/[id])` y `/ops(/orders/[id])`. Formulario de producto con retiro, tamaño, peso, vista previa de comisión y 8 fotos. Se eliminaron `TransactionList`, `getUserTransactions`, `getTransactionByPaymentIntent`, `CONDITION_OPTIONS` y `PLATFORM_FEE_PERCENT`. i18n: namespaces `listingForm`, `orders`, `ops`; `appName` = UAE Resell. |

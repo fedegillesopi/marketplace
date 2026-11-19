@@ -5,7 +5,7 @@ import { getUserListings } from "@/lib/db/queries";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-import { Plus, CreditCard } from "lucide-react";
+import { Plus, CreditCard, Package } from "lucide-react";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -36,6 +36,12 @@ export default async function DashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Link href="/dashboard/orders">
+              <Button variant="outline" className="gap-2">
+                <Package className="h-4 w-4" strokeWidth={1} />
+                {t("orders")}
+              </Button>
+            </Link>
             <Link href="/dashboard/stripe">
               <Button variant="outline" className="gap-2">
                 <CreditCard className="h-4 w-4" />

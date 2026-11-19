@@ -1,5 +1,10 @@
+import type { OrderActorRole, OrderStatus } from "@/lib/orders/status";
+import type { ITEM_SIZES, LISTING_CONDITIONS, WEIGHT_BANDS } from "@/lib/marketplace";
+
 export type ListingStatus = "draft" | "active" | "sold" | "expired";
-export type ListingCondition = "new" | "used";
+export type ListingCondition = (typeof LISTING_CONDITIONS)[number];
+export type ItemSize = (typeof ITEM_SIZES)[number];
+export type WeightBand = (typeof WEIGHT_BANDS)[number];
 export type Currency = "AED";
 
 export interface Profile {
@@ -34,8 +39,8 @@ export interface Listing {
   condition: ListingCondition;
   status: ListingStatus;
   location: string | null;
-  contact_email: string | null;
-  contact_phone: string | null;
+  item_size: ItemSize;
+  weight_band: WeightBand;
   created_at: string;
   updated_at: string;
 }
@@ -92,37 +97,52 @@ export interface ConversationWithDetails extends Conversation {
   };
 }
 
-export type TransactionStatus = "pending" | "succeeded" | "failed" | "refunded";
+export interface ListingPickup {
+  listing_id: string;
+  seller_id: string;
+  address: string;
+  pickup_window: string | null;
+}
 
-export interface Transaction {
+export interface Order {
   id: string;
   listing_id: string;
   buyer_id: string;
   seller_id: string;
-  amount: number;
+  item_price: number;
+  delivery_fee: number;
+  fee_rate: number;
   platform_fee: number;
   seller_amount: number;
+  total: number;
   currency: Currency;
+  status: OrderStatus;
   stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;
+  stripe_charge_id: string | null;
   stripe_transfer_id: string | null;
-  status: TransactionStatus;
+  stripe_refund_id: string | null;
+  paid_at: string | null;
+  delivered_at: string | null;
+  release_after: string | null;
+  released_at: string | null;
+  cancelled_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export type TransactionWithDetails = Transaction & {
-  listing: {
-    id: string;
-    title: string;
-    images: { url: string }[];
-  } | null;
-  buyer: {
-    id: string;
-    full_name: string | null;
-  } | null;
-  seller: {
-    id: string;
-    full_name: string | null;
-  } | null;
+export interface OrderEvent {
+  id: string;
+  order_id: string;
+  from_status: OrderStatus | null;
+  to_status: OrderStatus;
+  actor_role: OrderActorRole;
+  note: string | null;
+  created_at: string;
+}
+
+export type OrderWithDetails = Order & {
+  listing: { id: string; title: string; images: { url: string; order: number }[] } | null;
+  buyer: { id: string; full_name: string | null } | null;
+  seller: { id: string; full_name: string | null } | null;
 };
