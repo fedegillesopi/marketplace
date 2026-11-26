@@ -1,7 +1,7 @@
 {
   "meta": {
     "branch": "dev",
-    "updatedAt": "2026-11-19"
+    "updatedAt": "2026-11-26"
   },
   "phases": [
     {
@@ -107,24 +107,39 @@
       "id": "stripe-e2e",
       "blockedBy": [
         {
-          "fix": "create the account, add the keys to `.env.local` and Vercel, and register the webhook with `checkout.session.completed`, `expired`, `async_payment_succeeded`, `async_payment_failed`, `charge.refunded` and `charge.dispute.created`.",
-          "what": "There is no Stripe account"
+          "what": "George still has to confirm the Connect setup",
+          "fix": "George confirms in Stripe that Connect is on with Express accounts, marketplace profile, the platform responsible for losses, and UAE Resell branding. Without it, seller onboarding fails."
         },
         {
-          "fix": "confirm with Stripe UAE when opening the account.",
-          "what": "Holding third-party funds in the UAE may have requirements"
+          "what": "Holding third-party funds in the UAE may have requirements",
+          "fix": "confirm with Stripe UAE that holding the payment until delivery is allowed, and for how long."
         }
       ],
       "missing": [
-        "Pay an order in test mode and see the webhook move it to Paid.",
-        "Release the payout from `/ops` and see the transfer to the seller.",
-        "Refund an order from `/ops`."
+        "Run the full test purchase.",
+        "Check in Stripe that the payment, transfer and refund carry the UAE Resell tag."
       ],
       "order": 2,
       "phase": "p1",
-      "status": "blocked",
-      "summary": "The code is ready, but no order has been paid yet, real or test.",
-      "title": "End-to-end purchase with Stripe"
+      "status": "in_progress",
+      "summary": "Stripe live keys are connected in production. We are testing with real money and small amounts.",
+      "title": "End-to-end purchase with Stripe",
+      "howToTest": [
+        "List a product for about AED 5 with Allow in-person pickup.",
+        "A real seller completes payout onboarding at `/dashboard/stripe`.",
+        "Someone else buys it with a real card and picks in-person pickup.",
+        "In Stripe Workbench (live), `checkout.session.completed` arrives with 200 and the order moves to Paid.",
+        "The seller enters the buyer's code: the order moves to Delivered.",
+        "Release the payout from `/ops`: a transfer appears on the seller's Stripe account.",
+        "Make a second purchase and refund it from `/ops`: `charge.refunded` arrives and the order moves to Refunded.",
+        "In the Stripe dashboard, search `metadata[\"platform\"]:\"uae_resell\"`: the test payment, the transfer and the refund show up."
+      ],
+      "refs": "live keys in Vercel Production since 2026-11-26",
+      "done": [
+        "Every payment, payout, refund and seller account in Stripe is tagged `platform: uae_resell` with the order reference (UAE-XXXXXXXX). Filter in Stripe with `metadata[\"platform\"]:\"uae_resell\"`.",
+        "Card statements show \"UAE RESELL\".",
+        "Sellers are paid to their bank automatically every day once the payout reaches their Stripe account."
+      ]
     },
     {
       "id": "privacy",
@@ -302,14 +317,34 @@
     },
     {
       "id": "auto-release",
-      "missing": [
-        "It can be built now on top of the cron; testing it for real needs Stripe."
-      ],
       "order": 2,
       "phase": "p3",
-      "status": "pending",
-      "summary": "The cron releases the payout 48 h after delivery (72 h for new sellers) unless there is a claim.",
-      "title": "Automatic payout release"
+      "status": "done",
+      "summary": "The cron releases the payout to the seller once the hold after delivery ends (48 h, or 72 h for a seller's first 3 sales), unless the order is disputed.",
+      "title": "Automatic payout release",
+      "howToTest": [
+        "Mark a test order as delivered.",
+        "After the hold, wait for the next cron run (every 5 minutes): the order moves to Completed and a transfer appears in Stripe.",
+        "If the seller hasn't connected Stripe yet, the order stays Delivered until they do."
+      ],
+      "refs": "branch dev · not committed yet"
+    },
+    {
+      "id": "receipts",
+      "phase": "p3",
+      "order": 2.5,
+      "title": "Order receipts",
+      "status": "done",
+      "summary": "A receipt for the buyer and a sales statement for the seller on every paid order, in English and Arabic. It can be printed or saved as PDF.",
+      "howToTest": [
+        "Open a paid order and tap View receipt.",
+        "As the buyer you see item, delivery and total paid; as the seller you see price, fee and what you receive.",
+        "Print or save as PDF: the site menu and footer are hidden."
+      ],
+      "missing": [
+        "It is a payment receipt, not a tax invoice. A VAT invoice needs the TRN and the VAT decision."
+      ],
+      "refs": "branch dev · not committed yet"
     },
     {
       "id": "disputes",
@@ -498,6 +533,20 @@
     }
   ],
   "log": [
+    {
+      "id": "2026-11-26-stripe-tags",
+      "date": "2026-11-26",
+      "order": 2,
+      "title": "Stripe tagging, automatic payouts and receipts",
+      "detail": "Everything sent to Stripe is tagged as UAE Resell, sellers are paid automatically after the hold, and every paid order has a receipt."
+    },
+    {
+      "id": "2026-11-26-stripe-live",
+      "date": "2026-11-26",
+      "order": 1,
+      "title": "Stripe live connected",
+      "detail": "Live keys and webhook set up in production. A missing Supabase key in Vercel broke the orders page and the cron for about 35 minutes; it is fixed, and order pages no longer go down if the background cleanup fails."
+    },
     {
       "id": "2026-11-19-decisions",
       "date": "2026-11-19",
@@ -721,7 +770,7 @@
       "name": "Stripe Connect Express",
       "purpose": "Charging, holding and paying sellers, Apple Pay",
       "phase": "1",
-      "status": "Code ready; no Stripe account yet"
+      "status": "Live keys connected; webhook on uaeresell.com (API 2026-08-26.dahlia); first test purchase pending"
     },
     {
       "name": "Supabase",

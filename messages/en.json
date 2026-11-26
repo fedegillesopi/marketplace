@@ -317,7 +317,8 @@
     "sellerPayout": "Seller payout",
     "payNow": "Pay now",
     "payBefore": "Pay before {date} to secure this item.",
-    "completePayment": "Complete your payment to secure this item."
+    "completePayment": "Complete your payment to secure this item.",
+    "viewReceipt": "View receipt"
   },
   "ops": {
     "title": "Operations",
@@ -738,5 +739,36 @@
       "value3Title": "Built for Dubai",
       "value3Body": "Local areas, local couriers, and a marketplace that works in English and Arabic."
     }
+  },
+  "receipt": {
+    "title": "Receipt",
+    "sellerTitle": "Sales statement",
+    "print": "Print or save as PDF",
+    "backToOrder": "Back to order",
+    "issuer": "UAE Resell, a marketplace by Off Plan International",
+    "issuedOn": "Issued on {date}",
+    "billedTo": "Billed to",
+    "paidTo": "Paid to",
+    "status": "Order status",
+    "item": "Item",
+    "soldBy": "Sold by {name}",
+    "boughtBy": "Bought by {name}",
+    "itemPrice": "Item price",
+    "delivery": "Delivery",
+    "free": "Free",
+    "totalPaid": "Total paid",
+    "platformFee": "UAE Resell fee ({rate}%)",
+    "youReceive": "You receive",
+    "payment": "Payment",
+    "payout": "Payout",
+    "paidByCard": "Paid by card through Stripe on {date}.",
+    "payoutReleased": "Released to your Stripe account on {date}.",
+    "payoutScheduled": "Scheduled for release after {date}, if no problem is reported.",
+    "payoutPending": "Released after delivery is confirmed.",
+    "refunded": "This order was refunded in full.",
+    "deliverTo": "Deliver to",
+    "buyerNote": "UAE Resell holds your payment until the item is delivered, then pays the seller.",
+    "sellerNote": "Payouts are sent to the bank account connected to your Stripe account.",
+    "notTaxInvoice": "This is a payment receipt, not a tax invoice."
   }
 }

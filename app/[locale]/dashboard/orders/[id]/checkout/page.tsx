@@ -4,7 +4,7 @@ import { Clock } from "lucide-react";
 import { createClient, createDbClient } from "@/lib/supabase/server";
 import { redirect } from "@/i18n/navigation";
 import { getMyOrder } from "@/lib/db/order-queries";
-import { expireUnpaidOrders } from "@/lib/auctions/service";
+import { runPageMaintenance } from "@/lib/auctions/service";
 import { canLeaveAtDoor } from "@/lib/marketplace";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DeliveryForm } from "@/components/delivery/delivery-form";
@@ -21,7 +21,7 @@ export default async function CheckoutPage({ params }: Props) {
   } = await supabase.auth.getUser();
   if (!user) return redirect({ href: "/auth/login", locale });
 
-  await expireUnpaidOrders();
+  await runPageMaintenance("orders");
   const result = await getMyOrder(id);
   if (!result || result.role !== "buyer") notFound();
 

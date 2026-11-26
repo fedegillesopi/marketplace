@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getMyOrders } from "@/lib/db/order-queries";
 import { OrderList } from "@/components/orders/order-list";
-import { runMarketplaceMaintenance } from "@/lib/auctions/service";
+import { runPageMaintenance } from "@/lib/auctions/service";
 
 export default async function OrdersPage() {
   const supabase = await createClient();
@@ -14,7 +14,7 @@ export default async function OrdersPage() {
   if (!user) redirect("/auth/login");
 
   const t = await getTranslations("orders");
-  await runMarketplaceMaintenance();
+  await runPageMaintenance();
   const [purchases, sales] = await Promise.all([
     getMyOrders("buyer"),
     getMyOrders("seller"),

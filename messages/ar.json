@@ -284,7 +284,8 @@
     "sellerPayout": "مستحقات البائع",
     "payNow": "ادفع الآن",
     "payBefore": "ادفع قبل {date} لتأمين هذا المنتج.",
-    "completePayment": "أكمل الدفع لتأمين هذا المنتج."
+    "completePayment": "أكمل الدفع لتأمين هذا المنتج.",
+    "viewReceipt": "عرض الإيصال"
   },
   "ops": {
     "title": "العمليات",
@@ -709,5 +710,36 @@
       "value3Title": "مصمم لدبي",
       "value3Body": "مناطق محلية، مندوبون محليون، وسوق يعمل بالعربية والإنجليزية."
     }
+  },
+  "receipt": {
+    "title": "إيصال",
+    "sellerTitle": "كشف مبيعات",
+    "print": "اطبع أو احفظ بصيغة PDF",
+    "backToOrder": "العودة إلى الطلب",
+    "issuer": "UAE Resell، سوق من Off Plan International",
+    "issuedOn": "صدر في {date}",
+    "billedTo": "صادر إلى",
+    "paidTo": "مدفوع إلى",
+    "status": "حالة الطلب",
+    "item": "المنتج",
+    "soldBy": "البائع: {name}",
+    "boughtBy": "المشتري: {name}",
+    "itemPrice": "سعر المنتج",
+    "delivery": "التوصيل",
+    "free": "مجاني",
+    "totalPaid": "إجمالي المدفوع",
+    "platformFee": "عمولة UAE Resell ({rate}%)",
+    "youReceive": "تحصل على",
+    "payment": "الدفع",
+    "payout": "تحويل الأرباح",
+    "paidByCard": "دُفع بالبطاقة عبر Stripe في {date}.",
+    "payoutReleased": "حُوّل إلى حسابك في Stripe في {date}.",
+    "payoutScheduled": "مقرر تحويله بعد {date} إذا لم يُبلَّغ عن أي مشكلة.",
+    "payoutPending": "يُحوَّل بعد تأكيد التسليم.",
+    "refunded": "تم استرداد قيمة هذا الطلب بالكامل.",
+    "deliverTo": "التوصيل إلى",
+    "buyerNote": "تحتفظ UAE Resell بدفعتك حتى تسليم المنتج، ثم تدفع للبائع.",
+    "sellerNote": "تُرسل الأرباح إلى الحساب البنكي المرتبط بحسابك في Stripe.",
+    "notTaxInvoice": "هذا إيصال دفع وليس فاتورة ضريبية."
   }
 }

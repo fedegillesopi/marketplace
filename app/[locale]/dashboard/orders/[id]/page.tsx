@@ -12,7 +12,7 @@ import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { OrderDeliveryCard } from "@/components/delivery/order-delivery-card";
-import { expireUnpaidOrders } from "@/lib/auctions/service";
+import { runPageMaintenance } from "@/lib/auctions/service";
 import { isCancellable } from "@/lib/orders/status";
 
 type Props = {
@@ -30,7 +30,7 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
 
   const { id } = await params;
   const { purchase } = await searchParams;
-  await expireUnpaidOrders();
+  await runPageMaintenance("orders");
   const result = await getMyOrder(id);
   if (!result) notFound();
 
@@ -198,6 +198,13 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
           <Link href={`/listings/${order.listing.id}`} className="sm:flex-1">
             <Button variant="outline" className="w-full">
               {t("viewProduct")}
+            </Button>
+          </Link>
+        )}
+        {order.paid_at && (
+          <Link href={`/dashboard/orders/${order.id}/receipt`} className="sm:flex-1">
+            <Button variant="outline" className="w-full">
+              {t("viewReceipt")}
             </Button>
           </Link>
         )}

@@ -1,7 +1,12 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getStripe } from "@/lib/stripe";
+import {
+  getStripe,
+  orderReference,
+  platformMetadata,
+  STRIPE_STATEMENT_SUFFIX,
+} from "@/lib/stripe";
 import { getPathname } from "@/i18n/navigation";
 import {
   calculateFees,
@@ -130,6 +135,7 @@ export async function createCheckoutForOrder(
               currency: "aed",
               product_data: {
                 name: listing?.title ?? "UAE Resell order",
+                metadata: platformMetadata({ listing_id: order.listing_id }),
                 images,
               },
               unit_amount: toMinorUnits(Number(order.item_price)),
@@ -141,7 +147,10 @@ export async function createCheckoutForOrder(
                 {
                   price_data: {
                     currency: "aed",
-                    product_data: { name: "Delivery" },
+                    product_data: {
+                      name: "Delivery",
+                      metadata: platformMetadata({ order_id: order.id }),
+                    },
                     unit_amount: toMinorUnits(Number(order.delivery_fee)),
                   },
                   quantity: 1,
@@ -149,14 +158,28 @@ export async function createCheckoutForOrder(
               ]
             : []),
         ],
+        client_reference_id: order.id,
         payment_intent_data: {
           transfer_group: order.id,
-          metadata: { order_id: order.id, listing_id: order.listing_id },
+          description: `UAE Resell ${orderReference(order.id)} · ${listing?.title ?? "order"}`.slice(0, 1000),
+          statement_descriptor_suffix: STRIPE_STATEMENT_SUFFIX,
+          metadata: platformMetadata({
+            order_id: order.id,
+            order_reference: orderReference(order.id),
+            listing_id: order.listing_id,
+            buyer_id: order.buyer_id,
+            seller_id: order.seller_id,
+            source: order.source,
+          }),
         },
         expires_at: Math.floor(minExpiry / 1000),
         success_url: `${origin}${getPathname({ href: `/dashboard/orders/${order.id}`, locale })}?purchase=success`,
         cancel_url: `${origin}${getPathname({ href: `/dashboard/orders/${order.id}/checkout`, locale })}`,
-        metadata: { order_id: order.id, listing_id: order.listing_id },
+        metadata: platformMetadata({
+          order_id: order.id,
+          order_reference: orderReference(order.id),
+          listing_id: order.listing_id,
+        }),
       },
       {
         idempotencyKey: `checkout-${order.id}-${toMinorUnits(Number(order.total))}-${new Date(order.updated_at).getTime()}`,

@@ -3,7 +3,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AUCTION_PAYMENT_HOURS } from "@/lib/marketplace";
 import { createPendingOrder, expireOpenCheckout } from "@/lib/orders/create";
-import { transitionOrder } from "@/lib/orders/service";
+import { releaseOrderPayout, transitionOrder } from "@/lib/orders/service";
 import type { Auction, Order } from "@/lib/db/types";
 
 const SYSTEM = { id: null, role: "system" as const };
@@ -355,8 +355,43 @@ async function offerToNextBidder(failed: Order) {
   if (!awarded) await markUnpaid();
 }
 
+export async function releaseDueOrders(limit = 25) {
+  const db = createAdminClient();
+  const { data } = await db
+    .from("orders")
+    .select("*")
+    .eq("status", "delivered")
+    .is("released_at", null)
+    .not("release_after", "is", null)
+    .lte("release_after", new Date().toISOString())
+    .limit(limit);
+
+  let released = 0;
+  for (const row of data ?? []) {
+    const order = row as Order;
+    try {
+      const result = await releaseOrderPayout(order, SYSTEM);
+      if (result.ok) released++;
+      else console.warn("Auto release skipped:", order.id, result.error);
+    } catch (err) {
+      console.error("Auto release failed:", order.id, err);
+    }
+  }
+  return released;
+}
+
 export async function runMarketplaceMaintenance() {
   const closed = await closeDueAuctions();
   const expired = await expireUnpaidOrders();
-  return { closed, expired };
+  const released = await releaseDueOrders();
+  return { closed, expired, released };
+}
+
+export async function runPageMaintenance(scope: "all" | "orders" = "all") {
+  try {
+    if (scope === "all") await closeDueAuctions();
+    await expireUnpaidOrders();
+  } catch (err) {
+    console.error("Page maintenance failed:", err);
+  }
 }

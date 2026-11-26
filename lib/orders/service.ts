@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getStripe } from "@/lib/stripe";
+import { getStripe, orderReference, platformMetadata } from "@/lib/stripe";
 import {
   NEW_SELLER_PAYOUT_HOLD_HOURS,
   NEW_SELLER_SALES_THRESHOLD,
@@ -142,7 +142,12 @@ export async function releaseOrderPayout(
       destination: seller.stripe_account_id,
       source_transaction: order.stripe_charge_id,
       transfer_group: order.id,
-      metadata: { order_id: order.id },
+      description: `UAE Resell payout ${orderReference(order.id)}`,
+      metadata: platformMetadata({
+        order_id: order.id,
+        order_reference: orderReference(order.id),
+        seller_id: order.seller_id,
+      }),
     },
     { idempotencyKey: `release-${order.id}` },
   );
@@ -173,7 +178,13 @@ export async function refundOrder(
   }
 
   const refund = await getStripe().refunds.create(
-    { payment_intent: order.stripe_payment_intent_id },
+    {
+      payment_intent: order.stripe_payment_intent_id,
+      metadata: platformMetadata({
+        order_id: order.id,
+        order_reference: orderReference(order.id),
+      }),
+    },
     { idempotencyKey: `refund-${order.id}` },
   );
 
