@@ -12,7 +12,7 @@ import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { OrderDeliveryCard } from "@/components/delivery/order-delivery-card";
-import { expireUnpaidOrders } from "@/lib/auctions/service";
+import { runPageMaintenance } from "@/lib/auctions/service";
 import { isCancellable } from "@/lib/orders/status";
 
 type Props = {
@@ -30,7 +30,7 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
 
   const { id } = await params;
   const { purchase } = await searchParams;
-  await expireUnpaidOrders();
+  await runPageMaintenance("orders");
   const result = await getMyOrder(id);
   if (!result) notFound();
 

@@ -360,3 +360,12 @@ export async function runMarketplaceMaintenance() {
   const expired = await expireUnpaidOrders();
   return { closed, expired };
 }
+
+export async function runPageMaintenance(scope: "all" | "orders" = "all") {
+  try {
+    if (scope === "all") await closeDueAuctions();
+    await expireUnpaidOrders();
+  } catch (err) {
+    console.error("Page maintenance failed:", err);
+  }
+}

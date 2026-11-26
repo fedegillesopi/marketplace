@@ -22,8 +22,12 @@ export async function getAuctionView(
   if (!auction) return null;
 
   if (auction.status === "live" && new Date(auction.ends_at) <= new Date()) {
-    await closeAuction(auction);
-    auction = (await fetchLatest()) ?? auction;
+    try {
+      await closeAuction(auction);
+      auction = (await fetchLatest()) ?? auction;
+    } catch (err) {
+      console.error("Lazy auction close failed:", err);
+    }
   }
 
   const {

@@ -1,7 +1,7 @@
 {
   "meta": {
     "branch": "dev",
-    "updatedAt": "2026-11-19"
+    "updatedAt": "2026-11-26"
   },
   "phases": [
     {
@@ -107,24 +107,29 @@
       "id": "stripe-e2e",
       "blockedBy": [
         {
-          "fix": "create the account, add the keys to `.env.local` and Vercel, and register the webhook with `checkout.session.completed`, `expired`, `async_payment_succeeded`, `async_payment_failed`, `charge.refunded` and `charge.dispute.created`.",
-          "what": "There is no Stripe account"
-        },
-        {
-          "fix": "confirm with Stripe UAE when opening the account.",
-          "what": "Holding third-party funds in the UAE may have requirements"
+          "what": "Holding third-party funds in the UAE may have requirements",
+          "fix": "confirm with Stripe UAE that holding the payment until delivery is allowed, and for how long."
         }
       ],
       "missing": [
-        "Pay an order in test mode and see the webhook move it to Paid.",
-        "Release the payout from `/ops` and see the transfer to the seller.",
-        "Refund an order from `/ops`."
+        "Run the full test purchase above.",
+        "Sellers' payouts to their bank are set to manual when their Stripe account is created, so money would stay in their Stripe balance. Switch it to automatic before the first real seller signs up."
       ],
       "order": 2,
       "phase": "p1",
-      "status": "blocked",
-      "summary": "The code is ready, but no order has been paid yet, real or test.",
-      "title": "End-to-end purchase with Stripe"
+      "status": "in_progress",
+      "summary": "Stripe live keys are connected in production. We are testing with real money and small amounts.",
+      "title": "End-to-end purchase with Stripe",
+      "howToTest": [
+        "List a product for about AED 5 with Allow in-person pickup.",
+        "A real seller completes payout onboarding at `/dashboard/stripe`.",
+        "Someone else buys it with a real card and picks in-person pickup.",
+        "In Stripe Workbench (live), `checkout.session.completed` arrives with 200 and the order moves to Paid.",
+        "The seller enters the buyer's code: the order moves to Delivered.",
+        "Release the payout from `/ops`: a transfer appears on the seller's Stripe account.",
+        "Make a second purchase and refund it from `/ops`: `charge.refunded` arrives and the order moves to Refunded."
+      ],
+      "refs": "live keys in Vercel Production since 2026-11-26"
     },
     {
       "id": "privacy",
@@ -499,6 +504,13 @@
   ],
   "log": [
     {
+      "id": "2026-11-26-stripe-live",
+      "date": "2026-11-26",
+      "order": 1,
+      "title": "Stripe live connected",
+      "detail": "Live keys and webhook set up in production. A missing Supabase key in Vercel broke the orders page and the cron for about 35 minutes; it is fixed, and order pages no longer go down if the background cleanup fails."
+    },
+    {
       "id": "2026-11-19-decisions",
       "date": "2026-11-19",
       "order": 4,
@@ -721,7 +733,7 @@
       "name": "Stripe Connect Express",
       "purpose": "Charging, holding and paying sellers, Apple Pay",
       "phase": "1",
-      "status": "Code ready; no Stripe account yet"
+      "status": "Live keys connected; webhook on uaeresell.com (API 2026-08-26.dahlia); first test purchase pending"
     },
     {
       "name": "Supabase",
