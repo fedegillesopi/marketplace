@@ -1,6 +1,6 @@
 "use server";
 
-import { getStripe } from "@/lib/stripe";
+import { getStripe, platformMetadata } from "@/lib/stripe";
 import { createClient, createDbClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
@@ -27,9 +27,7 @@ export async function createStripeAccount() {
   const account = await getStripe().accounts.create({
     type: "express",
     email: user.email || undefined,
-    metadata: {
-      user_id: user.id,
-    },
+    metadata: platformMetadata({ user_id: user.id }),
     capabilities: {
       card_payments: { requested: true },
       transfers: { requested: true },
@@ -37,7 +35,7 @@ export async function createStripeAccount() {
     settings: {
       payouts: {
         schedule: {
-          interval: "manual",
+          interval: "daily",
         },
       },
     },
@@ -63,6 +61,15 @@ export async function createOnboardingLink(accountId: string) {
   if (!user) return { error: "Unauthorized" };
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+  try {
+    await getStripe().accounts.update(accountId, {
+      metadata: platformMetadata({ user_id: user.id }),
+      settings: { payouts: { schedule: { interval: "daily" } } },
+    });
+  } catch (err) {
+    console.error("Payout schedule update failed:", err);
+  }
 
   const accountLink = await getStripe().accountLinks.create({
     account: accountId,

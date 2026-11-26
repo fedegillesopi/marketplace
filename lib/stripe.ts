@@ -11,3 +11,20 @@ export function getStripe(): Stripe {
   return _stripe;
 }
 
+
+export const STRIPE_PLATFORM = "uae_resell";
+export const STRIPE_STATEMENT_SUFFIX = "UAE RESELL";
+
+export function platformMetadata(
+  extra: Record<string, string | null | undefined> = {},
+): Record<string, string> {
+  const metadata: Record<string, string> = { platform: STRIPE_PLATFORM };
+  for (const [key, value] of Object.entries(extra)) {
+    if (value) metadata[key] = value;
+  }
+  return metadata;
+}
+
+export function orderReference(orderId: string): string {
+  return `UAE-${orderId.slice(0, 8).toUpperCase()}`;
+}

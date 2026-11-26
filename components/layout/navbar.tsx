@@ -101,7 +101,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-primary-main">
+    <header className="sticky top-0 z-50 w-full bg-primary-main print:hidden">
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-3 items-center px-2 py-4 md:px-6">
         <div className="flex items-center gap-6">
           <Link href="/" aria-label="UAE Resell">

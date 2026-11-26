@@ -201,6 +201,13 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
             </Button>
           </Link>
         )}
+        {order.paid_at && (
+          <Link href={`/dashboard/orders/${order.id}/receipt`} className="sm:flex-1">
+            <Button variant="outline" className="w-full">
+              {t("viewReceipt")}
+            </Button>
+          </Link>
+        )}
         {isCancellable(order.status) && (
           <div className="sm:flex-1">
             <CancelOrderButton orderId={order.id} role={role} />

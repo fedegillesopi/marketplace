@@ -107,13 +107,17 @@
       "id": "stripe-e2e",
       "blockedBy": [
         {
+          "what": "George still has to confirm the Connect setup",
+          "fix": "George confirms in Stripe that Connect is on with Express accounts, marketplace profile, the platform responsible for losses, and UAE Resell branding. Without it, seller onboarding fails."
+        },
+        {
           "what": "Holding third-party funds in the UAE may have requirements",
           "fix": "confirm with Stripe UAE that holding the payment until delivery is allowed, and for how long."
         }
       ],
       "missing": [
-        "Run the full test purchase above.",
-        "Sellers' payouts to their bank are set to manual when their Stripe account is created, so money would stay in their Stripe balance. Switch it to automatic before the first real seller signs up."
+        "Run the full test purchase.",
+        "Check in Stripe that the payment, transfer and refund carry the UAE Resell tag."
       ],
       "order": 2,
       "phase": "p1",
@@ -127,9 +131,15 @@
         "In Stripe Workbench (live), `checkout.session.completed` arrives with 200 and the order moves to Paid.",
         "The seller enters the buyer's code: the order moves to Delivered.",
         "Release the payout from `/ops`: a transfer appears on the seller's Stripe account.",
-        "Make a second purchase and refund it from `/ops`: `charge.refunded` arrives and the order moves to Refunded."
+        "Make a second purchase and refund it from `/ops`: `charge.refunded` arrives and the order moves to Refunded.",
+        "In the Stripe dashboard, search `metadata[\"platform\"]:\"uae_resell\"`: the test payment, the transfer and the refund show up."
       ],
-      "refs": "live keys in Vercel Production since 2026-11-26"
+      "refs": "live keys in Vercel Production since 2026-11-26",
+      "done": [
+        "Every payment, payout, refund and seller account in Stripe is tagged `platform: uae_resell` with the order reference (UAE-XXXXXXXX). Filter in Stripe with `metadata[\"platform\"]:\"uae_resell\"`.",
+        "Card statements show \"UAE RESELL\".",
+        "Sellers are paid to their bank automatically every day once the payout reaches their Stripe account."
+      ]
     },
     {
       "id": "privacy",
@@ -307,14 +317,34 @@
     },
     {
       "id": "auto-release",
-      "missing": [
-        "It can be built now on top of the cron; testing it for real needs Stripe."
-      ],
       "order": 2,
       "phase": "p3",
-      "status": "pending",
-      "summary": "The cron releases the payout 48 h after delivery (72 h for new sellers) unless there is a claim.",
-      "title": "Automatic payout release"
+      "status": "done",
+      "summary": "The cron releases the payout to the seller once the hold after delivery ends (48 h, or 72 h for a seller's first 3 sales), unless the order is disputed.",
+      "title": "Automatic payout release",
+      "howToTest": [
+        "Mark a test order as delivered.",
+        "After the hold, wait for the next cron run (every 5 minutes): the order moves to Completed and a transfer appears in Stripe.",
+        "If the seller hasn't connected Stripe yet, the order stays Delivered until they do."
+      ],
+      "refs": "branch dev · not committed yet"
+    },
+    {
+      "id": "receipts",
+      "phase": "p3",
+      "order": 2.5,
+      "title": "Order receipts",
+      "status": "done",
+      "summary": "A receipt for the buyer and a sales statement for the seller on every paid order, in English and Arabic. It can be printed or saved as PDF.",
+      "howToTest": [
+        "Open a paid order and tap View receipt.",
+        "As the buyer you see item, delivery and total paid; as the seller you see price, fee and what you receive.",
+        "Print or save as PDF: the site menu and footer are hidden."
+      ],
+      "missing": [
+        "It is a payment receipt, not a tax invoice. A VAT invoice needs the TRN and the VAT decision."
+      ],
+      "refs": "branch dev · not committed yet"
     },
     {
       "id": "disputes",
@@ -503,6 +533,13 @@
     }
   ],
   "log": [
+    {
+      "id": "2026-11-26-stripe-tags",
+      "date": "2026-11-26",
+      "order": 2,
+      "title": "Stripe tagging, automatic payouts and receipts",
+      "detail": "Everything sent to Stripe is tagged as UAE Resell, sellers are paid automatically after the hold, and every paid order has a receipt."
+    },
     {
       "id": "2026-11-26-stripe-live",
       "date": "2026-11-26",

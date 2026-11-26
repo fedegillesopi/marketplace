@@ -63,6 +63,7 @@ No hay tests ni stack local de Supabase: las migraciones se aplican a mano en el
 **Stripe**
 - El fee y los montos se calculan en el servidor, nunca desde el cliente.
 - El estado de la orden y el paso del listing a `sold` los decide el webhook, no el redirect de éxito.
+- Todo lo que se manda a Stripe (checkout, payment intent, transferencias, reembolsos, cuentas) lleva `platformMetadata()` de `lib/stripe.ts` (`platform: uae_resell`) y la referencia `orderReference()`, porque la cuenta puede tener otros cobros.
 - Pago retenido ("separate charges and transfers"): el checkout no lleva `transfer_data`; el pago al vendedor es un `transfer` con `source_transaction` al liberar la orden. Usar idempotency keys en cobros, transferencias y reembolsos.
 
 **i18n**

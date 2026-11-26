@@ -8,7 +8,7 @@ export async function Footer() {
   const mt = await getTranslations("marketing.nav");
 
   return (
-    <footer className="bg-primary-dark">
+    <footer className="bg-primary-dark print:hidden">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-6 py-6">
         <div className="flex w-full flex-col justify-between gap-5 text-others-grey-100 md:flex-row">
           <div className="flex w-full flex-col gap-5">
