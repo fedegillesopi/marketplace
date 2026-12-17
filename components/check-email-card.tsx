@@ -12,12 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { signUpWithEmail } from "@/lib/actions/auth";
 import { useState } from "react";
+import { useLocale } from "next-intl";
 
 export function CheckEmailCard({ email }: { email: string }) {
   const [resent, setResent] = useState(false);
+  const locale = useLocale();
 
   const handleResend = async () => {
-    await signUpWithEmail(email);
+    await signUpWithEmail(email, locale);
     setResent(true);
   };
 

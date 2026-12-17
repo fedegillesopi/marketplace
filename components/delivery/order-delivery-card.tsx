@@ -69,6 +69,17 @@ export async function OrderDeliveryCard({ order, role, delivery, pickup, proofPh
           </p>
         )}
 
+        {!isPickup && order.courier_tracking_url && (
+          <a
+            href={order.courier_tracking_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block font-medium text-primary-main underline"
+          >
+            {t("trackDelivery")}
+          </a>
+        )}
+
         {isPickup && role === "buyer" && (
           <div className="space-y-1">
             {pickup ? (

@@ -366,7 +366,12 @@
       "pending": "Quote pending",
       "quoted": "Quoted manually"
     },
-    "pendingQuotes": "Delivery quotes to prepare"
+    "pendingQuotes": "Delivery quotes to prepare",
+    "bookQuiqup": "Book with Quiqup",
+    "bookQuiqupHint": "Creates the shipment in Quiqup: pickup at the seller's address, delivery to the buyer. Statuses update by themselves.",
+    "quiqupBooked": "Booked with Quiqup ({id})",
+    "quiqupState": "Quiqup status: {state}",
+    "trackShipment": "Open Quiqup tracking"
   },
   "auction": {
     "ended": "Ended",
@@ -506,7 +511,8 @@
       "sports_city": "Dubai Sports City",
       "town_square": "Town Square",
       "other": "Other area in Dubai"
-    }
+    },
+    "trackDelivery": "Track your delivery"
   },
   "marketing": {
     "common": {

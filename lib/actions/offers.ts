@@ -12,6 +12,7 @@ import {
   roundMoney,
 } from "@/lib/marketplace";
 import type { Offer } from "@/lib/db/types";
+import { notifyOfferEvent } from "@/lib/email/order-emails";
 
 const amountSchema = z.coerce.number().positive().max(10_000_000);
 
@@ -114,21 +115,26 @@ export async function makeOffer(conversationId: string, rawAmount: number) {
   await expireStaleOffers(conversationId);
 
   const admin = createAdminClient();
-  const { error } = await admin.from("offers").insert({
-    conversation_id: conversation.id,
-    listing_id: conversation.listing_id,
-    buyer_id: conversation.buyer_id,
-    seller_id: conversation.seller_id,
-    proposed_by: user.id,
-    amount,
-    expires_at: expiresAt(),
-  });
+  const { data: created, error } = await admin
+    .from("offers")
+    .insert({
+      conversation_id: conversation.id,
+      listing_id: conversation.listing_id,
+      buyer_id: conversation.buyer_id,
+      seller_id: conversation.seller_id,
+      proposed_by: user.id,
+      amount,
+      expires_at: expiresAt(),
+    })
+    .select("*")
+    .single();
 
-  if (error) {
-    if (error.code === "23505")
+  if (error || !created) {
+    if (error?.code === "23505")
       return { error: "There is already an open offer in this chat" };
     return { error: "Could not send the offer" };
   }
+  await notifyOfferSafely(created as Offer, "received");
 
   revalidatePath(`/profile/chats/${conversationId}`);
   return { success: true };
@@ -191,6 +197,7 @@ export async function respondToOffer(
   if (parsed.data.action === "decline") {
     if (!(await close("declined")))
       return { error: "This offer is no longer open" };
+    await notifyOfferSafely(offer, "declined");
   } else {
     const listing = await loadOfferableListing(offer.listing_id);
     if ("error" in listing) return listing;
@@ -201,17 +208,22 @@ export async function respondToOffer(
       if (!(await close("countered")))
         return { error: "This offer is no longer open" };
 
-      const { error } = await admin.from("offers").insert({
-        conversation_id: offer.conversation_id,
-        listing_id: offer.listing_id,
-        buyer_id: offer.buyer_id,
-        seller_id: offer.seller_id,
-        proposed_by: user.id,
-        amount,
-        parent_offer_id: offer.id,
-        expires_at: expiresAt(),
-      });
-      if (error) return { error: "Could not send the counteroffer" };
+      const { data: counter, error } = await admin
+        .from("offers")
+        .insert({
+          conversation_id: offer.conversation_id,
+          listing_id: offer.listing_id,
+          buyer_id: offer.buyer_id,
+          seller_id: offer.seller_id,
+          proposed_by: user.id,
+          amount,
+          parent_offer_id: offer.id,
+          expires_at: expiresAt(),
+        })
+        .select("*")
+        .single();
+      if (error || !counter) return { error: "Could not send the counteroffer" };
+      await notifyOfferSafely(counter as Offer, "countered");
     } else {
       const created = await createPendingOrder({
         listingId: offer.listing_id,
@@ -263,6 +275,14 @@ export async function withdrawOffer(offerId: string) {
   if (!data) return { error: "This offer is no longer open" };
   revalidatePath(`/profile/chats/${data.conversation_id}`);
   return { success: true };
+}
+
+async function notifyOfferSafely(offer: Offer, event: "received" | "countered" | "declined") {
+  try {
+    await notifyOfferEvent(offer, event);
+  } catch (err) {
+    console.error("notifyOfferEvent failed:", offer.id, event, err);
+  }
 }
 
 async function expireStaleOffers(conversationId: string) {

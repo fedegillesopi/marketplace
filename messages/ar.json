@@ -333,7 +333,12 @@
       "pending": "بانتظار التسعير",
       "quoted": "تم التسعير يدويًا"
     },
-    "pendingQuotes": "أسعار توصيل بانتظار التجهيز"
+    "pendingQuotes": "أسعار توصيل بانتظار التجهيز",
+    "bookQuiqup": "احجز مع Quiqup",
+    "bookQuiqupHint": "ينشئ الشحنة في Quiqup: الاستلام من عنوان البائع والتسليم للمشتري. تتحدث الحالات تلقائيًا.",
+    "quiqupBooked": "محجوز مع Quiqup ({id})",
+    "quiqupState": "حالة Quiqup: {state}",
+    "trackShipment": "فتح تتبع Quiqup"
   },
   "chat": {
     "unknownUser": "مستخدم",
@@ -477,7 +482,8 @@
       "sports_city": "مدينة دبي الرياضية",
       "town_square": "تاون سكوير",
       "other": "منطقة أخرى في دبي"
-    }
+    },
+    "trackDelivery": "تتبع التوصيل"
   },
   "marketing": {
     "common": {

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyOrderEvent } from "@/lib/email/order-emails";
 import { getStripe, orderReference, platformMetadata } from "@/lib/stripe";
 import {
   NEW_SELLER_PAYOUT_HOLD_HOURS,
@@ -49,6 +50,14 @@ export async function recordOrderEvent(
     note: note || null,
   });
   if (error) console.error("recordOrderEvent error:", error);
+
+  if (from !== to) {
+    try {
+      await notifyOrderEvent(orderId, to);
+    } catch (err) {
+      console.error("notifyOrderEvent failed:", orderId, to, err);
+    }
+  }
 }
 
 export async function transitionOrder(
@@ -197,6 +206,11 @@ export async function refundOrder(
     fields,
   });
   if (!result.ok) return result;
+
+  if (order.courier_provider === "quiqup") {
+    const { cancelQuiqupShipment } = await import("@/lib/couriers/quiqup");
+    await cancelQuiqupShipment(order.id);
+  }
 
   if (options.relistAs) {
     const db = createAdminClient();

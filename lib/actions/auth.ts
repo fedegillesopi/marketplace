@@ -19,6 +19,7 @@ export async function signUpWithEmail(email: string, locale: string = "en") {
     password: tempPassword,
     options: {
       emailRedirectTo: `${siteUrl}/${locale}/auth/callback`,
+      data: { locale: locale === "ar" ? "ar" : "en" },
     },
   });
 
