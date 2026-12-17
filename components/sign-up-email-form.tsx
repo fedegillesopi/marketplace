@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Chrome } from "lucide-react";
 import { signUpWithEmail } from "@/lib/actions/auth";
@@ -21,6 +21,8 @@ export function SignUpEmailForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
+  const t = useTranslations("auth");
+  const ct = useTranslations("common");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -35,13 +37,13 @@ export function SignUpEmailForm({
     const result = await signUpWithEmail(email, locale);
 
     if (result?.exists) {
-      setError("This email is already registered");
+      setError(ct("emailAlreadyRegistered"));
       setIsLoading(false);
       return;
     }
 
     if (result?.error) {
-      setError(result.error);
+      setError(result.rateLimited ? t("tooManyAttempts") : t("genericError"));
       setIsLoading(false);
       return;
     }
@@ -53,20 +55,19 @@ export function SignUpEmailForm({
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Create your account</CardTitle>
-          <CardDescription>
-            Enter your email to get started
-          </CardDescription>
+          <CardTitle className="text-2xl">{ct("createAccount")}</CardTitle>
+          <CardDescription>{t("signupDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleContinue}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{ct("email")}</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="m@example.com"
+                  placeholder={t("emailPlaceholder")}
+                  dir="ltr"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -76,7 +77,7 @@ export function SignUpEmailForm({
                 <p className="text-sm text-red-500">{error}</p>
               )}
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Please wait..." : "Continue"}
+                {isLoading ? t("pleaseWait") : ct("continue")}
               </Button>
             </div>
           </form>
@@ -85,7 +86,7 @@ export function SignUpEmailForm({
               <span className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">Or</span>
+              <span className="bg-card px-2 text-muted-foreground">{t("or")}</span>
             </div>
           </div>
           <Button
@@ -94,12 +95,12 @@ export function SignUpEmailForm({
             disabled
           >
             <Chrome className="h-4 w-4" />
-            Continue with Google
+            {ct("continueWithGoogle")}
           </Button>
           <div className="mt-4 text-center text-sm">
-            Already have an account?{" "}
+            {t("haveAccount")}{" "}
             <Link href="/auth/login" className="underline underline-offset-4">
-              Login
+              {ct("login")}
             </Link>
           </div>
         </CardContent>

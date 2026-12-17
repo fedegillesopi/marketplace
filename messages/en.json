@@ -60,7 +60,7 @@
     "createAccount": "Create your account",
     "completeAccount": "Complete your account",
     "checkYourEmail": "Check your email",
-    "confirmationSent": "We sent a confirmation link to {email}",
+    "confirmationSent": "We sent a confirmation link to <b>{email}</b>",
     "clickLinkToConfirm": "Click the link in the email to confirm your account.",
     "resendEmail": "Resend email",
     "emailSent": "Email sent",
@@ -174,7 +174,8 @@
     "daysAgo": "{days}d ago",
     "justNow": "Just now",
     "unknownUser": "Unknown",
-    "send": "Send"
+    "send": "Send",
+    "noMessages": "No messages yet"
   },
   "footer": {
     "live_support": "Live Support",
@@ -897,6 +898,57 @@
       "operation": "Operation details",
       "paidByCard": "Paid by card on {date}",
       "statementName": "Shown as UAE RESELL on your card statement."
+    }
+  },
+  "auth": {
+    "loginDescription": "Enter your email below to login to your account",
+    "signupDescription": "Enter your email to get started",
+    "emailPlaceholder": "m@example.com",
+    "loggingIn": "Logging in...",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "pleaseWait": "Please wait...",
+    "or": "Or",
+    "namePlaceholder": "John Doe",
+    "creatingAccount": "Creating account...",
+    "createAccountCta": "Create account",
+    "genericError": "An error occurred",
+    "invalidCredentials": "Invalid email or password",
+    "emailNotConfirmed": "Please confirm your email before logging in",
+    "tooManyAttempts": "Too many attempts. Please try again later."
+  },
+  "ratings": {
+    "title": "Ratings",
+    "rateSeller": "Your rating of the seller",
+    "rateBuyer": "Your rating of the buyer",
+    "receivedFromSeller": "The seller's rating of you",
+    "receivedFromBuyer": "The buyer's rating of you",
+    "rateDescription": "How did it go? Your rating is public and can't be changed later.",
+    "closesOn": "You can rate until {date}.",
+    "windowClosed": "The rating period for this order has ended.",
+    "notYetReceived": "No rating yet.",
+    "pickStars": "Choose 1 to 5 stars",
+    "starsLabel": "{count, plural, one {# star} other {# stars}}",
+    "commentLabel": "Comment (optional)",
+    "commentPlaceholder": "Tell others how it went",
+    "submit": "Submit rating",
+    "submitting": "Sending...",
+    "thanks": "Thanks for your rating",
+    "seller": "Seller",
+    "anonymous": "UAE Resell member",
+    "noRatings": "No ratings yet",
+    "average": "{average} out of 5 stars",
+    "count": "{count, plural, one {# rating} other {# ratings}}",
+    "recentReviews": "Recent reviews",
+    "errors": {
+      "unauthorized": "Log in to rate this order.",
+      "rate_limited": "Too many attempts. Please try again later.",
+      "invalid": "Choose 1 to 5 stars and keep the comment under 500 characters.",
+      "not_found": "Order not found.",
+      "not_completed": "You can rate once the order is completed.",
+      "window_closed": "The rating period for this order has ended.",
+      "already_rated": "You already rated this order.",
+      "failed": "We couldn't save your rating. Please try again."
     }
   }
 }
