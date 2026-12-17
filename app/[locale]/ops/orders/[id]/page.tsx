@@ -10,6 +10,9 @@ import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { OrderActions } from "@/components/ops/order-actions";
 import { DeliveryActions } from "@/components/ops/delivery-actions";
+import { ProblemReportCard } from "@/components/orders/problem-report-card";
+import { ProblemResolution } from "@/components/ops/problem-resolution";
+import { getProblemReportForOps } from "@/lib/db/problem-report-queries";
 import { quiqupConfigured } from "@/lib/couriers/quiqup";
 import {
   isRefundable,
@@ -25,6 +28,7 @@ export default async function OpsOrderPage({ params }: Props) {
   if (!result) notFound();
 
   const { order, events, pickup, delivery, proofPhotoUrl } = result;
+  const problemReport = await getProblemReportForOps(order.id);
   const t = await getTranslations("ops");
   const ot = await getTranslations("orders");
   const lt = await getTranslations("listingForm");
@@ -167,6 +171,18 @@ export default async function OpsOrderPage({ params }: Props) {
             />
           </CardContent>
         </Card>
+      )}
+
+      {(problemReport || order.status === "disputed") && (
+        <ProblemReportCard orderId={order.id} status={order.status} report={problemReport} view="admin">
+          {problemReport?.status === "open" && order.status === "disputed" && (
+            <ProblemResolution
+              orderId={order.id}
+              sellerAmount={Number(order.seller_amount)}
+              total={Number(order.total)}
+            />
+          )}
+        </ProblemReportCard>
       )}
 
       <Card>

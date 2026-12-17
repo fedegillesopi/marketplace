@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { orderReference } from "@/lib/stripe";
 import type { OrderWithDetails } from "@/lib/db/types";
+import { getReportedOrderIds } from "@/lib/db/problem-report-queries";
 
 export async function OrderRows({
   orders,
@@ -15,6 +16,9 @@ export async function OrderRows({
 }) {
   const t = await getTranslations("account.orders");
   const format = await getFormatter();
+  const reported = await getReportedOrderIds(
+    orders.filter((order) => order.status === "disputed").map((order) => order.id),
+  );
 
   if (orders.length === 0) {
     return (
@@ -46,7 +50,7 @@ export async function OrderRows({
                 )}
               </div>
               <div className="min-w-0 space-y-1">
-                <OrderStatusBadge status={order.status} />
+                <OrderStatusBadge status={order.status} problemReported={reported.has(order.id)} />
                 <p className="truncate font-medium text-text-primary">{order.listing?.title ?? t("item")}</p>
                 <p className="text-sm text-text-secondary">
                   {t(role === "buyer" ? "boughtOn" : "soldOn", {
