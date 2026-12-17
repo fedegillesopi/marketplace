@@ -24,7 +24,7 @@ export async function rateOrder(input: {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "unauthorized" };
 
-  if (!checkRateLimit(`rate-order:${user.id}`, 10, 60000)) {
+  if (!(await checkRateLimit(`rate-order:${user.id}`, 10, 60000))) {
     return { ok: false, error: "rate_limited" };
   }
 
