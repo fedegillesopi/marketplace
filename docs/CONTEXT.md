@@ -2,7 +2,7 @@
 
 ## 1. Estado actual del proyecto
 
-**Última actualización:** 2026-12-16 (rama `dev`; fase 4 y cron mergeados en el PR #12; fase 2 (entrega) en `ac452c6`, páginas de marketing en `8cd93cb`, `runPageMaintenance` en `b8cb167`, etiquetado de Stripe, payouts diarios, liberación automática y comprobante en `a3dfb7a`; emails con Resend e integración con Quiqup sin commitear)
+**Última actualización:** 2026-12-17 (rama `dev`; fase 4 y cron mergeados en el PR #12; fase 2 (entrega) en `ac452c6`, páginas de marketing en `8cd93cb`, `runPageMaintenance` en `b8cb167`, etiquetado de Stripe, payouts diarios, liberación automática y comprobante en `a3dfb7a`; emails con Resend e integración con Quiqup en `68204b5`; Delivery portal de ops sin commitear)
 
 **Features completadas:**
 - Autenticación con Supabase (login, signup, logout, sesión por cookies)
@@ -44,19 +44,21 @@
   - **Comprobante** `/dashboard/orders/[id]/receipt`: para el comprador, recibo (producto, envío, total, pagado por tarjeta); para el vendedor, "Sales statement" (precio, comisión, lo que recibe, estado del payout: liberado, programado o pendiente; aviso si fue reembolsada). Se imprime o guarda como PDF con `PrintButton`; navbar y footer tienen `print:hidden`. Aclara que no es factura fiscal. Botón "View receipt" en el detalle de la orden si `paid_at`. Namespace i18n `receipt` en en y ar.
 
 **Features en progreso:**
-- **Emails transaccionales con Resend** (2026-12-16, rama `dev`, sin commitear):
+- **Emails transaccionales con Resend** (2026-12-16, commit `68204b5`):
   - **Layout** (`lib/email/layout.ts`): `renderEmail()` arma HTML con tablas y estilos inline (en/ar, `dir="rtl"` en árabe): header emerald con logo, título, párrafos, filas clave/valor, código destacado, botón emerald (o saffron para pagar) y pie; `renderText()` arma la versión en texto plano. El logo es un PNG estático generado con `ImageResponse` en `app/api/brand/email-logo/route.tsx` (`force-static`), referenciado con URL fija `https://uaeresell.com/api/brand/email-logo` (en desarrollo no se ve si no está deployado).
   - **Envío** (`lib/email/send.ts`, `server-only`): `getRecipient(userId)` toma email, nombre e idioma (`user_metadata.locale`) desde la API de admin de auth; `sendEmail()` hace POST a `https://api.resend.com/emails` con `from` = `EMAIL_FROM`, `reply_to` = `EMAIL_REPLY_TO`, tags `platform: uae_resell` e `Idempotency-Key`. Sin `RESEND_API_KEY` solo loguea y no envía.
   - **Emails de órdenes y ofertas** (`lib/email/order-emails.ts`, `server-only`): `notifyOrderEvent(orderId, status)` avisa a comprador y/o vendedor según el estado (`awaiting_payment` de subasta u oferta, `paid`, `awaiting_pickup`, `out_for_delivery`, `delivered`, `completed`, `cancelled`/`refunded`, `payment_failed`, `delivery_failed`, `disputed`); `notifyDeliveryQuote(orderId)` (cotización lista para pagar); `notifyOfferEvent(offer, received | countered | declined)`. Se llaman desde `recordOrderEvent` (solo si cambia el estado), `opsSetDeliveryQuote` y `makeOffer`/`respondToOffer`, siempre en try/catch: un fallo de email no rompe la acción. `previewOrderEmail()` alimenta la vista previa.
   - **Emails de auth de Supabase** (dejan de ser los genéricos): plantillas en `supabase/templates/*.html` (`confirmation`, `magic_link`, `recovery`, `email_change`, `invite`, `reauthentication`) generadas con `pnpm emails:auth` (`scripts/build-auth-emails.mts`, excluido de `tsconfig.json`) a partir del mismo layout; eligen idioma con `{{ if eq .Data.locale "ar" }}`. `subjects.md` tiene los asuntos y `README.md` los pasos: SMTP de Resend (`smtp.resend.com`, puerto 465, usuario `resend`, password = API key) y dónde pegar cada plantilla. `signUpWithEmail` guarda `data.locale` en `user_metadata` y `CheckEmailCard` pasa el locale al reenviar.
   - **Vista previa** solo fuera de producción: `/api/email-preview?name=confirmation&locale=ar` o `?name=order_paid_seller` (404 en producción).
-  - Falta: cargar `RESEND_API_KEY`/`EMAIL_FROM`/`EMAIL_REPLY_TO` en Vercel, configurar SMTP y plantillas en Supabase. [DESACTUALIZADO] No consta que se haya enviado un email real.
-- **Courier con Quiqup** (2026-12-16, rama `dev`, sin commitear; migración 018 sin aplicar):
+  - Configuración (2026-12-17, según lo informado): `RESEND_API_KEY`, `EMAIL_FROM` y `EMAIL_REPLY_TO` (= `info@uaeresell.com`) cargadas en Vercel; SMTP de Supabase con Resend configurado. Federico confirmó el 2026-12-17 que pegó las 6 plantillas de `supabase/templates/` en Supabase; falta confirmar un envío real.
+- **Courier con Quiqup** (2026-12-16, commit `68204b5`; migración 018 aplicada en el remoto el 2026-12-17):
   - **Cliente** (`lib/couriers/quiqup.ts`, `server-only`): `quiqupConfigured()` (hay `QUIQUP_API_KEY`); `bookQuiqupShipment(orderId, actor)` para órdenes courier en `paid`/`delivery_failed`: hace POST `/orders` a la Last-mile API con `uuid` = id de la orden, `kind` = `QUIQUP_SERVICE_KIND`, origen = dirección de retiro (`listing_pickups`) y teléfono del vendedor (`profiles.phone`, obligatorio), destino = datos privados del comprador (`order_deliveries`); guarda `courier_order_id` y pasa la orden a `awaiting_pickup` con `courier_provider = quiqup` y `courier_tracking_url` (el email de `awaiting_pickup` avisa al vendedor). `cancelQuiqupShipment(orderId)` se llama desde `refundOrder` si el provider es Quiqup. `verifyQuiqupSignature` (HMAC-SHA256 de `timestamp.body` con `QUIQUP_WEBHOOK_SECRET`, ventana de 5 min). `applyQuiqupEvent` mapea estados de Quiqup (`collected`/`at_depot`/`scheduled`/`in_transit` → `picked_up`, `out_for_delivery`, `delivery_complete` → `delivered`, `delivery_failed`/`collection_failed` → `delivery_failed`), solo avanza hacia adelante y descarta eventos más viejos que `courier_state_at`.
   - **Webhook** `app/api/quiqup/webhook/route.ts` (POST; headers `x-quiqup-timestamp` y `x-quiqup-signature`; 401 sin firma válida).
   - **Ops**: `opsBookQuiqup(orderId)` y botón "Book with Quiqup" en `DeliveryActions` (si Quiqup está configurado y la orden está `paid`/`delivery_failed`); si ya hay envío muestra id, estado y link de seguimiento. El comprador ve "Track delivery" en `OrderDeliveryCard`.
   - **Riesgo abierto**: la doc de Quiqup describe su API para comercios que despachan desde sus depósitos y lista los marketplaces P2P como no soportados; no hay endpoint de cotización (las tarifas siguen siendo las provisorias). Federico decidió construir igual; falta confirmarlo con Quiqup.
-- **Conductores propios (Driver Hub)**: plan en `docs/PLAN_DRIVER_HUB.md` (alta con documentos, contrato, tablero de trabajos, ganancias), en paralelo con Quiqup. Sin código todavía; `courier_provider = driver` ya está previsto en 018.
+- **Delivery portal de ops** (2026-12-17, rama `dev`, sin commitear): `/ops/deliveries` (`app/[locale]/ops/deliveries/page.tsx`, solo admins por el layout de ops). Tablero de las órdenes con `delivery_method = courier` en 5 columnas (`DeliveryLane`): `needs_courier` (pagada sin courier), `scheduled` (`awaiting_pickup`), `in_transit` (`picked_up`/`out_for_delivery`), `problems` (`delivery_failed`, `disputed`, o `courier_state` `collection_failed`/`on_hold`/`delivery_failed`) y `delivered` (`delivered`/`completed` de los últimos 7 días). Arriba, totales: sin courier, atrasadas, activas con Quiqup y manuales. "Atrasada": sin courier más de 12 h desde `paid_at`, o retiro agendado (`courier_pickup_at`) vencido. Cada tarjeta (`DeliveryCard`) lleva al detalle `/ops/orders/[id]`. Pestañas Orders / Delivery portal / Drivers ("Soon") con `OpsNav` en el layout de ops.
+- **Conductores propios**: plan en `docs/PLAN_DRIVER_HUB.md` (ahora "portal de repartidores (Delivery portal)": alta con documentos, contrato, tablero de trabajos, ganancias), en paralelo con Quiqup. Sin código todavía salvo la pestaña "Drivers" deshabilitada; `courier_provider = driver` ya está previsto en 018.
+- **Precio de envío**: propuesta en `docs/PLAN_DELIVERY_PRICING.md` (2026-12-17): fórmula base + km + extras, 80% para el conductor, zonas por distancia tipo Mercado Envíos Flex. Sin código; siguen las tarifas planas provisorias.
 - **Páginas públicas de marketing** (rama `dev`, commit `8cd93cb`; 2026-11-19). Todas Server Components con `generateMetadata` y textos del namespace `marketing` (en y ar):
   - `/` dejó de ser la grilla con filtros (que sigue en `/listings`) y es una landing: hero con fotos reales de los últimos productos activos (`getListings({ pageSize: 8 })`), productos nuevos, antes/después, 3 pasos, cards de categorías, tres formas de comprar (Buy now, ofertas, subastas) y `CtaBand`.
   - `/how-it-works` (pasos de compra y de venta, dónde está el dinero), `/features`, `/categories` (`CategoryCards detailed`), `/faq` (acordeón agrupado con `<details>`, sin JS) y `/about` (**texto inventado, a revisar**).
@@ -73,8 +75,7 @@
   - **Reglas nuevas en `lib/marketplace.ts`**: `DELIVERY_METHODS`, `DELIVERY_FLAT_FEES_AED`, `MANUAL_QUOTE_WEIGHT_BANDS` (`over_50kg`), `DUBAI_AREAS` (29 claves, incluida `other` → cotización manual; nombres en `messages` bajo `delivery.areas`), `HANDOVER_CODE_MAX_ATTEMPTS` (5), `QUOTE_RESPONSE_HOURS` (24), `quoteDelivery()` (`free` / `flat` / `manual`), `canLeaveAtDoor()` (usa `LEAVE_AT_DOOR_MAX_AED`). `calculateFees(price, rate, deliveryFee)` ahora devuelve también `deliveryFee` y `total`.
 
 **Deuda técnica conocida:**
-- **Tarifas de entrega provisorias** (`DELIVERY_FLAT_FEES_AED`) hasta tener el documento de precios; next-day sin horario de corte; Quiqup integrado pero sin confirmar que acepte envíos P2P ni cotización automática (el resto se coordina a mano desde ops).
-- **Migración 018 sin aplicar**: sin ella, las columnas de courier no existen en el remoto; no deployar el código de Quiqup a producción antes de aplicarla.
+- **Tarifas de entrega provisorias** (`DELIVERY_FLAT_FEES_AED`) hasta aprobar `docs/PLAN_DELIVERY_PRICING.md`; next-day sin horario de corte; Quiqup integrado pero sin confirmar que acepte envíos P2P ni cotización automática (el resto se coordina a mano desde ops).
 - **Emails sin cola ni reintento**: se mandan en línea dentro de la acción (try/catch); si Resend falla, el email se pierde (solo queda en logs).
 - **Logo de email con URL fija de producción** (`EMAIL_LOGO_URL`), no sigue `NEXT_PUBLIC_SITE_URL`.
 - **Sin Google Maps**: la dirección es texto libre más una zona de una lista fija; no hay pin ni cálculo por distancia.
@@ -104,7 +105,8 @@
 - **Stripe en vivo conectado** (webhook `https://uaeresell.com/api/stripe/webhook`, API `2026-08-26.dahlia`); falta que George confirme la configuración de Connect.
 - **Tabla `transactions` obsoleta** — queda en la base (no se borra en 014) pero el código ya no la usa. Borrarla en una migración futura.
 - **Textos hardcodeados en inglés**: `ImageUpload` ("Upload up to…"), ítems "Dashboard"/"Publish your AD" del navbar, y los mensajes de error de las server actions.
-- **No hay enlace a `/ops` en el navbar**: los admins entran por URL.
+- **No hay enlace a `/ops` en el navbar**: los admins entran por URL (dentro de ops, `OpsNav` navega entre Orders y Delivery portal).
+- **Delivery portal sin paginación**: `listDeliveriesForOps()` trae hasta 300 órdenes abiertas y 50 entregadas; los totales y el atraso se calculan en cada render.
 
 ---
 
@@ -237,6 +239,8 @@
 | `OrderTimeline` | `components/orders/order-timeline.tsx` | Server (async) | `{ events, showNotes? }` | Historial de `order_events`; las notas solo con `showNotes` (ops) |
 | `CancelOrderButton` | `components/orders/cancel-order-button.tsx` | Client | `{ orderId, role }` | `cancelOrder()` con `window.confirm` |
 | `PrintButton` | `components/orders/print-button.tsx` | Client | ninguna | `window.print()`; texto de `receipt.print`, `print:hidden` |
+| `OpsNav` | `components/ops/ops-nav.tsx` | Client | Ninguna | Pestañas de ops (Orders `/ops`, Delivery portal `/ops/deliveries`, Drivers deshabilitada con "Soon"); activa según `usePathname()`; namespace `ops.nav`. Se renderiza en `app/[locale]/ops/layout.tsx` |
+| `DeliveryCard` | `components/ops/delivery-card.tsx` | Server (async) | `{ item: OpsDelivery }` | Props; link a `/ops/orders/[id]` con referencia `UAE-XXXX`, producto, zona de retiro → zona de entrega, proveedor (o "No courier"), `courier_state` de Quiqup, tamaño, leave at door, badge de atraso y tiempo desde el pago/retiro/entrega; namespace `ops.portal` |
 | `OrderActions` | `components/ops/order-actions.tsx` | Client | `{ orderId, transitions, canRelease, canRefund, sellerAmount, total }` | `opsTransitionOrder`, `opsReleasePayout`, `opsRefundOrder` (con checkbox de republicar), `opsAddNote` |
 | `Logo` / `LogoMark` | `components/brand/logo.tsx` | Server | `tone?` | Branding UAE Resell |
 | `Container` / `SectionHeading` / `PageHeader` | `components/marketing/section.tsx` | Server | `Container { className?, children }`; `SectionHeading { eyebrow?, title, body?, align?: "start" \| "center", className? }`; `PageHeader { eyebrow?, title, body? }` | Props; layout común de las páginas públicas |
@@ -425,7 +429,7 @@ RLS: SELECT/UPDATE para participantes; INSERT con `sender_id = auth.uid()` y par
 
 ### Migraciones
 
-`supabase/migrations/001`–`018`, se aplican a mano en el proyecto remoto, en orden. 001–017 están aplicadas en el remoto (017 el 2026-11-19); **018 sin aplicar**.
+`supabase/migrations/001`–`018`, se aplican a mano en el proyecto remoto, en orden. Todas aplicadas en el remoto (017 el 2026-11-19, 018 el 2026-12-17).
 
 **018 `courier_providers`**: `orders.courier_provider` (CHECK `manual`/`quiqup`/`driver`) y `courier_tracking_url`; en `order_deliveries` `courier_order_id` (único si no es null), `courier_state`, `courier_state_at`. Idempotente; probada en Postgres local aplicando 001–018.
 
@@ -480,7 +484,7 @@ Definidas en `lib/db/queries.ts`:
 | `signedProofUrl(path)` | URL firmada (service role) de la foto en `delivery-proofs`; también la usa `getOrderForOps` |
 | `getOpenOrderForListing(listingId)` | Orden abierta visible para el usuario sobre un producto (detalle de producto) |
 
-Ops en `lib/db/ops-queries.ts` (`server-only`, service role; la página verifica admin antes): `listOrdersForOps(status?)` (hasta 200, sin `awaiting_payment` si no hay filtro) , `getOrderForOps(id)` (orden con teléfonos, eventos, retiro, `order_deliveries` y foto firmada) y `listPendingQuotes()` (órdenes `awaiting_payment` con `quote_status = pending`).
+Ops en `lib/db/ops-queries.ts` (`server-only`, service role; la página verifica admin antes): `listOrdersForOps(status?)` (hasta 200, sin `awaiting_payment` si no hay filtro) , `getOrderForOps(id)` (orden con teléfonos, eventos, retiro, `order_deliveries` y foto firmada), `listPendingQuotes()` (órdenes `awaiting_payment` con `quote_status = pending`) y `listDeliveriesForOps()` (órdenes courier abiertas, hasta 300 por `paid_at`, más entregadas en los últimos 7 días, hasta 50; junta sus `order_deliveries` y calcula `lane` y `late`; tipos `DeliveryLane` y `OpsDelivery`).
 
 Subastas en `lib/db/auction-queries.ts`: `getAuctionView(listingId)` trae la subasta más reciente; si está `live` y vencida la cierra en el momento (`closeAuction`) y vuelve a leerla; con usuario agrega `my_auction_position`.
 
@@ -561,7 +565,7 @@ Bucket `delivery-proofs` (privado, 017): fotos de entrega, path `{orderId}/{time
 | `NEXT_PUBLIC_SITE_URL` | ✅ Sí | URL base del sitio (ej: `http://localhost:3000`). Usada en `signUpWithEmail()` para armar el `emailRedirectTo` del callback |
 | `RESEND_API_KEY` | ❌ No | API key de Resend. Sin ella `sendEmail()` solo loguea. La misma (o otra con acceso de envío) va como password del SMTP en Supabase |
 | `EMAIL_FROM` | ❌ No | Remitente (default `UAE Resell <noreply@uaeresell.com>`) |
-| `EMAIL_REPLY_TO` | ❌ No | Reply-to opcional (ej. `support@uaeresell.com`) |
+| `EMAIL_REPLY_TO` | ❌ No | Reply-to opcional (en Vercel: `info@uaeresell.com`) |
 | `QUIQUP_API_URL` | ❌ No | Base de la API de Quiqup (default staging `https://api.staging.quiqup.com`) |
 | `QUIQUP_API_KEY` | ❌ No | API key de QuiqDash. Sin ella no aparece "Book with Quiqup" |
 | `QUIQUP_WEBHOOK_SECRET` | ❌ No | Secreto de firma del webhook `/api/quiqup/webhook`; sin él el webhook responde 401 |
@@ -593,6 +597,7 @@ Todas las rutas tienen el prefijo `[locale]` (en/ar). Con `localePrefix: "as-nee
 | `/[locale]/dashboard/orders/[id]/checkout` | Dinámica (params + auth) | `runPageMaintenance("orders")`, `getMyOrder(id)`, tamaño/peso/retiro del producto con `createDbClient()` | Paso de entrega: resumen con plazo de reserva y DeliveryForm. Solo el comprador (404 si no); si la orden no está `awaiting_payment` redirige al detalle |
 | `/[locale]/dashboard/stripe` | Dinámica (auth) | `getStripeStatus()` | SellerStatus, ConnectButton, link a Orders |
 | `/[locale]/ops` | Dinámica (admin, `?status=`) | `listOrdersForOps(status)`, `listPendingQuotes()` (sin filtro) | Chips por estado, sección "cotizaciones pendientes", OrderList con `hrefPrefix="/ops/orders"` |
+| `/[locale]/ops/deliveries` | Dinámica (admin) | `listDeliveriesForOps()` | Delivery portal: totales (sin courier, atrasadas, Quiqup, manuales) y 5 columnas de DeliveryCard |
 | `/[locale]/ops/orders/[id]` | Dinámica (admin) | `getOrderForOps(id)` | OrderAmounts (admin), datos de retiro y teléfonos, tarjeta de entrega (dirección, destinatario, cotización, retiro del courier, foto) con DeliveryActions, OrderActions, OrderTimeline con notas |
 | `/[locale]/dashboard/stripe/success` | Dinámica (auth) | Ninguno | Retorno del onboarding de Stripe |
 | `/[locale]/profile` | Dinámica (auth) | `getProfile()` | ProfileForm |
@@ -748,10 +753,10 @@ Escala custom (no reemplaza la default de Tailwind):
 - [ ] **Anti-sniping**: decidir si se extiende la subasta cuando entra una puja en los últimos minutos.
 - [ ] **Precio de la segunda oportunidad**: hoy es el máximo del siguiente postor; evaluar ofrecerlo a un precio menor.
 - [x] **Aplicar `017_order_delivery.sql`** en el remoto (aplicada el 2026-11-19).
-- [ ] **Tarifas de entrega reales**: reemplazar `DELIVERY_FLAT_FEES_AED` (25/35/60) con el documento de precios; definir si varían por zona o distancia.
-- [ ] **Courier**: Quiqup integrado (reserva desde ops + webhook); confirmar con Quiqup que soporta retiros en domicilios de vendedores P2P y si hay cotización por API. Aplicar 018, cargar las variables `QUIQUP_*` y registrar el webhook `https://uaeresell.com/api/quiqup/webhook`.
-- [ ] **Conductores propios**: implementar `docs/PLAN_DRIVER_HUB.md`.
-- [ ] **Emails**: cargar `RESEND_API_KEY`/`EMAIL_FROM`/`EMAIL_REPLY_TO` en Vercel; configurar SMTP de Resend y pegar las plantillas de `supabase/templates/` en Supabase (pasos en su `README.md`); subir el rate limit de emails de auth.
+- [ ] **Tarifas de entrega reales**: reemplazar `DELIVERY_FLAT_FEES_AED` (25/35/60); propuesta en `docs/PLAN_DELIVERY_PRICING.md` (base + km + extras, 80% al conductor, zonas por distancia), a validar con el socio.
+- [ ] **Courier**: Quiqup integrado (reserva desde ops + webhook); confirmar con Quiqup que soporta retiros en domicilios de vendedores P2P y si hay cotización por API. 018 ya aplicada; falta cargar las variables `QUIQUP_*` y registrar el webhook `https://uaeresell.com/api/quiqup/webhook`.
+- [ ] **Conductores propios**: implementar `docs/PLAN_DRIVER_HUB.md` (el Delivery portal de ops ya existe; falta el lado del conductor y la pestaña Drivers).
+- [ ] **Emails**: variables en Vercel y SMTP de Resend listos (2026-12-17); falta confirmar que se pegaron las plantillas de `supabase/templates/` en Supabase (pasos en su `README.md`); subir el rate limit de emails de auth.
 - [ ] **Next-day**: definir horario de corte para la entrega al día siguiente.
 - [ ] **Google Maps**: mapa, pin de dirección y cálculo de distancia en el paso de entrega.
 - [ ] **Consecuencias de los strikes**: `user_strikes` se registra pero no bloquea pujas ni ofertas.
@@ -784,3 +789,4 @@ Escala custom (no reemplaza la default de Tailwind):
 | 2026-11-19 | **Páginas públicas y fix de filtro por categoría** (rama `dev`, sin commitear; fase 2 commiteada en `ac452c6` y 017 aplicada). `/` pasa a ser landing (la búsqueda queda en `/listings`); nuevas `/how-it-works`, `/features`, `/categories`, `/faq`, `/about` con `generateMetadata`. Componentes en `components/marketing/` (`section`, `cta-band`, `category-cards`, `step-list`, `feature-card`). Números interpolados desde `lib/marketplace.ts`; nueva `SHOWCASE_CATEGORIES`. `resolveCategoryIds()` (slug o id + subcategorías) arregla `getListings`, que comparaba `category_id` con el slug; nueva `getCategoryShowcase()`. i18n: namespace `marketing` en en y ar. Links en menú móvil, navbar desktop (`2xl`) y footer. About con texto provisorio. |
 | 2026-11-26 | **Stripe: etiquetado, payouts diarios, liberación automática y comprobante** (rama `dev`, sin commitear). `lib/stripe.ts`: `STRIPE_PLATFORM`, `STRIPE_STATEMENT_SUFFIX`, `platformMetadata()`, `orderReference()`; metadata `platform: uae_resell` en checkout, productos, transferencias, reembolsos y cuentas Express. Cuentas con payouts `daily` (las existentes se actualizan en `createOnboardingLink`). `releaseDueOrders()` en el cron libera órdenes `delivered` vencidas. `runPageMaintenance()` (commit `b8cb167`) en las páginas de órdenes y checkout. Nueva ruta `/dashboard/orders/[id]/receipt` con `PrintButton` y namespace `receipt`. Incidente: faltaba `SUPABASE_SERVICE_ROLE_KEY` en Vercel Production (ya cargada); Stripe en vivo conectado. |
 | 2026-12-16 | **Emails con Resend y courier Quiqup** (rama `dev`, sin commitear; Stripe del 2026-11-26 commiteado en `a3dfb7a`). Emails: `lib/email/layout.ts` (HTML en/ar con RTL), `send.ts` (API de Resend, tag `platform: uae_resell`, idempotency), `order-emails.ts` (`notifyOrderEvent` desde `recordOrderEvent`, `notifyDeliveryQuote`, `notifyOfferEvent`); logo `/api/brand/email-logo`; vista previa `/api/email-preview` (solo dev); plantillas de auth en `supabase/templates/` con `pnpm emails:auth` y SMTP de Resend; `signUpWithEmail` guarda `locale`. Quiqup: migración `018_courier_providers.sql` (sin aplicar), `lib/couriers/quiqup.ts`, webhook `/api/quiqup/webhook`, `opsBookQuiqup` y botón en ops, seguimiento para el comprador, cancelación al reembolsar. Variables `RESEND_*`/`EMAIL_*`/`QUIQUP_*`. Plan `docs/PLAN_DRIVER_HUB.md` (sin código). Riesgo: Quiqup dice no soportar marketplaces P2P. |
+| 2026-12-17 | **Delivery portal de ops** (rama `dev`, sin commitear; emails y Quiqup commiteados en `68204b5`). Ruta `/ops/deliveries` con tablero de entregas courier en 5 columnas, totales y alertas de atraso (12 h sin courier, retiro vencido); `listDeliveriesForOps()`, `DeliveryLane`, `OpsDelivery` en `lib/db/ops-queries.ts`; componentes `DeliveryCard` y `OpsNav` (en el layout de ops); i18n `ops.nav` y `ops.portal` en en y ar. Variables `RESEND_API_KEY`/`EMAIL_FROM`/`EMAIL_REPLY_TO` en Vercel, SMTP de Supabase con Resend y migración 018 aplicada en el remoto. Planes (ya en `68204b5`): nuevo `docs/PLAN_DELIVERY_PRICING.md`; `PLAN_DRIVER_HUB.md` renombrado a "portal de repartidores (Delivery portal)". |

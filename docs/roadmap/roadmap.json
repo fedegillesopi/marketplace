@@ -185,7 +185,6 @@
       "id": "email",
       "blockedBy": [],
       "missing": [
-        "Add `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_REPLY_TO` in Vercel.",
         "Outbid email for auctions."
       ],
       "order": 6,
@@ -199,7 +198,8 @@
         "Offer emails: new offer, counteroffer, declined.",
         "Delivery quote ready email.",
         "Every email is tagged `platform: uae_resell` in Resend.",
-        "Supabase sends its auth emails through Resend with the UAE Resell templates (set up 2026-12-17)."
+        "Supabase sends its auth emails through Resend with the UAE Resell templates (set up 2026-12-17).",
+        "App email variables set in Vercel (sender and reply-to info@uaeresell.com)."
       ],
       "howToTest": [
         "Sign up with a new email on uaeresell.com and once on `/ar`: the email comes from noreply@uaeresell.com with the UAE Resell header, in the right language.",
@@ -300,6 +300,25 @@
         }
       ],
       "refs": "migration 018 (applied) · branch dev"
+    },
+    {
+      "id": "delivery-portal-admin",
+      "phase": "p2",
+      "order": 4.55,
+      "title": "Delivery portal for admins (first layout)",
+      "status": "in_progress",
+      "summary": "A board in the operations panel with every courier delivery by stage: needs a courier, pickup scheduled, in transit, problems and delivered in the last 7 days. It shows who handles each one (Quiqup, manual, later our own drivers) and flags late ones.",
+      "howToTest": [
+        "Sign in as an admin and open `/ops/deliveries` (also in the new tab bar at the top of `/ops`).",
+        "A paid courier order with no courier shows under Needs a courier; after 12 hours it gets a Late badge.",
+        "Book it with Quiqup or schedule the pickup: it moves to Pickup scheduled, with the provider badge.",
+        "Tap a card to open the order in operations."
+      ],
+      "missing": [
+        "A Drivers tab to review and approve our own drivers (comes with the driver sign-up).",
+        "Assigning a job to one of our drivers from the board."
+      ],
+      "refs": "branch dev · not committed yet"
     },
     {
       "id": "driver-hub",
@@ -594,6 +613,13 @@
     }
   ],
   "log": [
+    {
+      "id": "2026-12-17-portal",
+      "date": "2026-12-17",
+      "order": 2,
+      "title": "First layout of the delivery portal for admins",
+      "detail": "Board of courier deliveries by stage with provider and late alerts at /ops/deliveries. App emails now active with info@uaeresell.com."
+    },
     {
       "id": "2026-12-17-pricing",
       "date": "2026-12-17",

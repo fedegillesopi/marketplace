@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getAdminUserId } from "@/lib/auth/admin";
+import { OpsNav } from "@/components/ops/ops-nav";
 
 export default async function OpsLayout({
   children,
@@ -8,5 +9,10 @@ export default async function OpsLayout({
 }) {
   const adminId = await getAdminUserId();
   if (!adminId) notFound();
-  return <>{children}</>;
+  return (
+    <>
+      <OpsNav />
+      {children}
+    </>
+  );
 }

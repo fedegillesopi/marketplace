@@ -122,3 +122,79 @@ export async function listPendingQuotes(): Promise<OpsOrder[]> {
   }
   return (data || []) as unknown as OpsOrder[];
 }
+
+export type DeliveryLane = "needs_courier" | "scheduled" | "in_transit" | "problems" | "delivered";
+
+export type OpsDelivery = OpsOrder & {
+  delivery: OrderDelivery | null;
+  lane: DeliveryLane;
+  late: boolean;
+};
+
+const LATE_ASSIGN_HOURS = 12;
+
+function laneFor(order: OpsOrder, delivery: OrderDelivery | null): DeliveryLane {
+  if (order.status === "delivered" || order.status === "completed") return "delivered";
+  if (
+    order.status === "delivery_failed" ||
+    order.status === "disputed" ||
+    ["collection_failed", "on_hold", "delivery_failed"].includes(delivery?.courier_state ?? "")
+  ) {
+    return "problems";
+  }
+  if (order.status === "picked_up" || order.status === "out_for_delivery") return "in_transit";
+  if (order.status === "awaiting_pickup") return "scheduled";
+  return "needs_courier";
+}
+
+export async function listDeliveriesForOps(): Promise<OpsDelivery[]> {
+  const db = createAdminClient();
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+
+  const [{ data: open, error }, { data: recent }] = await Promise.all([
+    db
+      .from("orders")
+      .select(ORDER_DETAILS)
+      .eq("delivery_method", "courier")
+      .in("status", ["paid", "awaiting_pickup", "picked_up", "out_for_delivery", "delivery_failed", "disputed"])
+      .order("paid_at", { ascending: true })
+      .limit(300),
+    db
+      .from("orders")
+      .select(ORDER_DETAILS)
+      .eq("delivery_method", "courier")
+      .in("status", ["delivered", "completed"])
+      .gte("delivered_at", since)
+      .order("delivered_at", { ascending: false })
+      .limit(50),
+  ]);
+  if (error) {
+    console.error("listDeliveriesForOps error:", error);
+    return [];
+  }
+
+  const orders = [...((open || []) as unknown as OpsOrder[]), ...((recent || []) as unknown as OpsOrder[])];
+  if (orders.length === 0) return [];
+
+  const { data: deliveries } = await db
+    .from("order_deliveries")
+    .select("*")
+    .in("order_id", orders.map((order) => order.id));
+  const byOrder = new Map(
+    ((deliveries || []) as OrderDelivery[]).map((delivery) => [delivery.order_id, delivery]),
+  );
+
+  const now = Date.now();
+  return orders.map((order) => {
+    const delivery = byOrder.get(order.id) ?? null;
+    const lane = laneFor(order, delivery);
+    const late =
+      (lane === "needs_courier" &&
+        Boolean(order.paid_at) &&
+        now - new Date(order.paid_at as string).getTime() > LATE_ASSIGN_HOURS * 3_600_000) ||
+      (lane === "scheduled" &&
+        Boolean(order.courier_pickup_at) &&
+        new Date(order.courier_pickup_at as string).getTime() < now);
+    return { ...order, delivery, lane, late };
+  });
+}

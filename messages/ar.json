@@ -338,7 +338,50 @@
     "bookQuiqupHint": "ينشئ الشحنة في Quiqup: الاستلام من عنوان البائع والتسليم للمشتري. تتحدث الحالات تلقائيًا.",
     "quiqupBooked": "محجوز مع Quiqup ({id})",
     "quiqupState": "حالة Quiqup: {state}",
-    "trackShipment": "فتح تتبع Quiqup"
+    "trackShipment": "فتح تتبع Quiqup",
+    "nav": {
+      "label": "العمليات",
+      "orders": "الطلبات",
+      "deliveries": "بوابة التوصيل",
+      "drivers": "المندوبون",
+      "soon": "قريبًا"
+    },
+    "portal": {
+      "title": "بوابة التوصيل",
+      "subtitle": "كل عمليات التوصيل بالمندوب ومن يتولاها. عيّن مندوبًا للطلبات الجديدة وتابع المتأخرة.",
+      "late": "متأخر",
+      "pickupOverdue": "تأخر الاستلام",
+      "lateTotal": "متأخرة",
+      "activeQuiqup": "مع Quiqup",
+      "activeManual": "يدويًا",
+      "driversSoon": "مندوبونا قريبًا",
+      "unassigned": "بدون مندوب",
+      "unknownArea": "المنطقة غير محددة",
+      "leaveAtDoor": "الترك عند الباب",
+      "pickupAt": "الاستلام {date}",
+      "paidAgo": "دُفع {time}",
+      "deliveredAgo": "سُلّم {time}",
+      "emptyLane": "لا شيء هنا",
+      "providers": {
+        "quiqup": "Quiqup",
+        "manual": "يدوي",
+        "driver": "مندوب خاص"
+      },
+      "lanes": {
+        "needs_courier": "بحاجة إلى مندوب",
+        "scheduled": "تم تحديد الاستلام",
+        "in_transit": "في الطريق",
+        "problems": "مشاكل",
+        "delivered": "تم التسليم (7 أيام)"
+      },
+      "laneHints": {
+        "needs_courier": "مدفوع بدون مندوب. يُعتبر متأخرًا بعد 12 ساعة.",
+        "scheduled": "تم حجز المندوب بانتظار الاستلام.",
+        "in_transit": "تم الاستلام أو في طريقه للتسليم.",
+        "problems": "توصيلات فاشلة ونزاعات ومشاكل المندوب.",
+        "delivered": "سُلّمت خلال آخر 7 أيام."
+      }
+    }
   },
   "chat": {
     "unknownUser": "مستخدم",

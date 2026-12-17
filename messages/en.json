@@ -371,7 +371,50 @@
     "bookQuiqupHint": "Creates the shipment in Quiqup: pickup at the seller's address, delivery to the buyer. Statuses update by themselves.",
     "quiqupBooked": "Booked with Quiqup ({id})",
     "quiqupState": "Quiqup status: {state}",
-    "trackShipment": "Open Quiqup tracking"
+    "trackShipment": "Open Quiqup tracking",
+    "nav": {
+      "label": "Operations",
+      "orders": "Orders",
+      "deliveries": "Delivery portal",
+      "drivers": "Drivers",
+      "soon": "Soon"
+    },
+    "portal": {
+      "title": "Delivery portal",
+      "subtitle": "Every courier delivery and who is handling it. Assign a courier to new orders and keep an eye on the late ones.",
+      "late": "Late",
+      "pickupOverdue": "Pickup overdue",
+      "lateTotal": "Late",
+      "activeQuiqup": "With Quiqup",
+      "activeManual": "Handled by hand",
+      "driversSoon": "Own drivers coming soon",
+      "unassigned": "No courier",
+      "unknownArea": "Area not set",
+      "leaveAtDoor": "Leave at door",
+      "pickupAt": "Pickup {date}",
+      "paidAgo": "Paid {time}",
+      "deliveredAgo": "Delivered {time}",
+      "emptyLane": "Nothing here",
+      "providers": {
+        "quiqup": "Quiqup",
+        "manual": "Manual",
+        "driver": "Own driver"
+      },
+      "lanes": {
+        "needs_courier": "Needs a courier",
+        "scheduled": "Pickup scheduled",
+        "in_transit": "In transit",
+        "problems": "Problems",
+        "delivered": "Delivered (7 days)"
+      },
+      "laneHints": {
+        "needs_courier": "Paid, no courier yet. Late after 12 hours.",
+        "scheduled": "Courier booked, waiting to collect.",
+        "in_transit": "Collected or out for delivery.",
+        "problems": "Failed deliveries, disputes and courier issues.",
+        "delivered": "Delivered in the last 7 days."
+      }
+    }
   },
   "auction": {
     "ended": "Ended",
