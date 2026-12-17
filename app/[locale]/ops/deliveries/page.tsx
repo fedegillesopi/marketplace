@@ -51,8 +51,8 @@ export default async function OpsDeliveriesPage() {
         </div>
       </section>
 
-      <section className="-mx-4 overflow-x-auto px-4 pb-2">
-        <div className="grid min-w-[1100px] grid-cols-5 gap-3">
+      <section>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
           {LANES.map((lane) => (
             <div key={lane} className="flex flex-col gap-3 rounded-2 bg-sand/50 p-3">
               <div className="flex items-center gap-2">

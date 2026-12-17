@@ -122,7 +122,7 @@
       "order": 2,
       "phase": "p1",
       "status": "in_progress",
-      "summary": "Stripe live keys are connected in production. We are testing with real money and small amounts.",
+      "summary": "Stripe live keys and the webhook are set up in production. Payments, payouts and refunds are tagged as UAE Resell, sellers are paid out daily, and paid orders have a receipt. A full real purchase still has to be run.",
       "title": "End-to-end purchase with Stripe",
       "howToTest": [
         "List a product for about AED 5 with Allow in-person pickup.",
@@ -295,8 +295,12 @@
           "fix": "confirm with the Quiqup account manager that they collect from seller addresses under our merchant account, and get the rate card and Dubai cut-off times."
         },
         {
-          "what": "No Quiqup API credentials yet",
-          "fix": "create a staging key in Quiqdash (Organization → API keys) and a webhook subscription; email apisupport@quiqup.com if needed."
+          "what": "No API key or webhook yet: the API keys section isn't visible in Quiqdash",
+          "fix": "create a team in Quiqdash (Create Team), then look for API keys and webhooks under Account, Integrations or the old dashboard; if not there, ask apisupport@quiqup.com."
+        },
+        {
+          "what": "No payment card on the Quiqup account",
+          "fix": "add a card in Quiqdash; until then orders stay pending and are never collected."
         }
       ],
       "refs": "migration 018 (applied) · branch dev"
@@ -318,7 +322,7 @@
         "A Drivers tab to review and approve our own drivers (comes with the driver sign-up).",
         "Assigning a job to one of our drivers from the board."
       ],
-      "refs": "branch dev · not committed yet"
+      "refs": "How it works: https://claude.ai/artifact/4mXk94sTpLmtYWxrgkizQ2 · branch dev"
     },
     {
       "id": "driver-hub",
