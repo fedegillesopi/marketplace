@@ -94,7 +94,7 @@ export async function makeOffer(conversationId: string, rawAmount: number) {
   const user = await currentUser();
   if (!user) return { error: "Unauthorized" };
 
-  if (!checkRateLimit(`offer:${user.id}`, 10, 60000)) {
+  if (!(await checkRateLimit(`offer:${user.id}`, 10, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 
@@ -228,6 +228,9 @@ export async function respondToOffer(
       if (error || !counter) return { error: "Could not send the counteroffer" };
       await notifyOfferSafely(counter as Offer, "countered");
     } else {
+      if (!(await close("accepted")))
+        return { error: "This offer is no longer open" };
+
       const created = await createPendingOrder({
         listingId: offer.listing_id,
         buyerId: offer.buyer_id,
@@ -241,15 +244,28 @@ export async function respondToOffer(
         },
         note: "Offer accepted",
       });
-      if ("error" in created) return { error: created.error };
-
-      if (!(await close("accepted", { order_id: created.order.id }))) {
-        await admin
-          .from("orders")
-          .update({ status: "cancelled" })
-          .eq("id", created.order.id);
-        return { error: "This offer is no longer open" };
+      if ("error" in created) {
+        const { error: revertError } = await admin
+          .from("offers")
+          .update({ status: "pending", responded_at: null })
+          .eq("id", offer.id)
+          .eq("status", "accepted")
+          .is("order_id", null);
+        if (revertError) {
+          await admin
+            .from("offers")
+            .update({ status: "expired" })
+            .eq("id", offer.id)
+            .eq("status", "accepted")
+            .is("order_id", null);
+        }
+        return { error: created.error };
       }
+
+      await admin
+        .from("offers")
+        .update({ order_id: created.order.id })
+        .eq("id", offer.id);
       await admin
         .from("listings")
         .update({ status: "reserved" })

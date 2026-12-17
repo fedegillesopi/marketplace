@@ -10,7 +10,8 @@ import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { OrderActions } from "@/components/ops/order-actions";
 import { DeliveryActions } from "@/components/ops/delivery-actions";
-import { quiqupConfigured } from "@/lib/couriers/quiqup";
+import { quiqupCanRebook, quiqupConfigured } from "@/lib/couriers/quiqup";
+import { getAdminUserId } from "@/lib/auth/admin";
 import {
   isRefundable,
   isReleasable,
@@ -20,6 +21,7 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 export default async function OpsOrderPage({ params }: Props) {
+  if (!(await getAdminUserId())) notFound();
   const { id } = await params;
   const result = await getOrderForOps(id);
   if (!result) notFound();
@@ -163,6 +165,7 @@ export default async function OpsOrderPage({ params }: Props) {
               quiqupEnabled={quiqupConfigured()}
               courierOrderId={delivery.courier_order_id}
               courierState={delivery.courier_state}
+              quiqupRebookable={quiqupCanRebook(order.status, delivery.courier_state)}
               trackingUrl={order.courier_tracking_url}
             />
           </CardContent>

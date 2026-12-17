@@ -1,10 +1,21 @@
 "use server";
 
+import { z } from "zod/v4";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { routing } from "@/i18n/routing";
 
-export async function signUpWithEmail(email: string, locale: string = "en") {
-  if (!checkRateLimit(`signup:${email}`, 3, 60000)) {
+const emailSchema = z.email().max(254);
+
+export async function signUpWithEmail(rawEmail: string, rawLocale: string = "en") {
+  const parsedEmail = emailSchema.safeParse(String(rawEmail ?? "").trim().toLowerCase());
+  if (!parsedEmail.success) return { error: "Enter a valid email" };
+  const email = parsedEmail.data;
+  const locale = (routing.locales as readonly string[]).includes(rawLocale)
+    ? rawLocale
+    : routing.defaultLocale;
+
+  if (!(await checkRateLimit(`signup:${email}`, 3, 60000))) {
     return { error: "Too many attempts. Please try again later." };
   }
 
@@ -14,25 +25,21 @@ export async function signUpWithEmail(email: string, locale: string = "en") {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-  const { data, error } = await supabase.auth.signUp({
+  const { error } = await supabase.auth.signUp({
     email,
     password: tempPassword,
     options: {
       emailRedirectTo: `${siteUrl}/${locale}/auth/callback`,
-      data: { locale: locale === "ar" ? "ar" : "en" },
+      data: { locale },
     },
   });
 
   if (error) {
     const msg = typeof error === "string" ? error : error.message ?? "";
     if (msg.toLowerCase().includes("already registered")) {
-      return { exists: true };
+      return { success: true };
     }
     return { error: msg };
-  }
-
-  if (!data.user || (Array.isArray(data.user.identities) && data.user.identities.length === 0)) {
-    return { exists: true };
   }
 
   return { success: true };

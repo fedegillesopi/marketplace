@@ -27,7 +27,7 @@ export async function placeBid(input: z.infer<typeof bidSchema>) {
 
   if (!user) return { error: "Unauthorized" };
 
-  if (!checkRateLimit(`bid:${user.id}`, 20, 60000)) {
+  if (!(await checkRateLimit(`bid:${user.id}`, 20, 60000))) {
     return { error: "Too many bids. Please wait a moment." };
   }
 

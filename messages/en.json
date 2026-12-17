@@ -368,6 +368,7 @@
     },
     "pendingQuotes": "Delivery quotes to prepare",
     "bookQuiqup": "Book with Quiqup",
+    "rebookQuiqup": "Book again with Quiqup",
     "bookQuiqupHint": "Creates the shipment in Quiqup: pickup at the seller's address, delivery to the buyer. Statuses update by themselves.",
     "quiqupBooked": "Booked with Quiqup ({id})",
     "quiqupState": "Quiqup status: {state}",

@@ -335,6 +335,7 @@
     },
     "pendingQuotes": "أسعار توصيل بانتظار التجهيز",
     "bookQuiqup": "احجز مع Quiqup",
+    "rebookQuiqup": "احجز مرة أخرى مع Quiqup",
     "bookQuiqupHint": "ينشئ الشحنة في Quiqup: الاستلام من عنوان البائع والتسليم للمشتري. تتحدث الحالات تلقائيًا.",
     "quiqupBooked": "محجوز مع Quiqup ({id})",
     "quiqupState": "حالة Quiqup: {state}",
