@@ -6,6 +6,7 @@ type Copy = Omit<EmailContent, "locale"> & { subject: string };
 type Template = { name: string; en: Copy; ar: Copy };
 
 const URL = "{{ .ConfirmationURL }}";
+const CONFIRM_URL = "{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email";
 
 const templates: Template[] = [
   {
@@ -15,7 +16,7 @@ const templates: Template[] = [
       preheader: "One click to finish creating your account.",
       title: "Confirm your email",
       paragraphs: ["Thanks for joining UAE Resell. Confirm your email to finish creating your account and start buying and selling in Dubai."],
-      button: { label: "Confirm email", url: URL },
+      button: { label: "Confirm email", url: CONFIRM_URL },
       footnote: "If you didn't create an account, you can ignore this email.",
     },
     ar: {
@@ -23,7 +24,7 @@ const templates: Template[] = [
       preheader: "نقرة واحدة لإكمال إنشاء حسابك.",
       title: "أكّد بريدك الإلكتروني",
       paragraphs: ["شكرًا لانضمامك إلى UAE Resell. أكّد بريدك الإلكتروني لإكمال إنشاء حسابك والبدء في البيع والشراء في دبي."],
-      button: { label: "تأكيد البريد", url: URL },
+      button: { label: "تأكيد البريد", url: CONFIRM_URL },
       footnote: "إذا لم تنشئ حسابًا، يمكنك تجاهل هذه الرسالة.",
     },
   },

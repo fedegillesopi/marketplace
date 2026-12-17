@@ -14,6 +14,15 @@ Quiqup cubre los envíos estándar; los conductores propios cubren lo que Quiqup
 
 Precio de cada envío y parte del conductor: ver `docs/PLAN_DELIVERY_PRICING.md`.
 
+## Cuentas de conductores (propuesta, 2026-12-17)
+
+- El conductor es un usuario normal de UAE Resell: mismo signup, login y Supabase Auth. Lo que lo hace conductor es su fila en `drivers`.
+- Entrada: landing pública `/drivers` ("Drive with UAE Resell") → `/drivers/apply`. Sin cuenta, se registra ahí con el signup de siempre y sigue a la solicitud; con cuenta, inicia sesión y completa.
+- Sigue pudiendo comprar y vender como cualquier usuario.
+- El menú lateral suma el grupo "Driving" (trabajos, ganancias, documentos) solo si tiene fila en `drivers`, como Operations para admins. Antes de `approved` solo ve el estado de la solicitud y los documentos pendientes; el tablero aparece al aprobarse y se oculta si está pausado o con documentos vencidos.
+- No puede tomar el envío de una orden donde es comprador o vendedor. Ve dirección y teléfono solo del trabajo aceptado y mientras dura.
+- Una cuenta = un conductor. Agrupar conductores bajo una empresa (flota) queda para después.
+
 ## Qué construimos
 
 ### 1. Alta del conductor (`/drivers/apply`)
