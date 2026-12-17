@@ -13,6 +13,7 @@ import {
 } from "@/lib/marketplace";
 import type { Offer } from "@/lib/db/types";
 import { notifyOfferEvent } from "@/lib/email/order-emails";
+import { isRestrictedBuyer, restrictedError } from "@/lib/auctions/strikes";
 
 const amountSchema = z.coerce.number().positive().max(10_000_000);
 
@@ -35,6 +36,7 @@ type ListingForOffer = {
 
 async function loadOfferableListing(
   listingId: string,
+  sellerId: string,
 ): Promise<ListingForOffer | { error: string }> {
   const admin = createAdminClient();
   const { data: listing } = await admin
@@ -46,6 +48,8 @@ async function loadOfferableListing(
     .single();
 
   if (!listing || listing.status !== "active")
+    return { error: "This product is no longer available" };
+  if (listing.user_id !== sellerId)
     return { error: "This product is no longer available" };
   if (listing.sale_format === "auction")
     return { error: "Offers are not available on auctions" };
@@ -90,8 +94,9 @@ function expiresAt() {
 export async function makeOffer(conversationId: string, rawAmount: number) {
   const user = await currentUser();
   if (!user) return { error: "Unauthorized" };
+  if (await isRestrictedBuyer(user.id)) return restrictedError();
 
-  if (!checkRateLimit(`offer:${user.id}`, 10, 60000)) {
+  if (!(await checkRateLimit(`offer:${user.id}`, 10, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 
@@ -106,7 +111,7 @@ export async function makeOffer(conversationId: string, rawAmount: number) {
     return { error: "Only the buyer can start an offer" };
   }
 
-  const listing = await loadOfferableListing(conversation.listing_id);
+  const listing = await loadOfferableListing(conversation.listing_id, conversation.seller_id);
   if ("error" in listing) return listing;
 
   const amount = validateAmount(rawAmount, listing);
@@ -167,6 +172,13 @@ export async function respondToOffer(
   if (!offer || (offer.buyer_id !== user.id && offer.seller_id !== user.id)) {
     return { error: "Offer not found" };
   }
+  if (
+    offer.buyer_id === user.id &&
+    parsed.data.action !== "decline" &&
+    (await isRestrictedBuyer(user.id))
+  ) {
+    return restrictedError();
+  }
   if (offer.proposed_by === user.id)
     return { error: "Wait for the other person to respond" };
   if (offer.status !== "pending")
@@ -199,7 +211,7 @@ export async function respondToOffer(
       return { error: "This offer is no longer open" };
     await notifyOfferSafely(offer, "declined");
   } else {
-    const listing = await loadOfferableListing(offer.listing_id);
+    const listing = await loadOfferableListing(offer.listing_id, offer.seller_id);
     if ("error" in listing) return listing;
 
     if (parsed.data.action === "counter") {
@@ -225,6 +237,9 @@ export async function respondToOffer(
       if (error || !counter) return { error: "Could not send the counteroffer" };
       await notifyOfferSafely(counter as Offer, "countered");
     } else {
+      if (!(await close("accepted")))
+        return { error: "This offer is no longer open" };
+
       const created = await createPendingOrder({
         listingId: offer.listing_id,
         buyerId: offer.buyer_id,
@@ -238,15 +253,28 @@ export async function respondToOffer(
         },
         note: "Offer accepted",
       });
-      if ("error" in created) return { error: created.error };
-
-      if (!(await close("accepted", { order_id: created.order.id }))) {
-        await admin
-          .from("orders")
-          .update({ status: "cancelled" })
-          .eq("id", created.order.id);
-        return { error: "This offer is no longer open" };
+      if ("error" in created) {
+        const { error: revertError } = await admin
+          .from("offers")
+          .update({ status: "pending", responded_at: null })
+          .eq("id", offer.id)
+          .eq("status", "accepted")
+          .is("order_id", null);
+        if (revertError) {
+          await admin
+            .from("offers")
+            .update({ status: "expired" })
+            .eq("id", offer.id)
+            .eq("status", "accepted")
+            .is("order_id", null);
+        }
+        return { error: created.error };
       }
+
+      await admin
+        .from("offers")
+        .update({ order_id: created.order.id })
+        .eq("id", offer.id);
       await admin
         .from("listings")
         .update({ status: "reserved" })

@@ -90,8 +90,30 @@ export async function transitionOrder(
   if (!data)
     return { ok: false, error: "The order changed. Reload and try again." };
 
+  if (order.status === "disputed" && (to === "completed" || to === "refunded" || to === "cancelled")) {
+    await resolveProblemReport(order.id, to === "completed" ? "released" : "refunded", actor);
+  }
+
   await recordOrderEvent(order.id, order.status, to, actor, options.note);
   return { ok: true };
+}
+
+async function resolveProblemReport(
+  orderId: string,
+  resolution: "released" | "refunded",
+  actor: Actor,
+) {
+  const { error } = await createAdminClient()
+    .from("order_problem_reports")
+    .update({
+      status: "resolved",
+      resolution,
+      resolved_at: new Date().toISOString(),
+      resolved_by: actor.id,
+    })
+    .eq("order_id", orderId)
+    .eq("status", "open");
+  if (error) console.error("resolveProblemReport error:", orderId, error);
 }
 
 async function payoutHoldHours(sellerId: string): Promise<number> {
@@ -116,6 +138,12 @@ export async function releaseOrderPayout(
       ok: false,
       error: "Only delivered or disputed orders can be released.",
     };
+  }
+  if (order.released_at || order.stripe_transfer_id) {
+    return { ok: false, error: "The seller has already been paid." };
+  }
+  if (order.stripe_refund_id) {
+    return { ok: false, error: "This order has been refunded." };
   }
   if (!order.stripe_charge_id) {
     return { ok: false, error: "The order has no captured charge." };
@@ -144,30 +172,64 @@ export async function releaseOrderPayout(
     };
   }
 
-  const transfer = await stripe.transfers.create(
-    {
-      amount: toMinorUnits(Number(order.seller_amount)),
-      currency: "aed",
-      destination: seller.stripe_account_id,
-      source_transaction: order.stripe_charge_id,
-      transfer_group: order.id,
-      description: `UAE Resell payout ${orderReference(order.id)}`,
-      metadata: platformMetadata({
-        order_id: order.id,
-        order_reference: orderReference(order.id),
-        seller_id: order.seller_id,
-      }),
-    },
-    { idempotencyKey: `release-${order.id}` },
-  );
+  const releasedAt = new Date().toISOString();
+  const { data: claimed } = await db
+    .from("orders")
+    .update({ released_at: releasedAt })
+    .eq("id", order.id)
+    .eq("status", order.status)
+    .is("released_at", null)
+    .is("stripe_transfer_id", null)
+    .is("stripe_refund_id", null)
+    .select("id")
+    .maybeSingle();
+  if (!claimed) {
+    return { ok: false, error: "The order changed. Reload and try again." };
+  }
 
-  return transitionOrder(order, "completed", actor, {
-    note: "Payout released",
-    fields: {
-      stripe_transfer_id: transfer.id,
-      released_at: new Date().toISOString(),
-    },
-  });
+  let transferId: string;
+  try {
+    const transfer = await stripe.transfers.create(
+      {
+        amount: toMinorUnits(Number(order.seller_amount)),
+        currency: "aed",
+        destination: seller.stripe_account_id,
+        source_transaction: order.stripe_charge_id,
+        transfer_group: order.id,
+        description: `UAE Resell payout ${orderReference(order.id)}`,
+        metadata: platformMetadata({
+          order_id: order.id,
+          order_reference: orderReference(order.id),
+          seller_id: order.seller_id,
+        }),
+      },
+      { idempotencyKey: `release-${order.id}` },
+    );
+    transferId = transfer.id;
+  } catch (err) {
+    await db
+      .from("orders")
+      .update({ released_at: null })
+      .eq("id", order.id)
+      .eq("released_at", releasedAt)
+      .is("stripe_transfer_id", null);
+    throw err;
+  }
+
+  const { error: saveError } = await db
+    .from("orders")
+    .update({ stripe_transfer_id: transferId })
+    .eq("id", order.id);
+  if (saveError) {
+    console.error("Transfer sent but not saved:", order.id, transferId, saveError);
+  }
+
+  return transitionOrder(
+    { ...order, released_at: releasedAt, stripe_transfer_id: transferId },
+    "completed",
+    actor,
+    { note: "Payout released" },
+  );
 }
 
 export async function refundOrder(
@@ -182,22 +244,57 @@ export async function refundOrder(
   if (!isRefundable(order.status)) {
     return { ok: false, error: "This order can no longer be refunded." };
   }
+  if (order.released_at || order.stripe_transfer_id) {
+    return {
+      ok: false,
+      error: "The seller has already been paid. Handle this refund in Stripe.",
+    };
+  }
+  if (order.stripe_refund_id) {
+    return { ok: false, error: "This order is already being refunded." };
+  }
   if (!order.stripe_payment_intent_id) {
     return { ok: false, error: "The order has no payment to refund." };
   }
 
-  const refund = await getStripe().refunds.create(
-    {
-      payment_intent: order.stripe_payment_intent_id,
-      metadata: platformMetadata({
-        order_id: order.id,
-        order_reference: orderReference(order.id),
-      }),
-    },
-    { idempotencyKey: `refund-${order.id}` },
-  );
+  const db = createAdminClient();
+  const { data: claimed } = await db
+    .from("orders")
+    .update({ stripe_refund_id: "pending" })
+    .eq("id", order.id)
+    .eq("status", order.status)
+    .is("released_at", null)
+    .is("stripe_transfer_id", null)
+    .is("stripe_refund_id", null)
+    .select("id")
+    .maybeSingle();
+  if (!claimed) {
+    return { ok: false, error: "The order changed. Reload and try again." };
+  }
 
-  const fields: Record<string, unknown> = { stripe_refund_id: refund.id };
+  let refundId: string;
+  try {
+    const refund = await getStripe().refunds.create(
+      {
+        payment_intent: order.stripe_payment_intent_id,
+        metadata: platformMetadata({
+          order_id: order.id,
+          order_reference: orderReference(order.id),
+        }),
+      },
+      { idempotencyKey: `refund-${order.id}` },
+    );
+    refundId = refund.id;
+  } catch (err) {
+    await db
+      .from("orders")
+      .update({ stripe_refund_id: null })
+      .eq("id", order.id)
+      .eq("stripe_refund_id", "pending");
+    throw err;
+  }
+
+  const fields: Record<string, unknown> = { stripe_refund_id: refundId };
   if (options.finalStatus === "cancelled")
     fields.cancelled_at = new Date().toISOString();
 
@@ -205,15 +302,17 @@ export async function refundOrder(
     note: options.note,
     fields,
   });
-  if (!result.ok) return result;
-
-  if (order.courier_provider === "quiqup") {
-    const { cancelQuiqupShipment } = await import("@/lib/couriers/quiqup");
-    await cancelQuiqupShipment(order.id);
+  if (!result.ok) {
+    await db
+      .from("orders")
+      .update({ stripe_refund_id: refundId })
+      .eq("id", order.id);
   }
 
+  const { cancelQuiqupShipment } = await import("@/lib/couriers/quiqup");
+  await cancelQuiqupShipment(order.id);
+
   if (options.relistAs) {
-    const db = createAdminClient();
     await db
       .from("listings")
       .update({ status: options.relistAs })

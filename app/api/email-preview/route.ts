@@ -25,6 +25,14 @@ export async function GET(request: Request) {
     return new NextResponse(html, { headers: { "content-type": "text/html; charset=utf-8" } });
   }
 
+  if (name.startsWith("auction_")) {
+    const { previewAuctionEmail } = await import("@/lib/email/auction-emails");
+    const { renderEmail } = await import("@/lib/email/layout");
+    const built = previewAuctionEmail(name, locale);
+    if (!built) return NextResponse.json({ error: "No email for this event" }, { status: 404 });
+    return new NextResponse(renderEmail(built.content), { headers: { "content-type": "text/html; charset=utf-8" } });
+  }
+
   const match = name.match(/^order_([a-z_]+)_(buyer|seller)$/);
   if (match) {
     const { previewOrderEmail } = await import("@/lib/email/order-emails");
@@ -44,6 +52,7 @@ export async function GET(request: Request) {
       currency: "AED",
       status: match[1],
       source: "auction",
+      second_chance: searchParams.get("second_chance") === "1",
       payment_due_at: new Date(now + 86_400_000).toISOString(),
       delivery_method: "courier",
       delivery_area: "jlt",

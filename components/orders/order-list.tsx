@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { OrderStatusBadge } from "./order-status-badge";
 import type { OrderWithDetails } from "@/lib/db/types";
+import { getReportedOrderIds } from "@/lib/db/problem-report-queries";
 
 interface OrderListProps {
   orders: OrderWithDetails[];
@@ -16,6 +17,9 @@ export async function OrderList({
 }: OrderListProps) {
   const t = await getTranslations("orders");
   const format = await getFormatter();
+  const reported = await getReportedOrderIds(
+    orders.filter((order) => order.status === "disputed").map((order) => order.id),
+  );
 
   if (orders.length === 0) {
     return (
@@ -67,7 +71,10 @@ export async function OrderList({
                 <span className="font-semibold text-text-primary">
                   AED {Number(amount).toLocaleString()}
                 </span>
-                <OrderStatusBadge status={order.status} />
+                <OrderStatusBadge
+                  status={order.status}
+                  problemReported={reported.has(order.id)}
+                />
               </div>
             </Link>
           </li>

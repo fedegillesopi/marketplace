@@ -14,7 +14,7 @@ export async function cancelOrder(orderId: string) {
 
   if (!user) return { error: "Unauthorized" };
 
-  if (!checkRateLimit(`cancel-order:${user.id}`, 5, 60000)) {
+  if (!(await checkRateLimit(`cancel-order:${user.id}`, 5, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 

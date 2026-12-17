@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient, createDbClient } from "@/lib/supabase/server";
 import { listingFormSchema } from "@/lib/db/schema";
-import { uploadImage } from "@/lib/supabase/storage";
+import { z } from "zod/v4";
+import {
+  MAX_IMAGE_BYTES,
+  imageObjectName,
+  isAllowedImageType,
+  uploadImage,
+} from "@/lib/supabase/storage";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { MAX_LISTING_IMAGES } from "@/lib/marketplace";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -43,8 +49,18 @@ function splitListingValues(values: ListingFormValues) {
   };
 }
 
-const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const removedImagesSchema = z.array(z.string().trim().min(1).max(1000)).max(MAX_LISTING_IMAGES * 2);
+
+function parseRemovedImages(raw: FormDataEntryValue | null): string[] | null {
+  if (raw === null || raw === "") return [];
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = removedImagesSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
 
 function countImages(files: File[]): number {
   return files.filter((file) => file.size > 0).length;
@@ -67,13 +83,26 @@ async function savePickup(
 
 function validateImage(file: File): string | null {
   if (file.size === 0) return null;
-  if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-    return `Invalid file type "${file.type}". Allowed: JPEG, PNG, WebP`;
+  if (!isAllowedImageType(file.type)) {
+    return "Invalid file type. Allowed: JPEG, PNG, WebP";
   }
-  if (file.size > MAX_IMAGE_SIZE) {
-    return `File "${file.name}" exceeds 5MB limit`;
+  if (file.size > MAX_IMAGE_BYTES) {
+    return "Each image must be 5MB or less";
   }
   return null;
+}
+
+function validateImages(files: File[]): string | null {
+  for (const file of files) {
+    const error = validateImage(file);
+    if (error) return error;
+  }
+  return null;
+}
+
+function imagePath(userId: string, listingId: string, file: File): string {
+  if (!isAllowedImageType(file.type)) throw new Error("Invalid image type");
+  return `${userId}/${listingId}/${imageObjectName(file.type)}`;
 }
 
 export async function createListing(formData: FormData) {
@@ -85,7 +114,7 @@ export async function createListing(formData: FormData) {
 
   if (!user) return { error: "Unauthorized" };
 
-  if (!checkRateLimit(`create:${user.id}`, 5, 60000)) {
+  if (!(await checkRateLimit(`create:${user.id}`, 5, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 
@@ -102,10 +131,14 @@ export async function createListing(formData: FormData) {
     return { error: firstIssue?.message || "Invalid form data" };
   }
 
-  const imageFiles = formData.getAll("images") as File[];
+  const imageFiles = (formData.getAll("images") as File[]).filter(
+    (file) => typeof file === "object" && file.size > 0,
+  );
   if (countImages(imageFiles) > MAX_LISTING_IMAGES) {
     return { error: `You can upload up to ${MAX_LISTING_IMAGES} images` };
   }
+  const imagesError = validateImages(imageFiles);
+  if (imagesError) return { error: imagesError };
 
   const db = await createDbClient();
   const values = splitListingValues(parsed.data);
@@ -139,10 +172,7 @@ export async function createListing(formData: FormData) {
       const file = imageFiles[i];
       if (file.size === 0) continue;
 
-      const validationError = validateImage(file);
-      if (validationError) return { error: validationError };
-
-      const path = `${user.id}/${listing.id}/${i}-${file.name}`;
+      const path = imagePath(user.id, listing.id, file);
       const publicUrl = await uploadImage(file, path);
 
       imageUrls.push({
@@ -175,7 +205,7 @@ export async function updateListing(id: string, formData: FormData) {
 
   if (!user) return { error: "Unauthorized" };
 
-  if (!checkRateLimit(`update:${user.id}`, 10, 60000)) {
+  if (!(await checkRateLimit(`update:${user.id}`, 10, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 
@@ -212,16 +242,23 @@ export async function updateListing(id: string, formData: FormData) {
     ? { ...values.listing, status: undefined, sale_format: current.sale_format, price: current.price }
     : { ...values.listing, status: undefined };
 
-  const removedImagesRaw = formData.get("removedImages") as string | null;
-  const removedCount = removedImagesRaw ? (JSON.parse(removedImagesRaw) as string[]).length : 0;
-  const { count: existingCount } = await db
+  const requestedRemovals = parseRemovedImages(formData.get("removedImages"));
+  if (!requestedRemovals) return { error: "Invalid image list" };
+  const { data: existingImages } = await db
     .from("listing_images")
-    .select("id", { count: "exact", head: true })
+    .select("url")
     .eq("listing_id", id);
-  const newImages = countImages(formData.getAll("images") as File[]);
-  if ((existingCount ?? 0) - removedCount + newImages > MAX_LISTING_IMAGES) {
+  const existingUrls = (existingImages ?? []).map((image) => image.url as string);
+  const removedUrls = existingUrls.filter((url) => requestedRemovals.includes(url));
+  const imageFiles = (formData.getAll("images") as File[]).filter(
+    (file) => typeof file === "object" && file.size > 0,
+  );
+  const newImages = countImages(imageFiles);
+  if (existingUrls.length - removedUrls.length + newImages > MAX_LISTING_IMAGES) {
     return { error: `You can upload up to ${MAX_LISTING_IMAGES} images` };
   }
+  const imagesError = validateImages(imageFiles);
+  if (imagesError) return { error: imagesError };
 
   const { data: updated, error } = await db
     .from("listings")
@@ -248,17 +285,11 @@ export async function updateListing(id: string, formData: FormData) {
     }
   }
 
-  const removedImages = formData.get("removedImages") as string | null;
-  if (removedImages) {
-    const urls: string[] = JSON.parse(removedImages);
-    for (const url of urls) {
-      const path = getStoragePath(url);
-      await db.storage.from("listing-images").remove([path]);
-    }
-    await db.from("listing_images").delete().eq("listing_id", id).in("url", urls);
+  if (removedUrls.length > 0) {
+    await db.from("listing_images").delete().eq("listing_id", id).in("url", removedUrls);
+    await db.storage.from("listing-images").remove(removedUrls.map(getStoragePath));
   }
 
-  const imageFiles = formData.getAll("images") as File[];
   if (imageFiles.length > 0) {
     const imageUrls: { listing_id: string; url: string; order: number }[] = [];
 
@@ -266,10 +297,7 @@ export async function updateListing(id: string, formData: FormData) {
       const file = imageFiles[i];
       if (file.size === 0) continue;
 
-      const validationError = validateImage(file);
-      if (validationError) return { error: validationError };
-
-      const path = `${user.id}/${id}/${Date.now()}-${i}-${file.name}`;
+      const path = imagePath(user.id, id, file);
       const publicUrl = await uploadImage(file, path);
 
       imageUrls.push({
@@ -303,11 +331,19 @@ export async function deleteListing(id: string) {
 
   if (!user) return { error: "Unauthorized" };
 
-  if (!checkRateLimit(`delete:${user.id}`, 5, 60000)) {
+  if (!(await checkRateLimit(`delete:${user.id}`, 5, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 
   const db = await createDbClient();
+
+  const { data: owned } = await db
+    .from("listings")
+    .select("id")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!owned) return { error: "Listing not found" };
 
   const { data: auctions } = await db
     .from("auctions")
@@ -317,24 +353,42 @@ export async function deleteListing(id: string) {
     return { error: "Products with bids cannot be deleted" };
   }
 
+  const { count: orderCount, error: ordersError } = await db
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("listing_id", id);
+  if (ordersError) return { error: "Could not check the orders for this product" };
+  if ((orderCount ?? 0) > 0) {
+    return { error: "Products with orders cannot be deleted" };
+  }
+
   const { data: images } = await db
     .from("listing_images")
     .select("url")
     .eq("listing_id", id);
 
-  if (images && images.length > 0) {
-    const paths = images.map((img) => getStoragePath(img.url));
-    await db.storage.from("listing-images").remove(paths);
-    await db.from("listing_images").delete().eq("listing_id", id);
-  }
-
-  const { error } = await db
+  const { data: deleted, error } = await db
     .from("listings")
     .delete()
     .eq("id", id)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
 
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.code === "23503") {
+      return { error: "Products with orders cannot be deleted" };
+    }
+    return { error: error.message };
+  }
+  if (!deleted) return { error: "Listing not found" };
+
+  if (images && images.length > 0) {
+    const { error: storageError } = await db.storage
+      .from("listing-images")
+      .remove(images.map((img) => getStoragePath(img.url)));
+    if (storageError) console.error("deleteListing storage cleanup error:", storageError);
+  }
 
   revalidatePath("/listings");
   revalidatePath("/dashboard");

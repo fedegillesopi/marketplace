@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { makeOffer } from "@/lib/actions/offers";
+import { STRIKE_WINDOW_DAYS } from "@/lib/marketplace";
 
 interface OfferComposerProps {
   conversationId: string;
@@ -21,6 +22,7 @@ export function OfferComposer({
   onCancel,
 }: OfferComposerProps) {
   const t = useTranslations("offers");
+  const ct = useTranslations("common");
   const [amount, setAmount] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -32,7 +34,11 @@ export function OfferComposer({
         startTransition(async () => {
           const result = await makeOffer(conversationId, Number(amount));
           if ("error" in result && result.error) {
-            toast.error(result.error);
+            toast.error(
+              "code" in result && result.code === "account_restricted"
+                ? ct("accountRestricted", { days: STRIKE_WINDOW_DAYS })
+                : result.error,
+            );
             return;
           }
           setAmount("");

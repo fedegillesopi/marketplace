@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ConversationWithDetails } from "@/lib/db/types";
@@ -12,6 +13,8 @@ type Props = {
 };
 
 export function ChatList({ conversations, currentUserId }: Props) {
+  const t = useTranslations("chat");
+  const locale = useLocale();
   const pathname = usePathname();
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
@@ -32,7 +35,7 @@ export function ChatList({ conversations, currentUserId }: Props) {
               : "bg-muted text-muted-foreground hover:bg-accent",
           )}
         >
-          All
+          {t("all")}
         </button>
         <button
           onClick={() => setFilter("unread")}
@@ -43,9 +46,9 @@ export function ChatList({ conversations, currentUserId }: Props) {
               : "bg-muted text-muted-foreground hover:bg-accent",
           )}
         >
-          Unread
+          {t("unread")}
           {conversations.some((c) => c.unread_count > 0) && (
-            <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-primary-main text-white">
+            <span className="ms-1.5 inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-primary-main text-white">
               {conversations.reduce((a, c) => a + c.unread_count, 0)}
             </span>
           )}
@@ -57,9 +60,7 @@ export function ChatList({ conversations, currentUserId }: Props) {
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4">
             <MessageCircle className="h-10 w-10 mb-2" />
             <p className="text-sm">
-              {filter === "unread"
-                ? "No unread messages"
-                : "No conversations yet"}
+              {filter === "unread" ? t("noUnread") : t("noConversations")}
             </p>
           </div>
         ) : (
@@ -89,11 +90,11 @@ export function ChatList({ conversations, currentUserId }: Props) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-sm truncate">
-                          {conversation.other_user.full_name || "Unknown"}
+                          {conversation.other_user.full_name || t("unknownUser")}
                         </span>
                         {conversation.last_message && (
                           <span className="text-xs text-muted-foreground whitespace-nowrap">
-                            {formatTime(conversation.last_message.created_at)}
+                            {formatTime(conversation.last_message.created_at, locale, t)}
                           </span>
                         )}
                       </div>
@@ -101,7 +102,7 @@ export function ChatList({ conversations, currentUserId }: Props) {
                         {conversation.listing.title}
                       </p>
                       <p className="text-sm truncate mt-0.5">
-                        {conversation.last_message?.content || "No messages yet"}
+                        {conversation.last_message?.content || t("noMessages")}
                       </p>
                     </div>
                     {conversation.unread_count > 0 && (
@@ -120,16 +121,20 @@ export function ChatList({ conversations, currentUserId }: Props) {
   );
 }
 
-function formatTime(dateStr: string): string {
+function formatTime(
+  dateStr: string,
+  locale: string,
+  t: ReturnType<typeof useTranslations<"chat">>,
+): string {
   const date = new Date(dateStr);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffDays = Math.floor(diffMs / 86400000);
 
   if (diffDays === 0) {
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   }
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString([], { day: "numeric", month: "short" });
+  if (diffDays === 1) return t("yesterday");
+  if (diffDays < 7) return t("daysAgo", { days: diffDays });
+  return date.toLocaleDateString(locale, { day: "numeric", month: "short" });
 }

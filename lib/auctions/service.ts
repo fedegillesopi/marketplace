@@ -4,9 +4,25 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AUCTION_PAYMENT_HOURS } from "@/lib/marketplace";
 import { createPendingOrder, expireOpenCheckout } from "@/lib/orders/create";
 import { releaseOrderPayout, transitionOrder } from "@/lib/orders/service";
+import {
+  notifyAuctionEndedSeller,
+  notifyOutbidEvents,
+  type AuctionEndResult,
+} from "@/lib/email/auction-emails";
 import type { Auction, Order } from "@/lib/db/types";
 
 const SYSTEM = { id: null, role: "system" as const };
+
+async function safeNotifySellerEnded(
+  auctionId: string,
+  result: AuctionEndResult,
+) {
+  try {
+    await notifyAuctionEndedSeller(auctionId, result);
+  } catch (err) {
+    console.error("notifyAuctionEndedSeller failed:", auctionId, err);
+  }
+}
 
 type AuctionConfig = {
   startingPrice: number;
@@ -138,6 +154,7 @@ export async function closeAuction(
     .update({ status: "ended" })
     .eq("id", auction.id)
     .eq("status", "live")
+    .lte("ends_at", new Date().toISOString())
     .select("*")
     .maybeSingle();
   if (!closed) return;
@@ -160,15 +177,14 @@ export async function closeAuction(
     Number(priv.leader_max) >= Number(priv.reserve_price);
 
   if (!priv?.leader_id || !reserveMet) {
-    await db
-      .from("auctions")
-      .update({ result: priv?.leader_id ? "reserve_not_met" : "no_bids" })
-      .eq("id", auction.id);
+    const result = priv?.leader_id ? "reserve_not_met" : "no_bids";
+    await db.from("auctions").update({ result }).eq("id", auction.id);
     await db
       .from("listings")
       .update({ status: "expired" })
       .eq("id", listing.id)
       .eq("status", "active");
+    await safeNotifySellerEnded(auction.id, result);
     return;
   }
 
@@ -187,6 +203,7 @@ async function awardAuction(
   winnerId: string,
   price: number,
   note: string,
+  secondChance = false,
 ): Promise<boolean> {
   const db = createAdminClient();
   const created = await createPendingOrder({
@@ -198,6 +215,7 @@ async function awardAuction(
     paymentDueAt: new Date(Date.now() + AUCTION_PAYMENT_HOURS * 3_600_000),
     actor: SYSTEM,
     note,
+    secondChance,
   });
 
   if ("error" in created) {
@@ -253,7 +271,7 @@ export async function expireUnpaidOrders(limit = 50) {
       });
       if (!result.ok) continue;
 
-      if (order.source !== "buy_now") {
+      if (order.source !== "buy_now" && !order.second_chance) {
         await db.from("user_strikes").insert({
           user_id: order.buyer_id,
           reason: order.source === "auction" ? "unpaid_auction" : "unpaid_offer",
@@ -300,6 +318,7 @@ async function offerToNextBidder(failed: Order) {
       .update({ status: "expired" })
       .eq("id", failed.listing_id)
       .eq("status", "reserved");
+    if (auction) await safeNotifySellerEnded(auction.id, "unpaid");
   };
 
   if (!auction) return markUnpaid();
@@ -351,6 +370,7 @@ async function offerToNextBidder(failed: Order) {
     runnerUp.bidder_id,
     Number(runnerUp.max_amount),
     "Second chance: the winning bidder did not pay",
+    true,
   );
   if (!awarded) await markUnpaid();
 }
@@ -384,7 +404,13 @@ export async function runMarketplaceMaintenance() {
   const closed = await closeDueAuctions();
   const expired = await expireUnpaidOrders();
   const released = await releaseDueOrders();
-  return { closed, expired, released };
+  let outbidNotified = 0;
+  try {
+    outbidNotified = await notifyOutbidEvents();
+  } catch (err) {
+    console.error("notifyOutbidEvents failed:", err);
+  }
+  return { closed, expired, released, outbidNotified };
 }
 
 export async function runPageMaintenance(scope: "all" | "orders" = "all") {
