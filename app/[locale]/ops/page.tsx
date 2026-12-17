@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { getAdminUserId } from "@/lib/auth/admin";
 import { Link } from "@/i18n/navigation";
 import { listOrdersForOps, listPendingQuotes } from "@/lib/db/ops-queries";
 import { OrderList } from "@/components/orders/order-list";
@@ -8,6 +10,7 @@ import { cn } from "@/lib/utils";
 type Props = { searchParams: Promise<{ status?: string }> };
 
 export default async function OpsPage({ searchParams }: Props) {
+  if (!(await getAdminUserId())) notFound();
   const { status } = await searchParams;
   const current = ORDER_STATUSES.includes(status as OrderStatus)
     ? (status as OrderStatus)

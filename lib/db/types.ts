@@ -1,4 +1,5 @@
 import type { OrderActorRole, OrderStatus } from "@/lib/orders/status";
+import type { ProblemReason } from "@/lib/orders/problem-reports";
 import type {
   DELIVERY_METHODS,
   DUBAI_AREAS,
@@ -177,6 +178,7 @@ export interface Order {
   currency: Currency;
   status: OrderStatus;
   source: "buy_now" | "auction" | "offer";
+  second_chance: boolean;
   payment_due_at: string | null;
   delivery_method: DeliveryMethod | null;
   delivery_area: string | null;
@@ -192,6 +194,7 @@ export interface Order {
   delivered_at: string | null;
   release_after: string | null;
   released_at: string | null;
+  buyer_confirmed_at?: string | null;
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
@@ -219,6 +222,25 @@ export interface OrderDelivery {
   updated_at: string;
 }
 
+export interface OrderProblemReport {
+  id: string;
+  order_id: string;
+  buyer_id: string;
+  seller_id: string;
+  reason: ProblemReason;
+  description: string;
+  photo_paths: string[];
+  status: "open" | "resolved";
+  seller_response: string | null;
+  seller_responded_at: string | null;
+  resolution: "released" | "refunded" | null;
+  resolution_note: string | null;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface OrderEvent {
   id: string;
   order_id: string;
@@ -234,3 +256,23 @@ export type OrderWithDetails = Order & {
   buyer: { id: string; full_name: string | null } | null;
   seller: { id: string; full_name: string | null } | null;
 };
+
+export interface OrderRating {
+  id: string;
+  order_id: string;
+  rater_id: string;
+  ratee_id: string;
+  rater_role: "buyer" | "seller";
+  stars: number;
+  comment: string | null;
+  created_at: string;
+}
+
+export interface RatingSummary {
+  average: number | null;
+  count: number;
+}
+
+export interface PublicRating extends OrderRating {
+  rater: { full_name: string | null } | null;
+}

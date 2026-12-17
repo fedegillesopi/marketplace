@@ -1,6 +1,10 @@
+import "server-only";
+
+import { createAdminClient } from "@/lib/supabase/admin";
+
 const rateMap = new Map<string, { count: number; resetAt: number }>();
 
-export function checkRateLimit(key: string, maxRequests: number = 10, windowMs: number = 60000): boolean {
+function checkMemoryRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
   const now = Date.now();
   const entry = rateMap.get(key);
 
@@ -15,4 +19,23 @@ export function checkRateLimit(key: string, maxRequests: number = 10, windowMs: 
 
   entry.count++;
   return true;
+}
+
+export async function checkRateLimit(
+  key: string,
+  maxRequests: number = 10,
+  windowMs: number = 60000,
+): Promise<boolean> {
+  try {
+    const { data, error } = await createAdminClient().rpc("check_rate_limit", {
+      p_key: key,
+      p_max: maxRequests,
+      p_window_seconds: Math.max(1, Math.ceil(windowMs / 1000)),
+    });
+    if (error || typeof data !== "boolean") throw error ?? new Error("Unexpected rate limit response");
+    return data;
+  } catch (err) {
+    console.error("checkRateLimit fallback to memory:", err);
+    return checkMemoryRateLimit(key, maxRequests, windowMs);
+  }
 }

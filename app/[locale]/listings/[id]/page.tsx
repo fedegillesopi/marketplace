@@ -12,6 +12,7 @@ import { BuyNowButton } from "@/components/stripe/buy-now-button";
 import { getOpenOrderForListing } from "@/lib/db/order-queries";
 import { getAuctionView } from "@/lib/db/auction-queries";
 import { AuctionPanel } from "@/components/auctions/auction-panel";
+import { SellerRatingBlock } from "@/components/ratings/seller-rating-block";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -147,6 +148,8 @@ export default async function ListingDetailPage({ params }: Props) {
               </p>
               <p>{listing.allows_local_pickup ? dt("courierOrPickup") : dt("courierOnly")}</p>
             </div>
+
+            <SellerRatingBlock sellerId={listing.user_id} />
 
             {openOrder ? (
               <div className="border-t pt-4">

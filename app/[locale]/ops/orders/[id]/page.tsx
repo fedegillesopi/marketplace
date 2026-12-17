@@ -10,7 +10,11 @@ import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { OrderActions } from "@/components/ops/order-actions";
 import { DeliveryActions } from "@/components/ops/delivery-actions";
-import { quiqupConfigured } from "@/lib/couriers/quiqup";
+import { quiqupCanRebook, quiqupConfigured } from "@/lib/couriers/quiqup";
+import { getAdminUserId } from "@/lib/auth/admin";
+import { ProblemReportCard } from "@/components/orders/problem-report-card";
+import { ProblemResolution } from "@/components/ops/problem-resolution";
+import { getProblemReportForOps } from "@/lib/db/problem-report-queries";
 import {
   isRefundable,
   isReleasable,
@@ -20,11 +24,13 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 export default async function OpsOrderPage({ params }: Props) {
+  if (!(await getAdminUserId())) notFound();
   const { id } = await params;
   const result = await getOrderForOps(id);
   if (!result) notFound();
 
   const { order, events, pickup, delivery, proofPhotoUrl } = result;
+  const problemReport = await getProblemReportForOps(order.id);
   const t = await getTranslations("ops");
   const ot = await getTranslations("orders");
   const lt = await getTranslations("listingForm");
@@ -163,10 +169,23 @@ export default async function OpsOrderPage({ params }: Props) {
               quiqupEnabled={quiqupConfigured()}
               courierOrderId={delivery.courier_order_id}
               courierState={delivery.courier_state}
+              quiqupRebookable={quiqupCanRebook(order.status, delivery.courier_state)}
               trackingUrl={order.courier_tracking_url}
             />
           </CardContent>
         </Card>
+      )}
+
+      {(problemReport || order.status === "disputed") && (
+        <ProblemReportCard orderId={order.id} status={order.status} report={problemReport} view="admin">
+          {problemReport?.status === "open" && order.status === "disputed" && (
+            <ProblemResolution
+              orderId={order.id}
+              sellerAmount={Number(order.seller_amount)}
+              total={Number(order.total)}
+            />
+          )}
+        </ProblemReportCard>
       )}
 
       <Card>

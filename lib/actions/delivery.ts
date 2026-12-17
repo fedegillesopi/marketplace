@@ -11,6 +11,7 @@ import {
   CHECKOUT_SESSION_MINUTES,
   DUBAI_AREAS,
   HANDOVER_CODE_MAX_ATTEMPTS,
+  PAYMENT_DEADLINE_MAX_HOURS,
   QUOTE_RESPONSE_HOURS,
   calculateFees,
   canLeaveAtDoor,
@@ -22,6 +23,7 @@ import {
   expireOpenCheckout,
 } from "@/lib/orders/create";
 import { transitionOrder } from "@/lib/orders/service";
+import { isRestrictedBuyer, restrictedError } from "@/lib/auctions/strikes";
 import type { ItemSize, Order, OrderDelivery } from "@/lib/db/types";
 
 async function currentUser() {
@@ -39,8 +41,9 @@ function newHandoverCode(): string {
 export async function startBuyNow(listingId: string) {
   const user = await currentUser();
   if (!user) return { error: "Unauthorized" };
+  if (await isRestrictedBuyer(user.id)) return restrictedError();
 
-  if (!checkRateLimit(`buy:${user.id}`, 10, 60000)) {
+  if (!(await checkRateLimit(`buy:${user.id}`, 10, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 
@@ -113,7 +116,7 @@ export async function saveDeliveryAndPay(orderId: string, input: DeliveryInput) 
   const user = await currentUser();
   if (!user) return { error: "Unauthorized" };
 
-  if (!checkRateLimit(`delivery:${user.id}`, 20, 60000)) {
+  if (!(await checkRateLimit(`delivery:${user.id}`, 20, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 
@@ -205,14 +208,19 @@ export async function saveDeliveryAndPay(orderId: string, input: DeliveryInput) 
     total: fees.total,
     stripe_checkout_session_id: null,
   };
-  if (quoteStatus === "pending") {
-    const quoteDeadline = Date.now() + QUOTE_RESPONSE_HOURS * 3_600_000;
+  if (quoteStatus === "pending" && existing?.quote_status !== "pending") {
+    const maxDeadline =
+      new Date(order.created_at).getTime() + PAYMENT_DEADLINE_MAX_HOURS * 3_600_000;
+    const quoteDeadline = Math.min(
+      Date.now() + QUOTE_RESPONSE_HOURS * 3_600_000,
+      maxDeadline,
+    );
     const currentDeadline = order.payment_due_at
       ? new Date(order.payment_due_at).getTime()
       : 0;
-    orderFields.payment_due_at = new Date(
-      Math.max(quoteDeadline, currentDeadline),
-    ).toISOString();
+    if (quoteDeadline > currentDeadline) {
+      orderFields.payment_due_at = new Date(quoteDeadline).toISOString();
+    }
   }
 
   const { data: updated } = await admin
@@ -236,7 +244,7 @@ export async function confirmHandover(orderId: string, rawCode: string) {
   const user = await currentUser();
   if (!user) return { error: "Unauthorized" };
 
-  if (!checkRateLimit(`handover:${user.id}`, 10, 60000)) {
+  if (!(await checkRateLimit(`handover:${user.id}`, 10, 60000))) {
     return { error: "Too many requests. Please try again later." };
   }
 
@@ -264,12 +272,19 @@ export async function confirmHandover(orderId: string, rawCode: string) {
     return { error: "Too many wrong codes. Contact support." };
   }
 
+  const { data: allowed, error: attemptError } = await admin.rpc("consume_handover_attempt", {
+    p_order_id: order.id,
+    p_max_attempts: HANDOVER_CODE_MAX_ATTEMPTS,
+  });
+  if (attemptError) {
+    console.error("confirmHandover attempt error:", attemptError);
+    return { error: "Could not check the code. Try again." };
+  }
+  if (allowed !== true) {
+    return { error: "Too many wrong codes. Contact support." };
+  }
+
   if (delivery.handover_code !== code.data) {
-    await admin
-      .from("order_deliveries")
-      .update({ code_attempts: delivery.code_attempts + 1 })
-      .eq("order_id", order.id)
-      .eq("code_attempts", delivery.code_attempts);
     return { error: "The code is not correct" };
   }
 

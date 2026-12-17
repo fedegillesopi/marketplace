@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminUserId } from "@/lib/auth/admin";
 import type { OrderStatus } from "@/lib/orders/status";
 import type {
   ListingPickup,
@@ -34,6 +35,7 @@ export type OpsOrder = OrderWithDetails & {
 export async function listOrdersForOps(
   status?: OrderStatus,
 ): Promise<OpsOrder[]> {
+  if (!(await getAdminUserId())) return [];
   const db = createAdminClient();
   let query = db
     .from("orders")
@@ -61,6 +63,7 @@ export async function getOrderForOps(
   delivery: OrderDelivery | null;
   proofPhotoUrl: string | null;
 } | null> {
+  if (!(await getAdminUserId())) return null;
   const db = createAdminClient();
   const { data } = await db
     .from("orders")
@@ -102,6 +105,7 @@ export async function getOrderForOps(
 }
 
 export async function listPendingQuotes(): Promise<OpsOrder[]> {
+  if (!(await getAdminUserId())) return [];
   const db = createAdminClient();
   const { data: rows } = await db
     .from("order_deliveries")
@@ -148,6 +152,7 @@ function laneFor(order: OpsOrder, delivery: OrderDelivery | null): DeliveryLane 
 }
 
 export async function listDeliveriesForOps(): Promise<OpsDelivery[]> {
+  if (!(await getAdminUserId())) return [];
   const db = createAdminClient();
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
 

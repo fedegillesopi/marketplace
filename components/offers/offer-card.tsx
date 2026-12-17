@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
 import { respondToOffer, withdrawOffer } from "@/lib/actions/offers";
+import { STRIKE_WINDOW_DAYS } from "@/lib/marketplace";
 import { cn } from "@/lib/utils";
 import type { Offer } from "@/lib/db/types";
 
@@ -19,6 +20,7 @@ interface OfferCardProps {
 
 export function OfferCard({ offer, currentUserId, onChange }: OfferCardProps) {
   const t = useTranslations("offers");
+  const ct = useTranslations("common");
   const [pending, startTransition] = useTransition();
   const [countering, setCountering] = useState(false);
   const [counterAmount, setCounterAmount] = useState("");
@@ -26,11 +28,17 @@ export function OfferCard({ offer, currentUserId, onChange }: OfferCardProps) {
   const isBuyer = offer.buyer_id === currentUserId;
   const open = offer.status === "pending";
 
-  function run(action: () => Promise<{ error?: string; success?: boolean }>) {
+  function run(
+    action: () => Promise<{ error?: string; code?: string; success?: boolean }>,
+  ) {
     startTransition(async () => {
       const result = await action();
       if (result.error) {
-        toast.error(result.error);
+        toast.error(
+          result.code === "account_restricted"
+            ? ct("accountRestricted", { days: STRIKE_WINDOW_DAYS })
+            : result.error,
+        );
         return;
       }
       setCountering(false);

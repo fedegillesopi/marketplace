@@ -14,11 +14,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 
 export function CompleteSignUpForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
+  const t = useTranslations("auth");
+  const ct = useTranslations("common");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -45,12 +48,12 @@ export function CompleteSignUpForm({
     setError(null);
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(ct("passwordsDoNotMatch"));
       return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+      setError(ct("passwordMinLength"));
       return;
     }
 
@@ -58,15 +61,22 @@ export function CompleteSignUpForm({
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.updateUser({
+      const { data, error } = await supabase.auth.updateUser({
         password,
         data: { full_name: fullName },
       });
 
       if (error) throw error;
+      if (data.user && fullName.trim()) {
+        await supabase
+          .from("profiles")
+          .update({ full_name: fullName.trim() })
+          .eq("id", data.user.id);
+      }
       router.push("/");
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      console.error("completeSignUp error:", error);
+      setError(t("genericError"));
     } finally {
       setIsLoading(false);
     }
@@ -80,27 +90,25 @@ export function CompleteSignUpForm({
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Complete your account</CardTitle>
-          <CardDescription>
-            Set your name and password to finish creating your account
-          </CardDescription>
+          <CardTitle className="text-2xl">{ct("completeAccount")}</CardTitle>
+          <CardDescription>{ct("setNameAndPassword")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">
-                <Label htmlFor="full-name">Full Name</Label>
+                <Label htmlFor="full-name">{ct("fullName")}</Label>
                 <Input
                   id="full-name"
                   type="text"
-                  placeholder="John Doe"
+                  placeholder={t("namePlaceholder")}
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{ct("password")}</Label>
                 <Input
                   id="password"
                   type="password"
@@ -110,7 +118,7 @@ export function CompleteSignUpForm({
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="confirm-password">Confirm Password</Label>
+                <Label htmlFor="confirm-password">{ct("confirmPassword")}</Label>
                 <Input
                   id="confirm-password"
                   type="password"
@@ -121,7 +129,7 @@ export function CompleteSignUpForm({
               </div>
               {error && <p className="text-sm text-red-500">{error}</p>}
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Creating account..." : "Create account"}
+                {isLoading ? t("creatingAccount") : t("createAccountCta")}
               </Button>
             </div>
           </form>

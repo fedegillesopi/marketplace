@@ -102,7 +102,7 @@ export function ProfileForm({ profile }: Props) {
               ref={inputRef}
               name="avatar"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               className="hidden"
               onChange={handleAvatarSelect}
             />

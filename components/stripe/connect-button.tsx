@@ -19,7 +19,7 @@ export function ConnectButton() {
       return;
     }
 
-    const linkResult = await createOnboardingLink(result.accountId);
+    const linkResult = await createOnboardingLink();
     if ("error" in linkResult) {
       setLoading(false);
       return;
