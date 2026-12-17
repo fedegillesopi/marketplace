@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { sendMessage, markAsRead, getMessagesAction } from "@/lib/actions/chat";
 import { getConversationOffers } from "@/lib/actions/offers";
@@ -36,6 +36,7 @@ export function ChatView({
 }: Props) {
   const t = useTranslations("chat");
   const ot = useTranslations("offers");
+  const locale = useLocale();
   const [messages, setMessages] = useState(initialMessages);
   const [offers, setOffers] = useState(initialOffers);
   const [input, setInput] = useState("");
@@ -209,7 +210,7 @@ export function ChatView({
                 <p
                   className={`text-[10px] mt-1 ${isMine ? "text-cream/70" : "text-muted-foreground"}`}
                 >
-                  {new Date(msg.created_at).toLocaleTimeString([], {
+                  {new Date(msg.created_at).toLocaleTimeString(locale, {
                     hour: "2-digit",
                     minute: "2-digit",
                   })}

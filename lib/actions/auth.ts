@@ -5,7 +5,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function signUpWithEmail(email: string, locale: string = "en") {
   if (!checkRateLimit(`signup:${email}`, 3, 60000)) {
-    return { error: "Too many attempts. Please try again later." };
+    return { error: "Too many attempts. Please try again later.", rateLimited: true };
   }
 
   const supabase = await createClient();

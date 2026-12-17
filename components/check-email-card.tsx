@@ -12,9 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { signUpWithEmail } from "@/lib/actions/auth";
 import { useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 export function CheckEmailCard({ email }: { email: string }) {
+  const ct = useTranslations("common");
   const [resent, setResent] = useState(false);
   const locale = useLocale();
 
@@ -29,15 +30,21 @@ export function CheckEmailCard({ email }: { email: string }) {
         <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-primary-light">
           <Mail className="h-6 w-6 text-primary-main" />
         </div>
-        <CardTitle className="text-2xl">Check your email</CardTitle>
+        <CardTitle className="text-2xl">{ct("checkYourEmail")}</CardTitle>
         <CardDescription>
-          We sent a confirmation link to{" "}
-          <span className="font-medium text-foreground">{email}</span>
+          {ct.rich("confirmationSent", {
+            email,
+            b: (chunks) => (
+              <span className="font-medium text-foreground" dir="ltr">
+                {chunks}
+              </span>
+            ),
+          })}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-center">
         <p className="text-sm text-muted-foreground">
-          Click the link in the email to confirm your account.
+          {ct("clickLinkToConfirm")}
         </p>
         <Button
           variant="outline"
@@ -45,12 +52,12 @@ export function CheckEmailCard({ email }: { email: string }) {
           onClick={handleResend}
           disabled={resent}
         >
-          {resent ? "Email sent" : "Resend email"}
+          {resent ? ct("emailSent") : ct("resendEmail")}
         </Button>
         <p className="text-sm text-muted-foreground">
-          Wrong email?{" "}
+          {ct("wrongEmail")}{" "}
           <Link href="/auth/signup" className="underline underline-offset-4">
-            Go back
+            {ct("goBack")}
           </Link>
         </p>
       </CardContent>

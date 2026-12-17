@@ -234,3 +234,23 @@ export type OrderWithDetails = Order & {
   buyer: { id: string; full_name: string | null } | null;
   seller: { id: string; full_name: string | null } | null;
 };
+
+export interface OrderRating {
+  id: string;
+  order_id: string;
+  rater_id: string;
+  ratee_id: string;
+  rater_role: "buyer" | "seller";
+  stars: number;
+  comment: string | null;
+  created_at: string;
+}
+
+export interface RatingSummary {
+  average: number | null;
+  count: number;
+}
+
+export interface PublicRating extends OrderRating {
+  rater: { full_name: string | null } | null;
+}

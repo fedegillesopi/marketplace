@@ -19,6 +19,7 @@ import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { OrderDeliveryCard } from "@/components/delivery/order-delivery-card";
+import { OrderRatingCard } from "@/components/ratings/order-rating-card";
 import { runPageMaintenance } from "@/lib/auctions/service";
 import { isCancellable } from "@/lib/orders/status";
 import { orderReference } from "@/lib/stripe";
@@ -184,6 +185,8 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
           </section>
 
           <OrderDeliveryCard order={order} role={role} delivery={delivery} pickup={pickup} proofPhotoUrl={proofPhotoUrl} />
+
+          <OrderRatingCard order={order} role={role} userId={user.id} />
 
           {role === "seller" && (
             <section className="space-y-2 rounded-2 border border-sand-line bg-others-white p-6">

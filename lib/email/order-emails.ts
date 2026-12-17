@@ -6,6 +6,7 @@ import type { Offer, Order } from "@/lib/db/types";
 import type { OrderStatus } from "@/lib/orders/status";
 import { SITE_URL, type EmailContent, type EmailLocale } from "./layout";
 import { getRecipient, sendEmail, type Recipient } from "./send";
+import { RATING_WINDOW_DAYS } from "@/lib/ratings/rules";
 
 type OrderInfo = Order & { listing: { title: string } | null };
 
@@ -126,6 +127,22 @@ function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Built
           ],
           rows,
           button: { label: ar ? "عرض الإيصال" : "View receipt", url: localePath(to.locale, `/dashboard/orders/${order.id}/receipt`) },
+        },
+      };
+    case "completed":
+      return {
+        subject: ar ? `كيف كانت تجربتك مع ${title}؟` : `How did it go with ${title}?`,
+        content: {
+          locale: to.locale,
+          preheader: ar ? "قيّم البائع وساعد المشترين الآخرين." : "Rate the seller and help other buyers.",
+          title: ar ? "قيّم البائع" : "Rate the seller",
+          paragraphs: [
+            ar
+              ? `اكتمل طلبك. شارك رأيك في البائع بتقييم من 1 إلى 5 نجوم وتعليق اختياري. يمكنك التقييم خلال ${RATING_WINDOW_DAYS} يومًا.`
+              : `Your order is complete. Share how it went with a 1 to 5 star rating and an optional comment. You can rate within ${RATING_WINDOW_DAYS} days.`,
+          ],
+          rows,
+          button: { label: ar ? "قيّم البائع" : "Rate the seller", url: orderUrl },
         },
       };
     case "cancelled":
@@ -284,8 +301,11 @@ function sellerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Buil
             ar
               ? `حوّلنا ${money(order.seller_amount)} إلى حسابك في Stripe. يرسلها Stripe إلى حسابك البنكي خلال أيام عمل قليلة.`
               : `We sent ${money(order.seller_amount)} to your Stripe account. Stripe pays it into your bank within a few business days.`,
+            ar
+              ? `كيف كانت تجربتك مع المشتري؟ يمكنك تقييمه من صفحة الطلب خلال ${RATING_WINDOW_DAYS} يومًا.`
+              : `How was the buyer? You can rate them from the order page within ${RATING_WINDOW_DAYS} days.`,
           ],
-          rows,
+          rows: [...rows, [ar ? "قيّم المشتري" : "Rate the buyer", orderUrl]],
           button: { label: ar ? "عرض كشف المبيعات" : "View sales statement", url: localePath(to.locale, `/dashboard/orders/${order.id}/receipt`) },
         },
       };
