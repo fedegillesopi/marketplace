@@ -2,7 +2,8 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { orderReference } from "@/lib/stripe";
-import type { Offer, Order } from "@/lib/db/types";
+import type { Offer, Order, OrderProblemReport } from "@/lib/db/types";
+import type { ProblemReason } from "@/lib/orders/problem-reports";
 import type { OrderStatus } from "@/lib/orders/status";
 import { SITE_URL, type EmailContent, type EmailLocale } from "./layout";
 import { getRecipient, sendEmail, type Recipient } from "./send";
@@ -11,6 +12,33 @@ import { RATING_WINDOW_DAYS } from "@/lib/ratings/rules";
 type OrderInfo = Order & { listing: { title: string } | null };
 
 type Built = { subject: string; content: EmailContent };
+
+type ReportInfo = Pick<OrderProblemReport, "reason" | "description" | "status" | "resolution"> | null;
+
+const REASON_LABELS: Record<ProblemReason, { en: string; ar: string }> = {
+  not_as_described: { en: "Not as described", ar: "ليس كما هو موصوف" },
+  damaged: { en: "Damaged", ar: "تالف" },
+  missing_parts: { en: "Missing parts", ar: "أجزاء ناقصة" },
+  not_received: { en: "Not received", ar: "لم يُستلم" },
+  other: { en: "Other", ar: "أخرى" },
+};
+
+function reasonLabel(reason: ProblemReason, locale: EmailLocale) {
+  return REASON_LABELS[reason]?.[locale] ?? reason;
+}
+
+async function loadReport(orderId: string): Promise<ReportInfo> {
+  try {
+    const { data } = await createAdminClient()
+      .from("order_problem_reports")
+      .select("reason, description, status, resolution")
+      .eq("order_id", orderId)
+      .maybeSingle();
+    return (data as ReportInfo) ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export function localePath(locale: EmailLocale, path: string) {
   return `${SITE_URL}${locale === "ar" ? "/ar" : ""}${path}`;
@@ -37,7 +65,7 @@ async function loadOrder(orderId: string): Promise<OrderInfo | null> {
   return (data as OrderInfo | null) ?? null;
 }
 
-function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Built | null {
+function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient, report: ReportInfo = null): Built | null {
   const ar = to.locale === "ar";
   const title = order.listing?.title ?? (ar ? "منتجك" : "your item");
   const ref = orderReference(order.id);
@@ -138,12 +166,19 @@ function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Built
         subject: ar ? `تم التسليم: ${title}` : `Delivered: ${title}`,
         content: {
           locale: to.locale,
-          preheader: ar ? "أخبرنا خلال 48 ساعة إذا كانت هناك مشكلة." : "Tell us within 48 hours if something is wrong.",
+          preheader: ar ? "أخبرنا إذا كانت هناك مشكلة قبل تحويل الدفعة للبائع." : "Tell us if something is wrong before the seller is paid.",
           title: ar ? "تم تسليم طلبك" : "Your order was delivered",
           paragraphs: [
+            order.release_after
+              ? ar
+                ? `نتمنى أن يعجبك. إذا لم يكن المنتج كما هو موصوف، أبلغ عن مشكلة من صفحة الطلب مع صور قبل ${when(order.release_after, to.locale)}، وسنبقي دفعة البائع محجوزة حتى نراجع الأمر.`
+                : `We hope you like it. If it isn't as described, report a problem from your order page with photos before ${when(order.release_after, to.locale)} and we'll keep the seller's payment on hold while we look into it.`
+              : ar
+                ? "نتمنى أن يعجبك. إذا لم يكن المنتج كما هو موصوف، أبلغ عن مشكلة من صفحة الطلب مع صور، وسنبقي دفعة البائع محجوزة حتى نراجع الأمر."
+                : "We hope you like it. If it isn't as described, report a problem from your order page with photos and we'll keep the seller's payment on hold while we look into it.",
             ar
-              ? "نتمنى أن يعجبك. إذا لم يكن المنتج كما هو موصوف، تواصل معنا خلال 48 ساعة مع صور، وسنبقي دفعة البائع محجوزة حتى نراجع الأمر."
-              : "We hope you like it. If it isn't as described, contact us within 48 hours with photos and we'll keep the seller's payment on hold while we look into it.",
+              ? "إذا كان كل شيء على ما يرام، اضغط \"استلمته\" في صفحة الطلب."
+              : "If everything is fine, tap \"I received it\" on the order page.",
           ],
           rows,
           button: { label: ar ? "عرض الإيصال" : "View receipt", url: localePath(to.locale, `/dashboard/orders/${order.id}/receipt`) },
@@ -174,9 +209,53 @@ function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Built
           preheader: ar ? `أعدنا ${money(order.total)} إلى بطاقتك.` : `We refunded ${money(order.total)} to your card.`,
           title: status === "cancelled" ? (ar ? "تم إلغاء الطلب" : "Order cancelled") : ar ? "تم استرداد المبلغ" : "Refund issued",
           paragraphs: [
+            ...(report
+              ? [
+                  ar
+                    ? "راجعنا البلاغ الذي أرسلته عن هذا الطلب وقررنا استرداد المبلغ لك."
+                    : "We reviewed the problem you reported with this order and decided to refund you.",
+                ]
+              : []),
             ar
               ? `أعدنا ${money(order.total)} إلى البطاقة التي دفعت بها. قد يستغرق ظهوره في كشف حسابك من 5 إلى 10 أيام عمل.`
               : `We refunded ${money(order.total)} to the card you paid with. It can take 5 to 10 business days to show on your statement.`,
+          ],
+          rows,
+          button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
+        },
+      };
+    case "disputed":
+      if (!report) return null;
+      return {
+        subject: ar ? `استلمنا بلاغك: ${title}` : `We received your report: ${title}`,
+        content: {
+          locale: to.locale,
+          preheader: ar ? "دفعة البائع محجوزة حتى نراجع الأمر." : "The seller's payment is on hold while we review it.",
+          title: ar ? "استلمنا بلاغك" : "We received your report",
+          paragraphs: [
+            ar
+              ? "شكرًا لإبلاغنا. أوقفنا تحويل الدفعة للبائع وسيراجع فريقنا البلاغ والصور. قد يضيف البائع ردًا، وسنخبرك بالقرار عبر البريد الإلكتروني."
+              : "Thanks for letting us know. We've stopped the seller's payout and our team will review your report and photos. The seller may add a response, and we'll email you the outcome.",
+          ],
+          rows: [...rows, [ar ? "السبب" : "Reason", reasonLabel(report.reason, to.locale)]],
+          button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
+        },
+      };
+    case "completed":
+      if (report?.resolution !== "released") return null;
+      return {
+        subject: ar ? `تمت مراجعة بلاغك: ${title}` : `Your report was reviewed: ${title}`,
+        content: {
+          locale: to.locale,
+          preheader: ar ? "أغلقنا البلاغ وحوّلنا الدفعة للبائع." : "We closed the report and paid the seller.",
+          title: ar ? "تمت مراجعة بلاغك" : "Your report was reviewed",
+          paragraphs: [
+            ar
+              ? "راجع فريقنا البلاغ والصور ورد البائع، وقررنا تحويل الدفعة للبائع. أُغلق البلاغ."
+              : "Our team reviewed your report, the photos and the seller's response, and decided to release the payment to the seller. The report is now closed.",
+            ar
+              ? "إذا كانت لديك أسئلة، رد على هذا البريد الإلكتروني."
+              : "If you have questions, reply to this email.",
           ],
           rows,
           button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
@@ -223,7 +302,7 @@ function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Built
   }
 }
 
-function sellerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Built | null {
+function sellerEmail(order: OrderInfo, status: OrderStatus, to: Recipient, report: ReportInfo = null): Built | null {
   const ar = to.locale === "ar";
   const title = order.listing?.title ?? (ar ? "منتجك" : "your item");
   const ref = orderReference(order.id);
@@ -322,6 +401,13 @@ function sellerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Buil
           preheader: ar ? "أُرسلت أموالك إلى حسابك في Stripe." : "Your money was sent to your Stripe account.",
           title: ar ? "تم تحويل أموالك" : "Your payout was sent",
           paragraphs: [
+            ...(report?.resolution === "released"
+              ? [
+                  ar
+                    ? "راجعنا بلاغ المشتري وقررنا تحويل الدفعة لك. أُغلق البلاغ."
+                    : "We reviewed the buyer's report and decided to release your payment. The report is now closed.",
+                ]
+              : []),
             ar
               ? `حوّلنا ${money(order.seller_amount)} إلى حسابك في Stripe. يرسلها Stripe إلى حسابك البنكي خلال أيام عمل قليلة.`
               : `We sent ${money(order.seller_amount)} to your Stripe account. Stripe pays it into your bank within a few business days.`,
@@ -336,15 +422,27 @@ function sellerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Buil
     case "cancelled":
     case "refunded":
       return {
-        subject: ar ? `أُلغي الطلب: ${title}` : `Order cancelled: ${title}`,
+        subject: report
+          ? ar ? `استُرد المبلغ للمشتري: ${title}` : `Buyer refunded: ${title}`
+          : ar ? `أُلغي الطلب: ${title}` : `Order cancelled: ${title}`,
         content: {
           locale: to.locale,
           preheader: ar ? "استُرد المبلغ للمشتري." : "The buyer was refunded.",
-          title: ar ? "أُلغي الطلب" : "The order was cancelled",
+          title: report
+            ? ar ? "استُرد المبلغ للمشتري" : "The buyer was refunded"
+            : ar ? "أُلغي الطلب" : "The order was cancelled",
           paragraphs: [
-            ar
-              ? "أُلغي هذا الطلب واستُرد المبلغ للمشتري. لا تسلّم المنتج."
-              : "This order was cancelled and the buyer was refunded. Please don't hand over the item.",
+            report
+              ? ar
+                ? "راجعنا بلاغ المشتري وردك، وقررنا استرداد المبلغ للمشتري. لن تُحوَّل دفعة هذا الطلب. سيتواصل معك فريقنا بخصوص المنتج إذا لزم الأمر."
+                : "We reviewed the buyer's report and your response, and decided to refund the buyer. There is no payout for this order. Our team will contact you about the item if needed."
+              : order.delivered_at
+                ? ar
+                  ? "استُرد المبلغ للمشتري، لذلك لن تُحوَّل دفعة هذا الطلب. سيتواصل معك فريقنا إذا لزم الأمر."
+                  : "The buyer was refunded, so there is no payout for this order. Our team will contact you if needed."
+                : ar
+                  ? "أُلغي هذا الطلب واستُرد المبلغ للمشتري. لا تسلّم المنتج."
+                  : "This order was cancelled and the buyer was refunded. Please don't hand over the item.",
           ],
           rows,
           button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
@@ -355,14 +453,26 @@ function sellerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Buil
         subject: ar ? `دفعتك محجوزة: ${title}` : `Payout on hold: ${title}`,
         content: {
           locale: to.locale,
-          preheader: ar ? "أبلغ المشتري عن مشكلة." : "The buyer reported a problem.",
+          preheader: report
+            ? ar ? "أبلغ المشتري عن مشكلة." : "The buyer reported a problem."
+            : ar ? "فُتح نزاع على الدفع." : "A payment dispute was opened.",
           title: ar ? "دفعتك محجوزة" : "Your payout is on hold",
-          paragraphs: [
-            ar
-              ? "أبلغ المشتري عن مشكلة في هذا الطلب. نحتفظ بالمبلغ حتى يراجع فريقنا الأمر وسنتواصل معك."
-              : "The buyer reported a problem with this order. We're holding the payout while our team looks into it, and we'll contact you.",
-          ],
-          rows,
+          paragraphs: report
+            ? [
+                ar
+                  ? "أبلغ المشتري عن مشكلة في هذا الطلب. نحتفظ بالمبلغ حتى يراجع فريقنا الأمر."
+                  : "The buyer reported a problem with this order. We're holding the payout while our team looks into it.",
+                ar
+                  ? "يمكنك قراءة البلاغ وإضافة ردك من صفحة الطلب. سنخبرك بالقرار عبر البريد الإلكتروني."
+                  : "You can read the report and add your response from the order page. We'll email you the outcome.",
+              ]
+            : [
+                ar
+                  ? "فتح المشتري نزاعًا على الدفع لدى البنك المُصدر لبطاقته. نحتفظ بالمبلغ حتى يُحل النزاع وسنتواصل معك."
+                  : "The buyer opened a payment dispute with their card issuer. We're holding the payout until it's resolved, and we'll contact you.",
+              ],
+          rows: report ? [...rows, [ar ? "السبب" : "Reason", reasonLabel(report.reason, to.locale)]] : rows,
+          button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
         },
       };
     default:
@@ -375,26 +485,31 @@ export function previewOrderEmail(
   status: OrderStatus,
   role: "buyer" | "seller",
   locale: EmailLocale,
+  report: ReportInfo = null,
 ): Built | null {
   const to: Recipient = { id: "preview", email: "preview@example.com", locale, name: null };
-  return role === "buyer" ? buyerEmail(order, status, to) : sellerEmail(order, status, to);
+  return role === "buyer" ? buyerEmail(order, status, to, report) : sellerEmail(order, status, to, report);
 }
 
 export async function notifyOrderEvent(orderId: string, status: OrderStatus) {
   const order = await loadOrder(orderId);
   if (!order) return;
 
-  const [buyer, seller] = await Promise.all([getRecipient(order.buyer_id), getRecipient(order.seller_id)]);
+  const [buyer, seller, report] = await Promise.all([
+    getRecipient(order.buyer_id),
+    getRecipient(order.seller_id),
+    ["disputed", "completed", "refunded", "cancelled"].includes(status) ? loadReport(order.id) : Promise.resolve(null),
+  ]);
   const tasks: Promise<boolean>[] = [];
 
   if (buyer) {
-    const built = buyerEmail(order, status, buyer);
+    const built = buyerEmail(order, status, buyer, report);
     if (built) {
       tasks.push(sendEmail({ to: buyer, ...built, type: `order_${status}_buyer`, idempotencyKey: `order-${order.id}-${status}-buyer` }));
     }
   }
   if (seller) {
-    const built = sellerEmail(order, status, seller);
+    const built = sellerEmail(order, status, seller, report);
     if (built) {
       tasks.push(sendEmail({ to: seller, ...built, type: `order_${status}_seller`, idempotencyKey: `order-${order.id}-${status}-seller` }));
     }
@@ -482,6 +597,70 @@ export async function notifyOfferEvent(offer: Offer, event: "received" | "counte
       title: copy.title,
       paragraphs: [copy.body],
       button: { label: ar ? "فتح الدردشة" : "Open chat", url: chatUrl },
+    },
+  });
+}
+
+export async function notifyReceiptConfirmed(orderId: string) {
+  const order = await loadOrder(orderId);
+  if (!order) return;
+  const seller = await getRecipient(order.seller_id);
+  if (!seller) return;
+  const ar = seller.locale === "ar";
+  const title = order.listing?.title ?? (ar ? "منتجك" : "your item");
+  await sendEmail({
+    to: seller,
+    type: "order_receipt_confirmed_seller",
+    idempotencyKey: `order-${order.id}-receipt-confirmed-seller`,
+    subject: ar ? `أكد المشتري الاستلام: ${title}` : `The buyer confirmed receipt: ${title}`,
+    content: {
+      locale: seller.locale,
+      preheader: ar ? "أموالك في الطريق." : "Your payout is on its way.",
+      title: ar ? "أكد المشتري الاستلام" : "The buyer confirmed receipt",
+      paragraphs: [
+        ar
+          ? `أكد المشتري أنه استلم ${title}. سنحوّل لك ${money(order.seller_amount)} خلال الدقائق القادمة ونرسل لك بريدًا عند إرسالها.`
+          : `The buyer confirmed they received ${title}. We'll send you ${money(order.seller_amount)} in the next few minutes and email you when it's sent.`,
+      ],
+      rows: [
+        [ar ? "الطلب" : "Order", orderReference(order.id)],
+        [ar ? "ستحصل على" : "You receive", money(order.seller_amount)],
+      ],
+      button: { label: ar ? "عرض الطلب" : "View order", url: localePath(seller.locale, `/dashboard/orders/${order.id}`) },
+    },
+  });
+}
+
+export async function notifyOpsProblemReport(orderId: string, event: "reported" | "seller_responded") {
+  const email = process.env.OPS_EMAIL?.trim();
+  if (!email) return;
+  const [order, report] = await Promise.all([loadOrder(orderId), loadReport(orderId)]);
+  if (!order || !report) return;
+  const to: Recipient = { id: "ops", email, locale: "en", name: null };
+  const title = order.listing?.title ?? "an item";
+  const reported = event === "reported";
+  await sendEmail({
+    to,
+    type: `ops_problem_${event}`,
+    idempotencyKey: `ops-problem-${order.id}-${event}`,
+    subject: reported ? `Problem reported: ${title}` : `Seller responded to a problem report: ${title}`,
+    content: {
+      locale: "en",
+      preheader: reported ? "The payout is on hold until you resolve it." : "Review the report and resolve it.",
+      title: reported ? "A buyer reported a problem" : "The seller responded",
+      paragraphs: [
+        reported
+          ? "The order moved to disputed and the seller's payout is frozen. Review the report and photos, then release the payout or refund the buyer from the ops panel."
+          : "The seller added a response to the problem report. Review it and resolve the dispute from the ops panel.",
+        report.description,
+      ],
+      rows: [
+        ["Order", orderReference(order.id)],
+        ["Item", title],
+        ["Reason", reasonLabel(report.reason, "en")],
+        ["Total", money(order.total)],
+      ],
+      button: { label: "Open in ops", url: localePath("en", `/ops/orders/${order.id}`) },
     },
   });
 }

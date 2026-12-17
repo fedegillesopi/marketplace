@@ -1,4 +1,5 @@
 import type { OrderActorRole, OrderStatus } from "@/lib/orders/status";
+import type { ProblemReason } from "@/lib/orders/problem-reports";
 import type {
   DELIVERY_METHODS,
   DUBAI_AREAS,
@@ -193,6 +194,7 @@ export interface Order {
   delivered_at: string | null;
   release_after: string | null;
   released_at: string | null;
+  buyer_confirmed_at?: string | null;
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
@@ -216,6 +218,25 @@ export interface OrderDelivery {
   courier_order_id: string | null;
   courier_state: string | null;
   courier_state_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderProblemReport {
+  id: string;
+  order_id: string;
+  buyer_id: string;
+  seller_id: string;
+  reason: ProblemReason;
+  description: string;
+  photo_paths: string[];
+  status: "open" | "resolved";
+  seller_response: string | null;
+  seller_responded_at: string | null;
+  resolution: "released" | "refunded" | null;
+  resolution_note: string | null;
+  resolved_at: string | null;
+  resolved_by: string | null;
   created_at: string;
   updated_at: string;
 }

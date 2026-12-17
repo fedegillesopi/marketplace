@@ -90,8 +90,30 @@ export async function transitionOrder(
   if (!data)
     return { ok: false, error: "The order changed. Reload and try again." };
 
+  if (order.status === "disputed" && (to === "completed" || to === "refunded" || to === "cancelled")) {
+    await resolveProblemReport(order.id, to === "completed" ? "released" : "refunded", actor);
+  }
+
   await recordOrderEvent(order.id, order.status, to, actor, options.note);
   return { ok: true };
+}
+
+async function resolveProblemReport(
+  orderId: string,
+  resolution: "released" | "refunded",
+  actor: Actor,
+) {
+  const { error } = await createAdminClient()
+    .from("order_problem_reports")
+    .update({
+      status: "resolved",
+      resolution,
+      resolved_at: new Date().toISOString(),
+      resolved_by: actor.id,
+    })
+    .eq("order_id", orderId)
+    .eq("status", "open");
+  if (error) console.error("resolveProblemReport error:", orderId, error);
 }
 
 async function payoutHoldHours(sellerId: string): Promise<number> {

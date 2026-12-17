@@ -20,7 +20,18 @@ const VARIANTS: Record<
   refunded: "secondary",
 };
 
-export async function OrderStatusBadge({ status }: { status: OrderStatus }) {
+export async function OrderStatusBadge({
+  status,
+  problemReported = false,
+}: {
+  status: OrderStatus;
+  problemReported?: boolean;
+}) {
   const t = await getTranslations("orders.statuses");
-  return <Badge variant={VARIANTS[status]}>{t(status)}</Badge>;
+  const pt = await getTranslations("problemReports");
+  return (
+    <Badge variant={VARIANTS[status]}>
+      {status === "disputed" && problemReported ? pt("badge") : t(status)}
+    </Badge>
+  );
 }

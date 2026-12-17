@@ -20,6 +20,9 @@ import { OrderTimeline } from "@/components/orders/order-timeline";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { OrderDeliveryCard } from "@/components/delivery/order-delivery-card";
 import { OrderRatingCard } from "@/components/ratings/order-rating-card";
+import { ProblemReportCard } from "@/components/orders/problem-report-card";
+import { ReceiptConfirmation } from "@/components/orders/receipt-confirmation";
+import { getMyProblemReport } from "@/lib/db/problem-report-queries";
 import { runPageMaintenance } from "@/lib/auctions/service";
 import { isCancellable } from "@/lib/orders/status";
 import { orderReference } from "@/lib/stripe";
@@ -66,9 +69,10 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
 
   const { order, role, events, pickup, delivery, proofPhotoUrl } = result;
   const db = await createDbClient();
-  const [t, at, format, sellerProfile, { data: conversation }] = await Promise.all([
+  const [t, at, pt, format, sellerProfile, { data: conversation }, problemReport] = await Promise.all([
     getTranslations("orders"),
     getTranslations("account.detail"),
+    getTranslations("problemReports"),
     getFormatter(),
     role === "seller" ? getProfile(user.id) : Promise.resolve(null),
     db
@@ -77,6 +81,7 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
       .eq("listing_id", order.listing_id)
       .eq("buyer_id", order.buyer_id)
       .maybeSingle(),
+    order.delivered_at || order.status === "disputed" ? getMyProblemReport(order.id) : Promise.resolve(null),
   ]);
 
   const needsPayoutAccount = role === "seller" && !sellerProfile?.stripe_account_id && order.status !== "awaiting_payment";
@@ -114,7 +119,9 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
               <div className="min-w-0 space-y-2">
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <span className={cn("size-2.5 rounded-full", dot)} aria-hidden="true" />
-                  <span className="font-semibold text-text-primary">{t(`statuses.${order.status}`)}</span>
+                  <span className="font-semibold text-text-primary">
+                    {order.status === "disputed" && problemReport ? pt("badge") : t(`statuses.${order.status}`)}
+                  </span>
                   <span className="text-text-secondary">
                     {format.dateTime(new Date(statusAt), { dateStyle: "medium", timeStyle: "short" })}
                   </span>
@@ -150,6 +157,8 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
               </div>
             )}
 
+            <ReceiptConfirmation order={order} role={role} />
+
             {needsPayoutAccount && (
               <div className="flex flex-col gap-3 rounded-1 bg-sand/50 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-text-primary">{t("connectToGetPaid")}</p>
@@ -183,6 +192,8 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
               {isCancellable(order.status) && <CancelOrderButton orderId={order.id} role={role} circle />}
             </div>
           </section>
+
+          <ProblemReportCard orderId={order.id} status={order.status} report={problemReport} view={role} />
 
           <OrderDeliveryCard order={order} role={role} delivery={delivery} pickup={pickup} proofPhotoUrl={proofPhotoUrl} />
 
