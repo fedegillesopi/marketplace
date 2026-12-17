@@ -5,7 +5,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "db:copy": "node scripts/copy-migrations.mjs"
+    "db:copy": "node scripts/copy-migrations.mjs",
+    "emails:auth": "node scripts/build-auth-emails.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

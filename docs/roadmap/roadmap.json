@@ -1,7 +1,7 @@
 {
   "meta": {
-    "branch": "dev",
-    "updatedAt": "2026-11-26"
+    "branch": "feature/account-ui",
+    "updatedAt": "2026-12-17"
   },
   "phases": [
     {
@@ -122,7 +122,7 @@
       "order": 2,
       "phase": "p1",
       "status": "in_progress",
-      "summary": "Stripe live keys are connected in production. We are testing with real money and small amounts.",
+      "summary": "Stripe live keys and the webhook are set up in production. Payments, payouts and refunds are tagged as UAE Resell, sellers are paid out daily, and paid orders have a receipt. A full real purchase still has to be run.",
       "title": "End-to-end purchase with Stripe",
       "howToTest": [
         "List a product for about AED 5 with Allow in-person pickup.",
@@ -183,21 +183,30 @@
     },
     {
       "id": "email",
-      "blockedBy": [
-        {
-          "fix": "pick one (proposal: Resend), create the API key and verify the sending domain.",
-          "what": "No email provider chosen"
-        }
-      ],
+      "blockedBy": [],
       "missing": [
-        "Templates in English and Arabic.",
-        "Sending on every order status change."
+        "Outbid email for auctions."
       ],
       "order": 6,
       "phase": "p1",
-      "status": "blocked",
-      "summary": "Sale notices, outbid notices and order updates.",
-      "title": "Transactional email"
+      "status": "in_progress",
+      "summary": "Auth emails (sign-up, password reset, email change) and order emails go out from uaeresell.com with the UAE Resell design, in English or Arabic depending on the user.",
+      "title": "Branded emails (Resend)",
+      "done": [
+        "Sign-up, magic link, password reset, email change, invite and verification-code templates, generated from one layout (`pnpm emails:auth`).",
+        "Order emails sent by the app on each step: paid, courier booked, on its way, delivered, payout sent, refund, failed delivery, payment deadline, auction won and offer accepted.",
+        "Offer emails: new offer, counteroffer, declined.",
+        "Delivery quote ready email.",
+        "Every email is tagged `platform: uae_resell` in Resend.",
+        "Supabase sends its auth emails through Resend with the UAE Resell templates (set up 2026-12-17).",
+        "App email variables set in Vercel (sender and reply-to info@uaeresell.com)."
+      ],
+      "howToTest": [
+        "Sign up with a new email on uaeresell.com and once on `/ar`: the email comes from noreply@uaeresell.com with the UAE Resell header, in the right language.",
+        "Make a test purchase: buyer gets Payment received, seller gets You made a sale.",
+        "Locally, preview any email at `/api/email-preview?name=confirmation&locale=ar` or `?name=order_paid_seller`."
+      ],
+      "refs": "branch dev · not committed yet"
     },
     {
       "id": "delivery-step",
@@ -262,6 +271,81 @@
       "title": "Courier coordinated by hand"
     },
     {
+      "id": "quiqup",
+      "phase": "p2",
+      "order": 4.5,
+      "title": "Quiqup courier integration",
+      "status": "in_progress",
+      "summary": "Operations books a paid courier order with Quiqup in one click. Quiqup collects at the seller's address, delivers to the buyer, and its webhook moves the order through picked up, out for delivery and delivered. Buyer and seller get the tracking link.",
+      "done": [
+        "Booking from `/ops` (Book with Quiqup) using their Last-mile API.",
+        "Webhook at `/api/quiqup/webhook` with signature check; statuses update the order automatically.",
+        "Shipment is cancelled in Quiqup when the order is refunded before collection.",
+        "Built against Quiqup staging; switching to production is a setting."
+      ],
+      "howToTest": [
+        "Migration 018 is applied (2026-12-17).",
+        "Add the Quiqup staging key and webhook secret in Vercel and register the webhook `https://uaeresell.com/api/quiqup/webhook` in Quiqdash.",
+        "Pay a courier order, open it in `/ops` and tap Book with Quiqup.",
+        "Move the order in Quiqup staging: the order on UAE Resell follows (picked up, out for delivery, delivered)."
+      ],
+      "blockedBy": [
+        {
+          "what": "Quiqup's docs say their API is for a merchant shipping from its own locations, not for individual sellers shipping from home",
+          "fix": "confirm with the Quiqup account manager that they collect from seller addresses under our merchant account, and get the rate card and Dubai cut-off times."
+        },
+        {
+          "what": "No API key or webhook yet: the API keys section isn't visible in Quiqdash",
+          "fix": "create a team in Quiqdash (Create Team), then look for API keys and webhooks under Account, Integrations or the old dashboard; if not there, ask apisupport@quiqup.com."
+        },
+        {
+          "what": "No payment card on the Quiqup account",
+          "fix": "add a card in Quiqdash; until then orders stay pending and are never collected."
+        }
+      ],
+      "refs": "migration 018 (applied) · branch dev"
+    },
+    {
+      "id": "delivery-portal-admin",
+      "phase": "p2",
+      "order": 4.55,
+      "title": "Delivery portal for admins (first layout)",
+      "status": "in_progress",
+      "summary": "A board in the operations panel with every courier delivery by stage: needs a courier, pickup scheduled, in transit, problems and delivered in the last 7 days. It shows who handles each one (Quiqup, manual, later our own drivers) and flags late ones.",
+      "howToTest": [
+        "Sign in as an admin and open `/ops/deliveries` (also under Operations in the account side menu).",
+        "A paid courier order with no courier shows under Needs a courier; after 12 hours it gets a Late badge.",
+        "Book it with Quiqup or schedule the pickup: it moves to Pickup scheduled, with the provider badge.",
+        "Tap a card to open the order in operations."
+      ],
+      "missing": [
+        "A Drivers tab to review and approve our own drivers (comes with the driver sign-up).",
+        "Assigning a job to one of our drivers from the board."
+      ],
+      "refs": "How it works: https://claude.ai/artifact/4mXk94sTpLmtYWxrgkizQ2 · branch dev"
+    },
+    {
+      "id": "driver-hub",
+      "phase": "p2",
+      "order": 4.6,
+      "title": "Delivery portal (own drivers)",
+      "status": "pending",
+      "summary": "A portal where we list deliveries and our own verified drivers take them, alongside Quiqup. We check each driver and their vehicle type. Operations chooses Quiqup or our own driver for each order.",
+      "missing": [
+        "Driver sign-up with documents and agreement acceptance.",
+        "Review and approval in operations.",
+        "Job board, pickup and delivery steps.",
+        "Earnings and weekly payouts."
+      ],
+      "blockedBy": [
+        {
+          "what": "Open points in the driver agreement",
+          "fix": "confirm the driver share (80%), the liability cap per item (AED X), failed-trip and extras tariffs, the SMS provider for phone codes, how drivers get paid (IBAN or Stripe), and get a legal review and the Arabic version."
+        }
+      ],
+      "refs": "plan in docs/PLAN_DRIVER_HUB.md"
+    },
+    {
       "id": "map",
       "blockedBy": [
         {
@@ -279,26 +363,27 @@
       "id": "real-pricing",
       "blockedBy": [
         {
-          "fix": "the partner sends base fee, per km, by size and same-day prices.",
-          "what": "The delivery pricing document is missing"
+          "what": "The partner needs to approve the prices and the zones",
+          "fix": "review docs/PLAN_DELIVERY_PRICING.md: price level against Lalamove, whether the 80% also applies to Quiqup deliveries, shipping subsidies, and how to group Dubai areas into 4 zones."
+        },
+        {
+          "what": "No Quiqup rate card",
+          "fix": "ask the Quiqup account manager for their Dubai rates."
         }
       ],
       "order": 6,
       "phase": "p2",
       "status": "blocked",
-      "summary": "Today a provisional flat fee by size is used, set in `lib/marketplace.ts`.",
-      "title": "Real delivery prices"
+      "summary": "Proposal ready: vehicle base fare + estimated km + extras, with the driver earning 80% plus extras. Without Google Maps, distance comes from Dubai zones, like Mercado Envíos Flex. Examples: clothes in the same zone AED 25, a microwave by van to a nearby zone AED 76, a sofa with a helper and stairs AED 180.",
+      "title": "Delivery pricing by distance",
+      "refs": "proposal in docs/PLAN_DELIVERY_PRICING.md"
     },
     {
       "id": "next-day",
       "blockedBy": [
         {
-          "fix": "choose the partner; phase 2 can start with manual coordination.",
-          "what": "No courier chosen"
-        },
-        {
-          "fix": "the partner decides the latest order time for next-day delivery.",
-          "what": "No cut-off time defined"
+          "what": "Dubai cut-off time not defined",
+          "fix": "get Quiqup's next-day cut-off and confirm it with the partner."
         }
       ],
       "order": 7,
@@ -364,17 +449,16 @@
     },
     {
       "id": "notifications",
-      "blockedBy": [
-        {
-          "fix": "pick one (proposal: Resend), create the API key and verify the domain.",
-          "what": "No email provider chosen"
-        }
-      ],
+      "blockedBy": [],
       "order": 5,
       "phase": "p3",
-      "status": "blocked",
-      "summary": "Notices for payment, pickup, delivery and payout release.",
-      "title": "Emails at every step"
+      "status": "in_progress",
+      "summary": "Emails at every order step are built; they go live once Resend is configured in Vercel.",
+      "title": "Emails at every step",
+      "missing": [
+        "Configure Resend in Vercel.",
+        "Outbid notice."
+      ]
     },
     {
       "id": "auctions",
@@ -464,6 +548,26 @@
       "title": "Public pages"
     },
     {
+      "id": "account-area",
+      "phase": "launch",
+      "order": 2.2,
+      "title": "Account area redesign",
+      "status": "in_progress",
+      "summary": "One account area with a side menu, like Mercado Libre: my account home with cards, purchases, messages, my products, sales, payouts and, for admins, operations. Order details show the status, quick actions and an operation summary.",
+      "howToTest": [
+        "Sign in and open `/profile`: the side menu and the cards for each section.",
+        "Open Purchases and Sales: one row per order with status, date, amount and View details.",
+        "Open an order: status with date, quick actions (receipt, message, track, product, cancel), delivery, history, and the operation summary on the right.",
+        "Open My products: tabs for active, reserved, expired, draft and sold.",
+        "Switch to Arabic and to a phone: the menu flips right to left and opens full screen from the menu button."
+      ],
+      "missing": [
+        "Check an order detail with a real paid order.",
+        "Design review by Corey."
+      ],
+      "refs": "branch feature/account-ui · not committed yet"
+    },
+    {
       "id": "about-copy",
       "blockedBy": [
         {
@@ -533,6 +637,34 @@
     }
   ],
   "log": [
+    {
+      "id": "2026-12-17-account",
+      "date": "2026-12-17",
+      "order": 3,
+      "title": "Account area redesign",
+      "detail": "Side menu, account home with cards, separate purchases and sales lists, and an order detail laid out like an operation summary."
+    },
+    {
+      "id": "2026-12-17-portal",
+      "date": "2026-12-17",
+      "order": 2,
+      "title": "First layout of the delivery portal for admins",
+      "detail": "Board of courier deliveries by stage with provider and late alerts at /ops/deliveries. App emails now active with info@uaeresell.com."
+    },
+    {
+      "id": "2026-12-17-pricing",
+      "date": "2026-12-17",
+      "order": 1,
+      "title": "Delivery pricing proposal",
+      "detail": "Formula based on Lalamove rates, Mercado Envíos Flex zones and December fuel prices. Supabase auth emails now go through Resend, and migration 018 is applied."
+    },
+    {
+      "id": "2026-12-16-emails-quiqup",
+      "date": "2026-12-16",
+      "order": 1,
+      "title": "Branded emails, Quiqup integration and driver hub plan",
+      "detail": "Auth and order emails with the UAE Resell design through Resend, Quiqup booking and status webhook on staging, and the plan for our own drivers."
+    },
     {
       "id": "2026-11-26-stripe-tags",
       "date": "2026-11-26",
@@ -611,6 +743,16 @@
     }
   ],
   "decisions": [
+    {
+      "topic": "Couriers",
+      "decision": "Quiqup for standard deliveries, plus our own drivers in parallel for furniture and anything Quiqup doesn't cover. Operations picks the courier per order.",
+      "date": "2026-12-16"
+    },
+    {
+      "topic": "Emails",
+      "decision": "All emails go out from uaeresell.com through Resend with the UAE Resell design, in English or Arabic. Supabase stops sending its generic emails.",
+      "date": "2026-12-16"
+    },
     {
       "topic": "Brand",
       "decision": "New palette: emerald (main), deep pine (headings and text), sand (surfaces), cream (background) and saffron only for money actions such as Buy now. Logo from option 1 of the brand board.",
@@ -708,13 +850,23 @@
       "answered": false
     },
     {
+      "question": "Do we approve the delivery pricing proposal (base fare + km + extras, 80% to the driver) and the 4 Dubai zones?",
+      "note": "Examples: AED 25 small item in the same zone, AED 76 van to a nearby zone, AED 180 sofa with helper and stairs.",
+      "answered": false
+    },
+    {
       "question": "Where is the delivery pricing document (base fee, per km, same-day, by size)?",
       "note": "Provisional: flat fee by size.",
       "answered": false
     },
     {
       "question": "Which courier do we start with, and does it have an API?",
-      "note": "Still open; phase 2 runs with manual coordination.",
+      "note": "Quiqup, plus our own drivers in parallel.",
+      "answered": true
+    },
+    {
+      "question": "Will Quiqup collect from individual sellers' addresses under our merchant account, and at what rates?",
+      "note": "Their docs list peer-to-peer marketplaces as unsupported.",
       "answered": false
     },
     {
@@ -745,8 +897,8 @@
   ],
   "risks": [
     {
-      "title": "No courier chosen",
-      "mitigation": "Coordinate by hand from the operations panel in phase 2 and connect the courier API in phase 5."
+      "title": "Quiqup may not collect from sellers' homes",
+      "mitigation": "Their API is built for merchants shipping from their own locations. Confirm before launch; our own drivers cover the gap if they don't."
     },
     {
       "title": "Holding funds in the UAE",
@@ -779,10 +931,10 @@
       "status": "Connected; cron every 5 minutes"
     },
     {
-      "name": "Transactional email (e.g. Resend)",
+      "name": "Resend (email)",
       "purpose": "Sale notices, outbid notices, order updates",
       "phase": "1",
-      "status": "Not chosen"
+      "status": "Domain verified; Supabase auth emails go through Resend; app emails waiting for the API key in Vercel"
     },
     {
       "name": "Google Maps (Places, Routes)",
@@ -797,10 +949,10 @@
       "status": "Provisional flat fee by size; pricing document missing"
     },
     {
-      "name": "Courier",
+      "name": "Quiqup",
       "purpose": "Collections, statuses, live location",
-      "phase": "2 manual, 5 by API",
-      "status": "No partner chosen"
+      "phase": "2",
+      "status": "Integration built on staging; credentials and confirmation of seller-address pickups pending"
     },
     {
       "name": "SMS provider",
@@ -813,6 +965,12 @@
       "purpose": "Notifications",
       "phase": "6",
       "status": "Push needs the site to be installable (PWA)"
+    },
+    {
+      "name": "Own drivers",
+      "purpose": "Furniture and jobs Quiqup doesn't take",
+      "phase": "2",
+      "status": "Planned; agreement and onboarding checklist drafted"
     }
   ]
 }

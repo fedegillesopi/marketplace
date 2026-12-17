@@ -14,6 +14,7 @@ import { manualTransitionsFrom, ORDER_STATUSES } from "@/lib/orders/status";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { calculateFees } from "@/lib/marketplace";
 import type { OrderDelivery } from "@/lib/db/types";
+import { notifyDeliveryQuote } from "@/lib/email/order-emails";
 
 const transitionSchema = z.object({
   orderId: z.string().uuid(),
@@ -207,6 +208,11 @@ export async function opsSetDeliveryQuote(input: z.infer<typeof quoteSchema>) {
     { id: adminId, role: "admin" },
     `Delivery quoted at AED ${fees.deliveryFee}`,
   );
+  try {
+    await notifyDeliveryQuote(order.id);
+  } catch (err) {
+    console.error("notifyDeliveryQuote failed:", err);
+  }
 
   revalidateOrder(order.id);
   return { success: true };
@@ -331,5 +337,18 @@ export async function opsMarkDelivered(input: z.infer<typeof deliveredSchema>) {
   if (!result.ok) return { error: result.error };
 
   revalidateOrder(order.id);
+  return { success: true };
+}
+
+export async function opsBookQuiqup(orderId: string) {
+  const adminId = await getAdminUserId();
+  if (!adminId) return { error: "Unauthorized" };
+  if (!z.string().uuid().safeParse(orderId).success) return { error: "Invalid request" };
+
+  const { bookQuiqupShipment } = await import("@/lib/couriers/quiqup");
+  const result = await bookQuiqupShipment(orderId, { id: adminId, role: "admin" });
+  if (!result.ok) return { error: result.error };
+
+  revalidateOrder(orderId);
   return { success: true };
 }

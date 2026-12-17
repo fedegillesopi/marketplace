@@ -10,6 +10,7 @@ import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { OrderActions } from "@/components/ops/order-actions";
 import { DeliveryActions } from "@/components/ops/delivery-actions";
+import { quiqupConfigured } from "@/lib/couriers/quiqup";
 import {
   isRefundable,
   isReleasable,
@@ -159,6 +160,10 @@ export default async function OpsOrderPage({ params }: Props) {
               quotePending={delivery.quote_status === "pending"}
               leaveAtDoor={delivery.leave_at_door}
               hasProofPhoto={Boolean(delivery.proof_photo_path)}
+              quiqupEnabled={quiqupConfigured()}
+              courierOrderId={delivery.courier_order_id}
+              courierState={delivery.courier_state}
+              trackingUrl={order.courier_tracking_url}
             />
           </CardContent>
         </Card>

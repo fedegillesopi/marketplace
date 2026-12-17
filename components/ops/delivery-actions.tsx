@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
+  opsBookQuiqup,
   opsMarkDelivered,
   opsScheduleCourierPickup,
   opsSetDeliveryQuote,
@@ -24,6 +25,10 @@ type Props = {
   quotePending: boolean;
   leaveAtDoor: boolean;
   hasProofPhoto: boolean;
+  quiqupEnabled: boolean;
+  courierOrderId: string | null;
+  courierState: string | null;
+  trackingUrl: string | null;
 };
 
 const SCHEDULABLE: OrderStatus[] = ["paid", "awaiting_pickup", "delivery_failed"];
@@ -36,6 +41,10 @@ export function DeliveryActions({
   quotePending,
   leaveAtDoor,
   hasProofPhoto,
+  quiqupEnabled,
+  courierOrderId,
+  courierState,
+  trackingUrl,
 }: Props) {
   const t = useTranslations("ops");
   const router = useRouter();
@@ -104,7 +113,30 @@ export function DeliveryActions({
         </div>
       )}
 
-      {SCHEDULABLE.includes(status) && (
+      {courierOrderId ? (
+        <div className="space-y-1 rounded-1 bg-primary-light p-3 text-sm text-text-primary">
+          <p className="font-medium">{t("quiqupBooked", { id: courierOrderId })}</p>
+          {courierState && <p className="text-text-secondary">{t("quiqupState", { state: courierState })}</p>}
+          {trackingUrl && (
+            <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary-main underline">
+              {t("trackShipment")}
+            </a>
+          )}
+        </div>
+      ) : (
+        quiqupEnabled &&
+        (status === "paid" || status === "delivery_failed") && (
+          <div className="space-y-2">
+            <Button disabled={pending} onClick={() => run(() => opsBookQuiqup(orderId))}>
+              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t("bookQuiqup")}
+            </Button>
+            <p className="text-xs text-text-secondary">{t("bookQuiqupHint")}</p>
+          </div>
+        )
+      )}
+
+      {!courierOrderId && SCHEDULABLE.includes(status) && (
         <div className="space-y-2">
           <Label htmlFor="ops-pickup-at">{t("schedulePickup")}</Label>
           <div className="flex flex-col gap-2 sm:flex-row">

@@ -181,6 +181,8 @@ export interface Order {
   delivery_method: DeliveryMethod | null;
   delivery_area: string | null;
   courier_pickup_at: string | null;
+  courier_provider: "manual" | "quiqup" | "driver" | null;
+  courier_tracking_url: string | null;
   stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;
   stripe_charge_id: string | null;
@@ -210,6 +212,9 @@ export interface OrderDelivery {
   code_attempts: number;
   courier_reference: string | null;
   proof_photo_path: string | null;
+  courier_order_id: string | null;
+  courier_state: string | null;
+  courier_state_at: string | null;
   created_at: string;
   updated_at: string;
 }

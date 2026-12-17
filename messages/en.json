@@ -366,7 +366,48 @@
       "pending": "Quote pending",
       "quoted": "Quoted manually"
     },
-    "pendingQuotes": "Delivery quotes to prepare"
+    "pendingQuotes": "Delivery quotes to prepare",
+    "bookQuiqup": "Book with Quiqup",
+    "bookQuiqupHint": "Creates the shipment in Quiqup: pickup at the seller's address, delivery to the buyer. Statuses update by themselves.",
+    "quiqupBooked": "Booked with Quiqup ({id})",
+    "quiqupState": "Quiqup status: {state}",
+    "trackShipment": "Open Quiqup tracking",
+    "portal": {
+      "title": "Delivery portal",
+      "subtitle": "Every courier delivery and who is handling it. Assign a courier to new orders and keep an eye on the late ones.",
+      "late": "Late",
+      "pickupOverdue": "Pickup overdue",
+      "lateTotal": "Late",
+      "activeQuiqup": "With Quiqup",
+      "activeManual": "Handled by hand",
+      "driversSoon": "Own drivers coming soon",
+      "unassigned": "No courier",
+      "unknownArea": "Area not set",
+      "leaveAtDoor": "Leave at door",
+      "pickupAt": "Pickup {date}",
+      "paidAgo": "Paid {time}",
+      "deliveredAgo": "Delivered {time}",
+      "emptyLane": "Nothing here",
+      "providers": {
+        "quiqup": "Quiqup",
+        "manual": "Manual",
+        "driver": "Own driver"
+      },
+      "lanes": {
+        "needs_courier": "Needs a courier",
+        "scheduled": "Pickup scheduled",
+        "in_transit": "In transit",
+        "problems": "Problems",
+        "delivered": "Delivered (7 days)"
+      },
+      "laneHints": {
+        "needs_courier": "Paid, no courier yet. Late after 12 hours.",
+        "scheduled": "Courier booked, waiting to collect.",
+        "in_transit": "Collected or out for delivery.",
+        "problems": "Failed deliveries, disputes and courier issues.",
+        "delivered": "Delivered in the last 7 days."
+      }
+    }
   },
   "auction": {
     "ended": "Ended",
@@ -506,7 +547,8 @@
       "sports_city": "Dubai Sports City",
       "town_square": "Town Square",
       "other": "Other area in Dubai"
-    }
+    },
+    "trackDelivery": "Track your delivery"
   },
   "marketing": {
     "common": {
@@ -770,5 +812,88 @@
     "buyerNote": "UAE Resell holds your payment until the item is delivered, then pays the seller.",
     "sellerNote": "Payouts are sent to the bank account connected to your Stripe account.",
     "notTaxInvoice": "This is a payment receipt, not a tax invoice."
+  },
+  "account": {
+    "nav": {
+      "title": "My account",
+      "collapse": "Collapse menu",
+      "expand": "Expand menu",
+      "groups": {
+        "account": "Account",
+        "buying": "Buying",
+        "selling": "Selling",
+        "admin": "Operations"
+      },
+      "items": {
+        "home": "My account",
+        "details": "Profile details",
+        "purchases": "Purchases",
+        "messages": "Messages",
+        "listings": "My products",
+        "newListing": "Sell a product",
+        "sales": "Sales",
+        "payouts": "Payouts",
+        "operations": "Orders",
+        "deliveries": "Delivery portal"
+      },
+      "open": "Open menu",
+      "close": "Close menu"
+    },
+    "home": {
+      "payoutBanner": "Set up your payout account so we can pay you when you sell.",
+      "payoutCta": "Set up payouts",
+      "needsAttention": "Needs attention",
+      "cards": {
+        "details": "Your name, phone, address and photo.",
+        "purchases": "Track what you bought, pay pending orders and get receipts.",
+        "messages": "Chats with buyers and sellers, and your offers.",
+        "listings": "Edit, relist or remove the products you sell.",
+        "newListing": "List something you don't use any more. It's free.",
+        "sales": "Orders from your buyers and when you get paid.",
+        "payouts": "The account where you receive the money from your sales.",
+        "operations": "Operations panel: orders, refunds and payouts."
+      }
+    },
+    "details": {
+      "title": "Profile details",
+      "subtitle": "Your personal information. Buyers and sellers only see your name."
+    },
+    "messages": {
+      "subtitle": "Your conversations with buyers and sellers."
+    },
+    "listings": {
+      "subtitle": "{count, plural, =0 {No products yet} one {# product} other {# products}}",
+      "emptyTab": "Nothing in this tab."
+    },
+    "orders": {
+      "purchasesSubtitle": "Everything you bought on UAE Resell.",
+      "salesSubtitle": "Orders for the products you sold.",
+      "boughtOn": "Bought on {date}",
+      "soldOn": "Sold on {date}",
+      "seller": "Seller: {name}",
+      "buyer": "Buyer: {name}",
+      "item": "Product",
+      "viewDetails": "View details",
+      "viewProduct": "View product",
+      "payNow": "Pay now",
+      "emptyBuyer": "You haven't bought anything yet",
+      "emptyBuyerHint": "When you buy something, you'll follow it here until it reaches you.",
+      "emptySeller": "No sales yet",
+      "emptySellerHint": "When someone buys one of your products, the order shows up here.",
+      "browse": "Browse products",
+      "sell": "Sell a product"
+    },
+    "detail": {
+      "backToPurchases": "Purchases",
+      "backToSales": "Sales",
+      "receipt": "Receipt",
+      "statement": "Sales statement",
+      "messageSeller": "Message seller",
+      "messageBuyer": "Message buyer",
+      "track": "Track delivery",
+      "operation": "Operation details",
+      "paidByCard": "Paid by card on {date}",
+      "statementName": "Shown as UAE RESELL on your card statement."
+    }
   }
 }
