@@ -502,15 +502,28 @@
     },
     {
       "id": "auction-extras",
+      "done": [
+        "Outbid email to the previous leader, with the current price and a link to bid again.",
+        "Winner email states they won the auction and the payment deadline; second-chance buyers get their own email.",
+        "Seller email when the auction ends with no bids, below the reserve or unpaid.",
+        "Anti-sniping: a bid in the last 2 minutes extends the auction to 2 minutes from that bid.",
+        "Bids are validated in the database (amount limits, start time) and no longer reveal other bidders.",
+        "3 or more strikes in 180 days block bidding, Buy now and offers; a second-chance buyer who doesn't pay gets no strike."
+      ],
+      "howToTest": [
+        "Apply migration 021.",
+        "Bid from account A, then outbid from account B: A gets the outbid email.",
+        "Bid in the last 2 minutes: the countdown jumps back to 2 minutes for everyone.",
+        "Insert 3 rows in user_strikes for a test user: bidding, Buy now and making an offer show the restriction message."
+      ],
       "missing": [
-        "Email notices: outbid, you won (needs the email provider).",
-        "Extend the auction when someone bids in the last minutes.",
-        "Consequences for strikes on buyers who don't pay."
+        "Apply migration 021_auction_improvements.sql in Supabase."
       ],
       "order": 4,
       "phase": "p4",
-      "status": "pending",
-      "summary": "What was left out of the first version.",
+      "status": "in_progress",
+      "refs": "migration 021 \u00b7 branch work/auctions",
+      "summary": "Outbid and no-sale emails, anti-sniping, safer bids and consequences for strikes.",
       "title": "Auction improvements"
     },
     {

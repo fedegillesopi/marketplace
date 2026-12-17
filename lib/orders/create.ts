@@ -28,6 +28,7 @@ export async function createPendingOrder(input: {
   paymentDueAt?: Date;
   actor: { id: string | null; role: OrderActorRole };
   note?: string;
+  secondChance?: boolean;
 }): Promise<{ order: Order } | { error: string; conflict?: boolean }> {
   const fees = calculateFees(input.price);
   const db = createAdminClient();
@@ -47,6 +48,7 @@ export async function createPendingOrder(input: {
       currency: "AED",
       status: "awaiting_payment",
       source: input.source,
+      second_chance: input.secondChance ?? false,
       payment_due_at: input.paymentDueAt?.toISOString() ?? null,
     })
     .select("*")

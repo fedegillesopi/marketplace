@@ -11,15 +11,15 @@ type OrderInfo = Order & { listing: { title: string } | null };
 
 type Built = { subject: string; content: EmailContent };
 
-function localePath(locale: EmailLocale, path: string) {
+export function localePath(locale: EmailLocale, path: string) {
   return `${SITE_URL}${locale === "ar" ? "/ar" : ""}${path}`;
 }
 
-function money(value: number | string) {
+export function money(value: number | string) {
   return `AED ${Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-function when(value: string, locale: EmailLocale) {
+export function when(value: string, locale: EmailLocale) {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -51,6 +51,26 @@ function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Built
       if (order.source === "buy_now" || !order.payment_due_at) return null;
       const due = when(order.payment_due_at, to.locale);
       const won = order.source === "auction";
+      if (won && order.second_chance) {
+        return {
+          subject: ar ? `فرصة ثانية: ${title}` : `Second chance: ${title} can be yours`,
+          content: {
+            locale: to.locale,
+            preheader: ar ? `ادفع قبل ${due} لتأمين المنتج.` : `Pay before ${due} to secure it.`,
+            title: ar ? "فرصة ثانية في المزاد" : "A second chance at this auction",
+            paragraphs: [
+              ar
+                ? `لم يدفع الفائز في المزاد، لذلك يمكنك شراء ${title} بسعر ${money(order.item_price)}، وهو أقصى مبلغ زايدت به. اختر طريقة التوصيل وادفع قبل ${due}.`
+                : `The winning bidder didn't pay, so you can buy ${title} for ${money(order.item_price)}, your maximum bid. Choose delivery and pay before ${due}.`,
+              ar
+                ? "إذا لم تعد مهتمًا، اترك المهلة تنتهي. لن يُسجَّل أي شيء على حسابك."
+                : "If you're no longer interested, just let the deadline pass. Nothing is recorded on your account.",
+            ],
+            rows: [...rows, [ar ? "السعر" : "Price", money(order.item_price)], [ar ? "ادفع قبل" : "Pay before", due]],
+            button: { label: ar ? "ادفع الآن" : "Pay now", url: localePath(to.locale, `/dashboard/orders/${order.id}/checkout`), tone: "money" },
+          },
+        };
+      }
       return {
         subject: ar
           ? won ? `فزت في المزاد: ${title}` : `تم قبول عرضك: ${title}`
@@ -154,9 +174,13 @@ function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient): Built
           preheader: ar ? "لم يُستلم الدفع في الوقت المحدد." : "We didn't receive the payment in time.",
           title: ar ? "انتهت مهلة الدفع" : "The payment deadline passed",
           paragraphs: [
-            ar
-              ? "لم نستلم الدفع في الوقت المحدد، لذلك أُلغي الطلب. يتم تسجيل ذلك في حسابك."
-              : "We didn't receive the payment in time, so the order was cancelled. This is recorded on your account.",
+            order.second_chance
+              ? ar
+                ? "انتهت مهلة عرض الفرصة الثانية دون دفع، لذلك أُلغي الطلب. لا يُسجَّل ذلك في حسابك."
+                : "The second-chance offer expired without payment, so the order was cancelled. Nothing is recorded on your account."
+              : ar
+                ? "لم نستلم الدفع في الوقت المحدد، لذلك أُلغي الطلب. يتم تسجيل ذلك في حسابك."
+                : "We didn't receive the payment in time, so the order was cancelled. This is recorded on your account.",
           ],
           rows,
         },

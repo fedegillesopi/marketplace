@@ -113,6 +113,10 @@ export const AUCTION_DURATION_DAYS = [3, 5, 7] as const;
 export const AUCTION_PAYMENT_HOURS = 24;
 export const OFFER_EXPIRY_HOURS = 48;
 export const OFFER_PAYMENT_HOURS = 24;
+export const AUCTION_EXTEND_MINUTES = 2;
+export const MAX_BID_AED = 10_000_000;
+export const STRIKE_RESTRICTION_THRESHOLD = 3;
+export const STRIKE_WINDOW_DAYS = 180;
 
 export function bidIncrement(price: number): number {
   if (price < 100) return 5;

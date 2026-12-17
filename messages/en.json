@@ -117,7 +117,8 @@
     "good": "Good",
     "fair": "Fair",
     "reserved": "Reserved",
-    "relist": "Relist"
+    "relist": "Relist",
+    "accountRestricted": "Because of unpaid orders in the last {days} days, you can't bid, buy or make offers for now. Contact support if you think this is a mistake."
   },
   "home": {
     "heroTitle": "Find what you need in Dubai",
@@ -436,6 +437,8 @@
     "placeBid": "Place bid",
     "minimumBid": "Minimum AED {amount}.",
     "proxyHint": "We bid for you only as much as needed to keep you in front, up to your maximum.",
+    "antiSnipingHint": "A bid in the last {minutes} minutes extends the auction by {minutes} minutes.",
+    "extended": "Auction extended by {minutes} minutes",
     "logInToBid": "Log in to bid",
     "ownerHint": "This is your auction. You can edit it until the first bid.",
     "buyItNow": "Buy it now",

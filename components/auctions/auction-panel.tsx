@@ -9,7 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { placeBid } from "@/lib/actions/auctions";
-import { bidIncrement } from "@/lib/marketplace";
+import {
+  AUCTION_EXTEND_MINUTES,
+  STRIKE_WINDOW_DAYS,
+  bidIncrement,
+} from "@/lib/marketplace";
 import type { Auction, AuctionPosition } from "@/lib/db/types";
 import { TimeLeft } from "./time-left";
 
@@ -27,6 +31,7 @@ export function AuctionPanel({
   mode,
 }: AuctionPanelProps) {
   const t = useTranslations("auction");
+  const ct = useTranslations("common");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const currentPrice = Number(auction.current_price);
@@ -71,7 +76,9 @@ export function AuctionPanel({
         maxAmount: Number(amount),
       });
       if ("error" in result && result.error) {
-        if (result.error === "bid_too_low" && "minimum" in result) {
+        if ("code" in result && result.code === "account_restricted") {
+          toast.error(ct("accountRestricted", { days: STRIKE_WINDOW_DAYS }));
+        } else if (result.error === "bid_too_low" && "minimum" in result) {
           toast.error(
             t("bidTooLow", { amount: Number(result.minimum).toLocaleString() }),
           );
@@ -85,6 +92,9 @@ export function AuctionPanel({
           ? t("youAreLeading")
           : t("outbidByMax"),
       );
+      if ("extended" in result && result.extended) {
+        toast.info(t("extended", { minutes: AUCTION_EXTEND_MINUTES }));
+      }
       router.refresh();
     });
   }
@@ -174,7 +184,8 @@ export function AuctionPanel({
           </div>
           <p className="text-xs text-text-secondary">
             {t("minimumBid", { amount: minimum.toLocaleString() })}{" "}
-            {t("proxyHint")}
+            {t("proxyHint")}{" "}
+            {t("antiSnipingHint", { minutes: AUCTION_EXTEND_MINUTES })}
           </p>
         </form>
       )}

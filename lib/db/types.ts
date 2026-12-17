@@ -177,6 +177,7 @@ export interface Order {
   currency: Currency;
   status: OrderStatus;
   source: "buy_now" | "auction" | "offer";
+  second_chance: boolean;
   payment_due_at: string | null;
   delivery_method: DeliveryMethod | null;
   delivery_area: string | null;

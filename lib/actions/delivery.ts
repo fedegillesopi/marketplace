@@ -22,6 +22,7 @@ import {
   expireOpenCheckout,
 } from "@/lib/orders/create";
 import { transitionOrder } from "@/lib/orders/service";
+import { isRestrictedBuyer, restrictedError } from "@/lib/auctions/strikes";
 import type { ItemSize, Order, OrderDelivery } from "@/lib/db/types";
 
 async function currentUser() {
@@ -39,6 +40,7 @@ function newHandoverCode(): string {
 export async function startBuyNow(listingId: string) {
   const user = await currentUser();
   if (!user) return { error: "Unauthorized" };
+  if (await isRestrictedBuyer(user.id)) return restrictedError();
 
   if (!checkRateLimit(`buy:${user.id}`, 10, 60000)) {
     return { error: "Too many requests. Please try again later." };

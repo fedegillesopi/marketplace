@@ -13,6 +13,7 @@ import {
 } from "@/lib/marketplace";
 import type { Offer } from "@/lib/db/types";
 import { notifyOfferEvent } from "@/lib/email/order-emails";
+import { isRestrictedBuyer, restrictedError } from "@/lib/auctions/strikes";
 
 const amountSchema = z.coerce.number().positive().max(10_000_000);
 
@@ -93,6 +94,7 @@ function expiresAt() {
 export async function makeOffer(conversationId: string, rawAmount: number) {
   const user = await currentUser();
   if (!user) return { error: "Unauthorized" };
+  if (await isRestrictedBuyer(user.id)) return restrictedError();
 
   if (!checkRateLimit(`offer:${user.id}`, 10, 60000)) {
     return { error: "Too many requests. Please try again later." };
@@ -169,6 +171,13 @@ export async function respondToOffer(
 
   if (!offer || (offer.buyer_id !== user.id && offer.seller_id !== user.id)) {
     return { error: "Offer not found" };
+  }
+  if (
+    offer.buyer_id === user.id &&
+    parsed.data.action !== "decline" &&
+    (await isRestrictedBuyer(user.id))
+  ) {
+    return restrictedError();
   }
   if (offer.proposed_by === user.id)
     return { error: "Wait for the other person to respond" };
