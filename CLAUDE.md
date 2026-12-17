@@ -16,7 +16,7 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 
 | Ruta | Qué |
 |---|---|
-| `app/[locale]/` | Páginas: home, `listings`, `listings/[id]`, `dashboard` (+ `new`, `[id]/edit`, `stripe`), `profile` (+ `chats`), `auth/*` |
+| `app/[locale]/` | Páginas: home, `listings`, `listings/[id]`, `dashboard` (+ `new`, `[id]/edit`, `stripe`, `orders` = compras, `sales`), `profile` (inicio de cuenta + `details`, `chats`), `auth/*`. `dashboard`, `profile` y `ops` comparten el menú lateral `components/account/account-shell.tsx` (en su `layout.tsx`); las páginas usan `AccountPage` como encabezado |
 | `app/api/stripe/webhook/route.ts` | Webhook de Stripe (service role, cliente propio con init lazy) |
 | `components/ui/` | Primitivas shadcn/ui |
 | `components/{listings,chat,stripe,filters,layout,orders,ops,auctions,offers,delivery}/` | Componentes de feature |

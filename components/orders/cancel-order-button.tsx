@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cancelOrder } from "@/lib/actions/orders";
 import { useRouter } from "@/i18n/navigation";
@@ -11,9 +11,11 @@ import { useRouter } from "@/i18n/navigation";
 export function CancelOrderButton({
   orderId,
   role,
+  circle = false,
 }: {
   orderId: string;
   role: "buyer" | "seller";
+  circle?: boolean;
 }) {
   const t = useTranslations("orders");
   const router = useRouter();
@@ -34,6 +36,22 @@ export function CancelOrderButton({
     }
     toast.success(t("cancelled"));
     router.refresh();
+  }
+
+  if (circle) {
+    return (
+      <button
+        type="button"
+        onClick={handleCancel}
+        disabled={pending}
+        className="flex w-20 flex-col items-center gap-2 text-center text-xs text-text-primary disabled:opacity-50"
+      >
+        <span className="flex size-14 items-center justify-center rounded-full bg-sand/70 text-text-primary transition-colors hover:bg-sand">
+          {pending ? <Loader2 className="size-5 animate-spin" /> : <XCircle className="size-6" strokeWidth={1} />}
+        </span>
+        {t("cancel")}
+      </button>
+    );
   }
 
   return (

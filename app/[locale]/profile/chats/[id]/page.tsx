@@ -53,8 +53,8 @@ export default async function ConversationPage({
   );
 
   return (
-    <main className="container mx-auto px-4 py-8">
-      <div className="mx-auto max-w-2xl border rounded-lg overflow-hidden">
+    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 md:px-8">
+      <div className="overflow-hidden rounded-2 border border-sand-line bg-others-white">
         <div className="h-[600px] flex flex-col">
           <div className="flex-1 min-h-0">
             <ChatView

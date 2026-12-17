@@ -2,7 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getConversations } from "@/lib/db/chat-queries";
 import { ChatList } from "@/components/chat/chat-list";
-import { MessageCircle } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { AccountPage } from "@/components/account/account-page";
 
 export const metadata = {
   title: "Messages",
@@ -16,21 +17,15 @@ export default async function ChatsPage() {
 
   if (!user) redirect("/auth/login");
 
-  const conversations = await getConversations();
+  const [conversations, t] = await Promise.all([getConversations(), getTranslations("account")]);
 
   return (
-    <main className="container mx-auto px-4 py-8">
-      <div className="mx-auto max-w-lg border rounded-lg overflow-hidden">
-        <div className="p-4 border-b bg-muted/30">
-          <h1 className="text-lg font-semibold flex items-center gap-2">
-            <MessageCircle className="h-5 w-5" />
-            Messages
-          </h1>
-        </div>
-        <div className="max-h-[600px] overflow-y-auto">
+    <AccountPage title={t("nav.items.messages")} subtitle={t("messages.subtitle")}>
+      <div className="max-w-2xl overflow-hidden rounded-2 border border-sand-line bg-others-white">
+        <div className="max-h-[640px] overflow-y-auto">
           <ChatList conversations={conversations} currentUserId={user.id} />
         </div>
       </div>
-    </main>
+    </AccountPage>
   );
 }
