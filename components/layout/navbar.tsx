@@ -39,8 +39,8 @@ export function Navbar() {
   const [user, setUser] = useState<User | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const ct = useTranslations("common");
-  const dt = useTranslations("dashboard");
   const mt = useTranslations("marketing.nav");
+  const at = useTranslations("account.nav.items");
   const router = useRouter();
   const pathname = usePathname();
   const supabase = createClient();
@@ -183,16 +183,19 @@ export function Navbar() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="rounded-none w-[200px]">
                     <DropdownMenuItem onClick={() => router.push("/profile")}>
-                      Profile
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => router.push("/dashboard")}>
-                      Dashboard
+                      {at("home")}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => router.push("/dashboard/orders")}>
-                      {dt("orders")}
+                      {at("purchases")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => router.push("/dashboard/sales")}>
+                      {at("sales")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => router.push("/dashboard")}>
+                      {at("listings")}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => router.push("/dashboard/new")}>
-                      Publish your AD
+                      {at("newListing")}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout}>
@@ -303,7 +306,7 @@ export function Navbar() {
                   >
                     <span className="flex items-center gap-2">
                       <CircleUser className="h-4 w-4" strokeWidth={1} />
-                      Profile
+                      {at("home")}
                     </span>
                   </Link>
 
@@ -314,7 +317,7 @@ export function Navbar() {
                   >
                     <span className="flex items-center gap-2">
                       <LayoutDashboard className="h-4 w-4" strokeWidth={1} />
-                      {ct("dashboard")}
+                      {at("listings")}
                     </span>
                   </Link>
 
@@ -325,7 +328,7 @@ export function Navbar() {
                   >
                     <span className="flex items-center gap-2">
                       <Plus className="h-4 w-4" strokeWidth={1} />
-                      Publish your AD
+                      {at("newListing")}
                     </span>
                   </Link>
 

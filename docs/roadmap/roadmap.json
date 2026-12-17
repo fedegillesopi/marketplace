@@ -1,6 +1,6 @@
 {
   "meta": {
-    "branch": "dev",
+    "branch": "feature/account-ui",
     "updatedAt": "2026-12-17"
   },
   "phases": [
@@ -313,7 +313,7 @@
       "status": "in_progress",
       "summary": "A board in the operations panel with every courier delivery by stage: needs a courier, pickup scheduled, in transit, problems and delivered in the last 7 days. It shows who handles each one (Quiqup, manual, later our own drivers) and flags late ones.",
       "howToTest": [
-        "Sign in as an admin and open `/ops/deliveries` (also in the new tab bar at the top of `/ops`).",
+        "Sign in as an admin and open `/ops/deliveries` (also under Operations in the account side menu).",
         "A paid courier order with no courier shows under Needs a courier; after 12 hours it gets a Late badge.",
         "Book it with Quiqup or schedule the pickup: it moves to Pickup scheduled, with the provider badge.",
         "Tap a card to open the order in operations."
@@ -548,6 +548,26 @@
       "title": "Public pages"
     },
     {
+      "id": "account-area",
+      "phase": "launch",
+      "order": 2.2,
+      "title": "Account area redesign",
+      "status": "in_progress",
+      "summary": "One account area with a side menu, like Mercado Libre: my account home with cards, purchases, messages, my products, sales, payouts and, for admins, operations. Order details show the status, quick actions and an operation summary.",
+      "howToTest": [
+        "Sign in and open `/profile`: the side menu and the cards for each section.",
+        "Open Purchases and Sales: one row per order with status, date, amount and View details.",
+        "Open an order: status with date, quick actions (receipt, message, track, product, cancel), delivery, history, and the operation summary on the right.",
+        "Open My products: tabs for active, reserved, expired, draft and sold.",
+        "Switch to Arabic and to a phone: the menu flips right to left and opens full screen from the menu button."
+      ],
+      "missing": [
+        "Check an order detail with a real paid order.",
+        "Design review by Corey."
+      ],
+      "refs": "branch feature/account-ui · not committed yet"
+    },
+    {
       "id": "about-copy",
       "blockedBy": [
         {
@@ -617,6 +637,13 @@
     }
   ],
   "log": [
+    {
+      "id": "2026-12-17-account",
+      "date": "2026-12-17",
+      "order": 3,
+      "title": "Account area redesign",
+      "detail": "Side menu, account home with cards, separate purchases and sales lists, and an order detail laid out like an operation summary."
+    },
     {
       "id": "2026-12-17-portal",
       "date": "2026-12-17",
