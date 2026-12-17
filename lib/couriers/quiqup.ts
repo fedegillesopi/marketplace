@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { orderReference } from "@/lib/stripe";
 import { transitionOrder } from "@/lib/orders/service";
@@ -22,21 +22,40 @@ const WEIGHT_NOTE: Record<string, string> = {
   over_50kg: "over 50 kg",
 };
 
+const STAGING_API_URL = "https://api.staging.quiqup.com";
+
+function isProduction(): boolean {
+  return process.env.VERCEL_ENV === "production" || (!process.env.VERCEL_ENV && process.env.NODE_ENV === "production");
+}
+
+function apiUrl(): string | null {
+  const explicit = process.env.QUIQUP_API_URL?.trim();
+  if (explicit) return explicit.replace(/\/$/, "");
+  return isProduction() ? null : STAGING_API_URL;
+}
+
 function config() {
   return {
-    baseUrl: (process.env.QUIQUP_API_URL || "https://api.staging.quiqup.com").replace(/\/$/, ""),
+    baseUrl: apiUrl(),
     apiKey: process.env.QUIQUP_API_KEY,
     kind: process.env.QUIQUP_SERVICE_KIND || "partner_next_day",
   };
 }
 
 export function quiqupConfigured(): boolean {
-  return Boolean(process.env.QUIQUP_API_KEY);
+  return Boolean(process.env.QUIQUP_API_KEY && apiUrl());
+}
+
+const REBOOKABLE_STATES = ["delivery_failed", "collection_failed", "cancelled"];
+
+export function quiqupCanRebook(status: OrderStatus, courierState: string | null): boolean {
+  return status === "delivery_failed" && courierState !== null && REBOOKABLE_STATES.includes(courierState);
 }
 
 async function quiqupFetch(path: string, init: RequestInit) {
   const { baseUrl, apiKey } = config();
   if (!apiKey) throw new Error("Quiqup is not configured (QUIQUP_API_KEY)");
+  if (!baseUrl) throw new Error("Quiqup is not configured (QUIQUP_API_URL is required in production)");
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers: {
@@ -78,7 +97,14 @@ export async function bookQuiqupShipment(
 
   if (!order || !delivery) return { ok: false, error: "Order not found" };
   if (delivery.method !== "courier") return { ok: false, error: "This order is picked up in person" };
-  if (delivery.courier_order_id) return { ok: false, error: "This order is already booked with a courier" };
+  if (!quiqupConfigured()) {
+    return { ok: false, error: "Quiqup is not configured (set QUIQUP_API_KEY and QUIQUP_API_URL)" };
+  }
+  const previousId = delivery.courier_order_id;
+  const rebooking = Boolean(previousId);
+  if (rebooking && !quiqupCanRebook(order.status, delivery.courier_state)) {
+    return { ok: false, error: "This order is already booked with a courier" };
+  }
   if (!["paid", "delivery_failed"].includes(order.status)) {
     return { ok: false, error: "Only paid orders can be booked with Quiqup" };
   }
@@ -112,13 +138,36 @@ export async function bookQuiqupShipment(
     .join(" ");
 
   const ref = orderReference(order.id);
+  const bookingUuid = rebooking ? randomUUID() : order.id;
+  const bookedAt = new Date().toISOString();
+
+  let claim = db
+    .from("order_deliveries")
+    .update({ courier_order_id: bookingUuid, courier_state: "booking", courier_state_at: bookedAt })
+    .eq("order_id", order.id);
+  claim = previousId
+    ? claim.eq("courier_order_id", previousId).in("courier_state", REBOOKABLE_STATES)
+    : claim.is("courier_order_id", null);
+  const { data: claimed } = await claim.select("order_id").maybeSingle();
+  if (!claimed) return { ok: false, error: "This order is already booked with a courier" };
+
+  const releaseClaim = () =>
+    db
+      .from("order_deliveries")
+      .update({
+        courier_order_id: previousId,
+        courier_state: delivery.courier_state,
+        courier_state_at: delivery.courier_state_at,
+      })
+      .eq("order_id", order.id)
+      .eq("courier_order_id", bookingUuid);
 
   let created: Record<string, unknown>;
   try {
     const body = await quiqupFetch("/orders", {
       method: "POST",
       body: JSON.stringify({
-        uuid: order.id,
+        uuid: bookingUuid,
         kind: config().kind,
         partner_order_id: ref,
         ready_for_collection: true,
@@ -149,17 +198,19 @@ export async function bookQuiqupShipment(
     created = pickOrder(body);
   } catch (err) {
     console.error("bookQuiqupShipment error:", err);
+    await releaseClaim();
     return { ok: false, error: err instanceof Error ? err.message : "Quiqup booking failed" };
   }
 
-  const quiqupId = String(created.id ?? created.uuid ?? order.id);
+  const quiqupId = String(created.id ?? created.uuid ?? bookingUuid);
   const state = typeof created.state === "string" ? created.state : "ready_for_collection";
   const trackingUrl = typeof created.tracking_url === "string" ? created.tracking_url : null;
 
   await db
     .from("order_deliveries")
-    .update({ courier_order_id: quiqupId, courier_state: state, courier_state_at: new Date().toISOString() })
-    .eq("order_id", order.id);
+    .update({ courier_order_id: quiqupId, courier_state: state, courier_state_at: bookedAt })
+    .eq("order_id", order.id)
+    .eq("courier_order_id", bookingUuid);
 
   const result = await transitionOrder(order, "awaiting_pickup", actor, {
     note: `Booked with Quiqup (${quiqupId})`,
@@ -235,10 +286,10 @@ export async function applyQuiqupEvent(payload: {
     ({ data: delivery } = await db
       .from("order_deliveries")
       .select("order_id, courier_state_at")
-      .eq("order_id", payload.uuid)
+      .eq("courier_order_id", payload.uuid)
       .maybeSingle());
   }
-  if (!delivery) return "ignored: unknown order";
+  if (!delivery) return "ignored: unknown or replaced shipment";
 
   const stateAt = typeof payload.state_updated_at === "string" ? payload.state_updated_at : new Date().toISOString();
   if (delivery.courier_state_at && new Date(delivery.courier_state_at) >= new Date(stateAt)) {
@@ -260,7 +311,7 @@ export async function applyQuiqupEvent(payload: {
   const order = orderRow as Order | null;
   if (!order) return "ignored: order missing";
 
-  const from = PROGRESS.indexOf(order.status);
+  const from = PROGRESS.indexOf(order.status === "delivery_failed" ? "awaiting_pickup" : order.status);
   const to = PROGRESS.indexOf(target);
   const forward = target === "delivery_failed" ? ["awaiting_pickup", "picked_up", "out_for_delivery"].includes(order.status) : from >= 0 && to > from;
   if (!forward) return `recorded: ${state} (order is ${order.status})`;

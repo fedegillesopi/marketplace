@@ -67,7 +67,7 @@ export async function sendMessage(
   if (!content.trim()) return { error: "Message cannot be empty" };
   if (content.length > 2000) return { error: "Messages can be up to 2000 characters" };
 
-  if (!checkRateLimit(`sendMessage:${user.id}`, 30, 60000)) {
+  if (!(await checkRateLimit(`sendMessage:${user.id}`, 30, 60000))) {
     return { error: "Too many messages. Please slow down." };
   }
 
@@ -80,11 +80,6 @@ export async function sendMessage(
   });
 
   if (msgError) return { error: msgError.message };
-
-  await db
-    .from("conversations")
-    .update({ updated_at: new Date().toISOString() })
-    .eq("id", conversationId);
 
   revalidatePath(`/profile/chats/${conversationId}`);
   return { success: true };

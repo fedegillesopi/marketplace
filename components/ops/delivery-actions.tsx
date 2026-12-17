@@ -28,6 +28,7 @@ type Props = {
   quiqupEnabled: boolean;
   courierOrderId: string | null;
   courierState: string | null;
+  quiqupRebookable: boolean;
   trackingUrl: string | null;
 };
 
@@ -44,6 +45,7 @@ export function DeliveryActions({
   quiqupEnabled,
   courierOrderId,
   courierState,
+  quiqupRebookable,
   trackingUrl,
 }: Props) {
   const t = useTranslations("ops");
@@ -113,7 +115,7 @@ export function DeliveryActions({
         </div>
       )}
 
-      {courierOrderId ? (
+      {courierOrderId && (
         <div className="space-y-1 rounded-1 bg-primary-light p-3 text-sm text-text-primary">
           <p className="font-medium">{t("quiqupBooked", { id: courierOrderId })}</p>
           {courierState && <p className="text-text-secondary">{t("quiqupState", { state: courierState })}</p>}
@@ -123,18 +125,18 @@ export function DeliveryActions({
             </a>
           )}
         </div>
-      ) : (
-        quiqupEnabled &&
-        (status === "paid" || status === "delivery_failed") && (
+      )}
+      {quiqupEnabled &&
+        (status === "paid" || status === "delivery_failed") &&
+        (!courierOrderId || quiqupRebookable) && (
           <div className="space-y-2">
             <Button disabled={pending} onClick={() => run(() => opsBookQuiqup(orderId))}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t("bookQuiqup")}
+              {courierOrderId ? t("rebookQuiqup") : t("bookQuiqup")}
             </Button>
             <p className="text-xs text-text-secondary">{t("bookQuiqupHint")}</p>
           </div>
-        )
-      )}
+        )}
 
       {!courierOrderId && SCHEDULABLE.includes(status) && (
         <div className="space-y-2">

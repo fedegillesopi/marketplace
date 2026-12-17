@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { getAdminUserId } from "@/lib/auth/admin";
 import { listDeliveriesForOps, type DeliveryLane } from "@/lib/db/ops-queries";
 import { DeliveryCard } from "@/components/ops/delivery-card";
 import { cn } from "@/lib/utils";
@@ -14,6 +16,7 @@ const LANE_ACCENT: Record<DeliveryLane, string> = {
 };
 
 export default async function OpsDeliveriesPage() {
+  if (!(await getAdminUserId())) notFound();
   const t = await getTranslations("ops.portal");
   const items = await listDeliveriesForOps();
   const byLane = Object.fromEntries(LANES.map((lane) => [lane, items.filter((item) => item.lane === lane)])) as Record<

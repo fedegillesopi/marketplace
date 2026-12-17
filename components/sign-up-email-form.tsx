@@ -36,12 +36,6 @@ export function SignUpEmailForm({
 
     const result = await signUpWithEmail(email, locale);
 
-    if (result?.exists) {
-      setError(ct("emailAlreadyRegistered"));
-      setIsLoading(false);
-      return;
-    }
-
     if (result?.error) {
       setError(result.rateLimited ? t("tooManyAttempts") : t("genericError"));
       setIsLoading(false);

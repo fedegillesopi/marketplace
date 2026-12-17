@@ -13,6 +13,7 @@ export const DELIVERY_FLAT_FEES_AED = { small: 25, medium: 35, large: 60 } as co
 export const MANUAL_QUOTE_WEIGHT_BANDS = ["over_50kg"] as const;
 export const HANDOVER_CODE_MAX_ATTEMPTS = 5;
 export const QUOTE_RESPONSE_HOURS = 24;
+export const PAYMENT_DEADLINE_MAX_HOURS = 72;
 
 export const DUBAI_AREAS = [
   "al_barsha",
