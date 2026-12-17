@@ -186,10 +186,24 @@ export async function createCheckoutForOrder(
       },
     );
 
-    await db
+    const attach = db
       .from("orders")
       .update({ stripe_checkout_session_id: session.id })
-      .eq("id", order.id);
+      .eq("id", order.id)
+      .eq("status", "awaiting_payment");
+    const { data: attached } = await (order.stripe_checkout_session_id
+      ? attach.eq("stripe_checkout_session_id", order.stripe_checkout_session_id)
+      : attach.is("stripe_checkout_session_id", null)
+    )
+      .select("id")
+      .maybeSingle();
+
+    if (!attached) {
+      await stripe.checkout.sessions.expire(session.id).catch((err) => {
+        console.error("Could not expire unattached checkout:", session.id, err);
+      });
+      return { error: "This order changed. Reload the page and try again." };
+    }
 
     return session.url
       ? { url: session.url }

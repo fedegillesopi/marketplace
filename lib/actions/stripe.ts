@@ -1,7 +1,8 @@
 "use server";
 
 import { getStripe, platformMetadata } from "@/lib/stripe";
-import { createClient, createDbClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 
 export async function createStripeAccount() {
@@ -12,7 +13,7 @@ export async function createStripeAccount() {
 
   if (!user) return { error: "Unauthorized" };
 
-  const db = await createDbClient();
+  const db = createAdminClient();
 
   const { data: profile } = await db
     .from("profiles")
@@ -52,13 +53,22 @@ export async function createStripeAccount() {
   return { accountId: account.id };
 }
 
-export async function createOnboardingLink(accountId: string) {
+export async function createOnboardingLink() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) return { error: "Unauthorized" };
+
+  const { data: profile } = await createAdminClient()
+    .from("profiles")
+    .select("stripe_account_id")
+    .eq("id", user.id)
+    .single();
+
+  const accountId = profile?.stripe_account_id as string | null | undefined;
+  if (!accountId) return { error: "Connect a payout account first" };
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -89,7 +99,7 @@ export async function getStripeStatus() {
 
   if (!user) return { error: "Unauthorized" };
 
-  const db = await createDbClient();
+  const db = createAdminClient();
   const { data: profile } = await db
     .from("profiles")
     .select("stripe_account_id")

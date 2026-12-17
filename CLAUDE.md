@@ -34,7 +34,7 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `supabase/templates/` | Plantillas de los emails de auth de Supabase (generadas con `pnpm emails:auth`) y pasos para configurar el SMTP de Resend |
 | `i18n/` | `routing.ts` (`en`/`ar`, `localePrefix: "as-needed"`, `localeDetection: false`), `navigation.ts`, `request.ts` |
 | `messages/{en,ar}.json` | Traducciones; toda clave nueva va en los dos |
-| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–018) |
+| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–019) |
 | `tailwind.config.ts`, `app/globals.css` | Tokens del design system |
 | `public/brand/` | Logos. Los vigentes son `svg/uae-resell-mark*.svg`; el resto es el branding anterior |
 | `.opencode/agents/` | Agentes originales de opencode (los de Claude están en `.claude/agents/`) |

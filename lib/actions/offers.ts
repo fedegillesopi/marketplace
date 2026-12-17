@@ -35,6 +35,7 @@ type ListingForOffer = {
 
 async function loadOfferableListing(
   listingId: string,
+  sellerId: string,
 ): Promise<ListingForOffer | { error: string }> {
   const admin = createAdminClient();
   const { data: listing } = await admin
@@ -46,6 +47,8 @@ async function loadOfferableListing(
     .single();
 
   if (!listing || listing.status !== "active")
+    return { error: "This product is no longer available" };
+  if (listing.user_id !== sellerId)
     return { error: "This product is no longer available" };
   if (listing.sale_format === "auction")
     return { error: "Offers are not available on auctions" };
@@ -106,7 +109,7 @@ export async function makeOffer(conversationId: string, rawAmount: number) {
     return { error: "Only the buyer can start an offer" };
   }
 
-  const listing = await loadOfferableListing(conversation.listing_id);
+  const listing = await loadOfferableListing(conversation.listing_id, conversation.seller_id);
   if ("error" in listing) return listing;
 
   const amount = validateAmount(rawAmount, listing);
@@ -199,7 +202,7 @@ export async function respondToOffer(
       return { error: "This offer is no longer open" };
     await notifyOfferSafely(offer, "declined");
   } else {
-    const listing = await loadOfferableListing(offer.listing_id);
+    const listing = await loadOfferableListing(offer.listing_id, offer.seller_id);
     if ("error" in listing) return listing;
 
     if (parsed.data.action === "counter") {

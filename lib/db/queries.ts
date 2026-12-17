@@ -1,4 +1,5 @@
 import { createClient as createServerClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { ListingStatus, ListingWithDetails, Profile, Category } from "./types";
 
 const UUID_PATTERN =
@@ -152,8 +153,12 @@ export async function getUserListings(userId: string) {
 
 export async function getProfile(userId: string) {
   const supabase = await createServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || user.id !== userId) return null;
 
-  const { data, error } = await supabase
+  const { data, error } = await createAdminClient()
     .from("profiles")
     .select("*")
     .eq("id", userId)

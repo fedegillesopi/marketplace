@@ -82,6 +82,9 @@ export async function bookQuiqupShipment(
   if (!["paid", "delivery_failed"].includes(order.status)) {
     return { ok: false, error: "Only paid orders can be booked with Quiqup" };
   }
+  if (order.stripe_refund_id) {
+    return { ok: false, error: "This order is being refunded" };
+  }
 
   const [{ data: pickup }, { data: seller }] = await Promise.all([
     db.from("listing_pickups").select("address, pickup_window").eq("listing_id", order.listing_id).maybeSingle(),

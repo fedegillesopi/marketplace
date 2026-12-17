@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { getStripe } from "@/lib/stripe";
+import { getStripe, orderReference, platformMetadata } from "@/lib/stripe";
+import { toMinorUnits } from "@/lib/marketplace";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordOrderEvent } from "@/lib/orders/service";
 import type { Order } from "@/lib/db/types";
@@ -113,6 +114,31 @@ async function setStatus(
   return true;
 }
 
+async function refundUnmatchedPayment(
+  order: Order,
+  paymentIntentId: string,
+  reason: string,
+) {
+  await getStripe().refunds.create(
+    {
+      payment_intent: paymentIntentId,
+      metadata: platformMetadata({
+        order_id: order.id,
+        order_reference: orderReference(order.id),
+        reason,
+      }),
+    },
+    { idempotencyKey: `unmatched-refund-${paymentIntentId}` },
+  );
+  await recordOrderEvent(
+    order.id,
+    order.status,
+    order.status,
+    SYSTEM,
+    `Payment ${paymentIntentId} refunded automatically: ${reason}`,
+  );
+}
+
 async function handleCheckoutPaid(session: Stripe.Checkout.Session) {
   if (session.payment_status !== "paid") return;
 
@@ -121,22 +147,51 @@ async function handleCheckoutPaid(session: Stripe.Checkout.Session) {
     console.error("No order found for checkout session:", session.id);
     return;
   }
-  if (order.status !== "awaiting_payment") return;
 
   const paymentIntentId =
     typeof session.payment_intent === "string"
       ? session.payment_intent
       : (session.payment_intent?.id ?? null);
 
-  let chargeId: string | null = null;
-  if (paymentIntentId) {
-    const paymentIntent =
-      await getStripe().paymentIntents.retrieve(paymentIntentId);
-    chargeId =
-      typeof paymentIntent.latest_charge === "string"
-        ? paymentIntent.latest_charge
-        : (paymentIntent.latest_charge?.id ?? null);
+  if (order.status !== "awaiting_payment") {
+    if (paymentIntentId && order.stripe_payment_intent_id !== paymentIntentId) {
+      await refundUnmatchedPayment(
+        order,
+        paymentIntentId,
+        `order was already ${order.status}`,
+      );
+    }
+    return;
   }
+
+  if (!paymentIntentId) {
+    console.error("Paid checkout without payment intent:", session.id);
+    return;
+  }
+
+  if (
+    order.stripe_checkout_session_id &&
+    order.stripe_checkout_session_id !== session.id
+  ) {
+    await refundUnmatchedPayment(order, paymentIntentId, "superseded checkout");
+    return;
+  }
+
+  if (session.amount_total !== toMinorUnits(Number(order.total))) {
+    await refundUnmatchedPayment(
+      order,
+      paymentIntentId,
+      `amount ${session.amount_total} does not match order total ${order.total}`,
+    );
+    return;
+  }
+
+  const paymentIntent =
+    await getStripe().paymentIntents.retrieve(paymentIntentId);
+  const chargeId =
+    typeof paymentIntent.latest_charge === "string"
+      ? paymentIntent.latest_charge
+      : (paymentIntent.latest_charge?.id ?? null);
 
   const updated = await setStatus(order, "paid", {
     stripe_checkout_session_id: session.id,
@@ -144,7 +199,17 @@ async function handleCheckoutPaid(session: Stripe.Checkout.Session) {
     stripe_charge_id: chargeId,
     paid_at: new Date().toISOString(),
   });
-  if (!updated) return;
+  if (!updated) {
+    const current = await findOrderForSession(session);
+    if (current && current.stripe_payment_intent_id !== paymentIntentId) {
+      await refundUnmatchedPayment(
+        current,
+        paymentIntentId,
+        `order changed to ${current.status} while paying`,
+      );
+    }
+    return;
+  }
 
   const db = createAdminClient();
   const { error } = await db
@@ -187,6 +252,16 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
 
   const order = await findOrderByPaymentIntent(paymentIntentId);
   if (!order || ["refunded", "cancelled"].includes(order.status)) return;
+  if (order.status === "completed" || order.released_at) {
+    await recordOrderEvent(
+      order.id,
+      order.status,
+      order.status,
+      SYSTEM,
+      "Refunded in Stripe after the seller was paid. The seller transfer was not reversed.",
+    );
+    return;
+  }
   await setStatus(order, "refunded", {}, "Refunded in Stripe");
 }
 
@@ -200,5 +275,15 @@ async function handleDisputeCreated(dispute: Stripe.Dispute) {
   const order = await findOrderByPaymentIntent(paymentIntentId);
   if (!order || ["refunded", "cancelled", "disputed"].includes(order.status))
     return;
+  if (order.status === "completed" || order.released_at) {
+    await recordOrderEvent(
+      order.id,
+      order.status,
+      order.status,
+      SYSTEM,
+      `Card dispute ${dispute.id} opened after the seller was paid. Handle it in Stripe.`,
+    );
+    return;
+  }
   await setStatus(order, "disputed", {}, "Card dispute opened in Stripe");
 }

@@ -58,12 +58,18 @@ export function CompleteSignUpForm({
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.updateUser({
+      const { data, error } = await supabase.auth.updateUser({
         password,
         data: { full_name: fullName },
       });
 
       if (error) throw error;
+      if (data.user && fullName.trim()) {
+        await supabase
+          .from("profiles")
+          .update({ full_name: fullName.trim() })
+          .eq("id", data.user.id);
+      }
       router.push("/");
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
