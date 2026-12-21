@@ -4,8 +4,14 @@ Fecha: 2026-12-16. Basado en "Driver Onboarding Checklist" y "Driver Partner Agr
 
 ## Estado (2026-12-21)
 
-Paso 1 construido en la rama `feature/driver-onboarding`: `/drivers`, `/drivers/apply`, `/ops/drivers`, migración `024_drivers.sql` (aplicada). Solicitud completa probada contra la base real. Falta:
+Paso 1 construido en la rama `feature/driver-onboarding`: `/drivers`, `/drivers/apply`, `/ops/drivers`, migración `024_drivers.sql` (aplicada). Solicitud completa probada contra la base real. 
 
+Paso 2 construido en la rama `feature/driver-jobs`: tablero `/drivers/jobs`, publicación desde la orden en `/ops`, migración `025_delivery_jobs.sql` (sin aplicar). Sin probar con un trabajo real: hace falta un conductor aprobado y una orden courier paga.
+
+Falta:
+
+- **Avisos:** los conductores no reciben aviso cuando se publica un trabajo.
+- **Paso 3:** ganancias y pagos.
 - **Contrato:** la versión final se publica en `DRIVER_AGREEMENT` (`lib/drivers/rules.ts`, `version` y `url`). Mientras sea `null` se pueden enviar solicitudes, pero no aprobar conductores.
 - **Teléfono:** no se verifica por SMS (falta proveedor).
 - **Difusión:** `/drivers` no está enlazada en el sitio y lleva `noindex`. Antes de abrirla hace falta una política de privacidad publicada, porque se piden documentos de identidad.
@@ -46,7 +52,7 @@ Precio de cada envío y parte del conductor: ver `docs/PLAN_DELIVERY_PRICING.md`
 - Lista de solicitudes, vista de documentos, aprobar o rechazar con motivo, pausar.
 - Aviso de documentos por vencer.
 
-### 3. Tablero de trabajos (`/driver`)
+### 3. Tablero de trabajos (`/drivers/jobs`, implementado sin distancia, extras ni compensación por viaje fallido)
 
 - Operaciones publica una orden pagada como trabajo (`delivery_jobs`) en vez de reservar Quiqup.
 - El conductor ve zona de retiro, zona de entrega, distancia, detalles del producto y lo que gana (80% de la tarifa + 100% de extras aprobados) antes de aceptar. No ve direcciones exactas ni teléfonos hasta aceptar.
@@ -59,7 +65,7 @@ Precio de cada envío y parte del conductor: ver `docs/PLAN_DELIVERY_PRICING.md`
 - `driver_earnings` por trabajo: monto, extras, deducciones con motivo, estado (`pending`, `approved`, `paid`).
 - Pago semanal por transferencia al IBAN (operaciones exporta el lote y lo marca pagado), o por Stripe Connect (ver preguntas).
 
-## Datos nuevos (`024_drivers.sql`; `delivery_jobs` y `driver_earnings` pendientes)
+## Datos nuevos (`024_drivers.sql`; `delivery_jobs` en 025; `driver_earnings` pendiente)
 
 `drivers`, `driver_documents`, `driver_agreements`, `delivery_jobs`, `driver_earnings`, bucket `driver-documents`. Todas con RLS: el conductor ve lo suyo; los trabajos disponibles se ven sin datos personales; las direcciones solo después de aceptar (vista o RPC).
 

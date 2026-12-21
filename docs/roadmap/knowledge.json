@@ -1,0 +1,765 @@
+{
+ "updatedAt": "2026-12-21",
+ "sections": [
+  {
+   "id": "k-overview",
+   "title": "Who takes part",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "UAE Resell is a marketplace for pre-owned items in Dubai. Sellers list for free. The buyer pays by card, the platform holds the money and pays the seller after delivery, minus a 9% fee."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Who",
+      "What they do"
+     ],
+     "rows": [
+      [
+       "Buyer",
+       "Buys directly, makes an offer or bids. Pays for the item and the delivery"
+      ],
+      [
+       "Seller",
+       "Lists the item, hands it over and receives 91% of its price"
+      ],
+      [
+       "Operations",
+       "Quotes and coordinates deliveries, solves problems, reviews drivers"
+      ],
+      [
+       "Driver",
+       "Applies with documents, then picks delivery jobs from a board"
+      ],
+      [
+       "Stripe",
+       "Charges the buyer and transfers to the seller"
+      ],
+      [
+       "Quiqup",
+       "External courier. The integration is built but not connected"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Three things don't work in practice yet: the first complete real purchase is still pending, Quiqup has no credentials, and no driver can be approved until the driver agreement is published."
+    }
+   ]
+  },
+  {
+   "id": "k-pages",
+   "title": "Pages and accounts",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "One account does everything: the same person can buy, sell and drive. The site is in English and Arabic, and all prices are in AED."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Area",
+      "Pages",
+      "Who sees it"
+     ],
+     "rows": [
+      [
+       "Information",
+       "`/`, `/how-it-works`, `/features`, `/categories`, `/faq`, `/about`",
+       "Everyone"
+      ],
+      [
+       "Products",
+       "`/listings` and each product page",
+       "Everyone"
+      ],
+      [
+       "Purchases",
+       "`/dashboard/orders`, payment, order detail and receipt",
+       "The buyer"
+      ],
+      [
+       "Sales",
+       "`/dashboard`, `/dashboard/new`, `/dashboard/sales`, `/dashboard/stripe`",
+       "The seller"
+      ],
+      [
+       "Account",
+       "`/profile`, personal details and chats",
+       "Each user"
+      ],
+      [
+       "Driver application",
+       "`/drivers` and `/drivers/apply`",
+       "Anyone with the link: it isn't linked from the site or shown in search engines"
+      ],
+      [
+       "Delivery jobs",
+       "`/drivers/jobs`",
+       "Approved or paused drivers"
+      ],
+      [
+       "Operations",
+       "`/ops`, `/ops/deliveries`, `/ops/drivers`",
+       "Admins only"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "The buyer doesn't see the seller's contact details: they talk in the internal chat. For an in-person pickup, the exact address appears only after paying."
+    }
+   ]
+  },
+  {
+   "id": "k-sale",
+   "title": "A sale from start to finish",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Every sale follows the same path, whether it is a direct purchase, an offer or an auction. What changes is how the price is set and how long the buyer has to pay."
+    },
+    {
+     "type": "diagram",
+     "name": "order"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Listing. The seller adds up to 8 photos, price, condition, size and weight. Listing is free and doesn't need a payout account.",
+      "Purchase. The buyer taps Buy now. An order is created and nobody else can buy the item in the meantime.",
+      "Delivery. The buyer chooses courier or in-person pickup. The system works out the delivery fee and the total.",
+      "Payment. The buyer pays on Stripe's page. A direct purchase has 30 minutes; an offer or auction has 24 hours.",
+      "Confirmation. Stripe notifies the system, the order becomes paid and the item sold. That notice decides it, not the success screen.",
+      "Delivery confirmed. With the buyer's 6-digit code, or with a photo if the buyer allowed leaving it at the door.",
+      "Seller payout. It goes out automatically after 48 hours, 72 for the seller's first 3 sales, or right away if the buyer confirms they received it.",
+      "Rating. Buyer and seller have 30 days to rate each other."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k-money",
+   "title": "The money",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "The buyer pays UAE Resell, not the seller. The money stays in the platform's Stripe account until the order is released."
+    },
+    {
+     "type": "p",
+     "text": "Example: a medium item at AED 500 with courier delivery."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Item",
+      "Amount (AED)"
+     ],
+     "rows": [
+      [
+       "Product",
+       "500"
+      ],
+      [
+       "Medium delivery",
+       "35"
+      ],
+      [
+       "Buyer pays",
+       "535"
+      ],
+      [
+       "Fee, 9% of the product",
+       "45"
+      ],
+      [
+       "Seller receives",
+       "455"
+      ],
+      [
+       "Stays with the platform",
+       "80"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Out of those AED 80 the platform pays the courier or driver and Stripe's processing cost. Neither is deducted from the seller."
+    },
+    {
+     "type": "h",
+     "text": "How it goes through Stripe"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "The server works out the amounts and opens Stripe's payment page with the product and the delivery.",
+      "Stripe charges and notifies. The system checks the amount. If it doesn't match, or the order was no longer waiting for a payment, it refunds automatically.",
+      "When the order is released, the system transfers the seller's share from that same charge. A payout can't go out twice.",
+      "Stripe deposits to the seller's bank every day."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "To get paid, the seller completes Stripe's sign-up from `/dashboard/stripe`. They can do it after selling: if it isn't ready, the payout waits and is retried every 5 minutes."
+    },
+    {
+     "type": "p",
+     "text": "In Stripe, everything carries the label `platform: uae_resell` and a reference such as `UAE-1A2B3C4D`. Card statements show “UAE RESELL”."
+    },
+    {
+     "type": "h",
+     "text": "Refunds"
+    },
+    {
+     "type": "p",
+     "text": "A refund always returns the full amount, delivery included. There are no partial refunds today. If the seller has already been paid, the system can't recover the money: it is settled by hand in Stripe."
+    }
+   ]
+  },
+  {
+   "id": "k-offers",
+   "title": "Offers and auctions",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Besides direct purchase, an item can sell through an offer in the chat or an auction. Both end in the same kind of order, with the same held payment."
+    },
+    {
+     "type": "h",
+     "text": "Offers"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "The buyer proposes an amount in the chat. It has to be lower than the listed price.",
+      "The seller accepts, declines or counters. Only one offer can be open per chat, and it expires after 48 hours.",
+      "Once accepted, the item is reserved and the buyer has 24 hours to pay.",
+      "If they don't pay, the item goes back on sale and the buyer gets a strike."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Offers aren't accepted on auction-only items, or once there are bids."
+    },
+    {
+     "type": "h",
+     "text": "Auctions"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "The seller sets a starting price, a duration (3, 5 or 7 days) and, optionally, a reserve price nobody else sees.",
+      "Each bidder enters their maximum. The system bids for them only as much as needed to keep them first.",
+      "At closing, the highest bid wins if it met the reserve. The winner has 24 hours to pay.",
+      "If they don't pay, they get a strike and the purchase goes to the next bidder at the maximum they offered. That second chance doesn't create a strike.",
+      "With no bids, or below the reserve, the listing expires and the seller is notified."
+     ]
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Current price",
+      "Minimum increment"
+     ],
+     "rows": [
+      [
+       "Under AED 100",
+       "AED 5"
+      ],
+      [
+       "AED 100 to 499",
+       "AED 10"
+      ],
+      [
+       "AED 500 to 999",
+       "AED 25"
+      ],
+      [
+       "AED 1,000 to 4,999",
+       "AED 50"
+      ],
+      [
+       "AED 5,000 or more",
+       "AED 100"
+      ]
+     ]
+    },
+    {
+     "type": "h",
+     "text": "Strikes"
+    },
+    {
+     "type": "p",
+     "text": "Three strikes in 180 days block the account from buying, making offers and bidding. They come from not paying for a won auction or an accepted offer. Abandoning a direct purchase doesn't count."
+    }
+   ]
+  },
+  {
+   "id": "k-delivery",
+   "title": "Deliveries",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "The buyer chooses courier or in-person pickup. Fees are flat and provisional until distance-based pricing is approved."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Delivery",
+      "Price (AED)"
+     ],
+     "rows": [
+      [
+       "Small item",
+       "25"
+      ],
+      [
+       "Medium item",
+       "35"
+      ],
+      [
+       "Large item",
+       "60"
+      ],
+      [
+       "Over 50 kg, or an area not on the list",
+       "Quoted by operations"
+      ],
+      [
+       "In-person pickup",
+       "Free"
+      ]
+     ]
+    },
+    {
+     "type": "list",
+     "items": [
+      "Manual quote. Operations has up to 24 hours to set the price. The buyer gets an email and only then pays.",
+      "In-person pickup. Only if the seller allows it. The buyer shows their code and the seller enters it. After 5 wrong attempts it locks and they need to contact support.",
+      "Leave at the door. Only for items up to AED 500. Whoever delivers takes a photo as proof."
+     ]
+    },
+    {
+     "type": "h",
+     "text": "Who carries the item"
+    },
+    {
+     "type": "p",
+     "text": "Operations chooses one option for each order. An order can't be on the job board and booked with Quiqup at the same time."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Option",
+      "How it works",
+      "Status"
+     ],
+     "rows": [
+      [
+       "Manual coordination",
+       "Operations arranges the pickup outside the platform and moves each step in `/ops`",
+       "Works"
+      ],
+      [
+       "Quiqup",
+       "Operations books with one button and Quiqup updates the order",
+       "Built, no credentials"
+      ],
+      [
+       "Our own drivers",
+       "Operations publishes the order and a driver picks it from the board",
+       "Built, waiting for the driver agreement"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k-drivers",
+   "title": "Drivers",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "A driver is a normal UAE Resell account with an approved driver application."
+    },
+    {
+     "type": "h",
+     "text": "Joining"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "The person opens `/drivers` and uses their UAE Resell account, or creates one.",
+      "They fill in their details: vehicle, areas, days, hours and IBAN.",
+      "They upload their documents and send the application. While it is under review they can't change it without reopening it.",
+      "Operations reviews it in `/ops/drivers`: approves it, or asks for changes with a note that is sent by email. Later it can also pause or close the account."
+     ]
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Documents",
+      "Who provides them"
+     ],
+     "rows": [
+      [
+       "Selfie, Emirates ID (front and back), driving licence",
+       "Everyone"
+      ],
+      [
+       "Vehicle registration and insurance, photo of the outside and the cargo space",
+       "Everyone"
+      ],
+      [
+       "Trade licence",
+       "Companies only"
+      ],
+      [
+       "Goods insurance, transport permit",
+       "Optional"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Documents are private: only the driver and operations can see them. An expired one blocks approval and new jobs. Nobody can approve their own application."
+    },
+    {
+     "type": "h",
+     "text": "How a job is created and taken"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "A courier order is paid. Operations opens it in `/ops`, can add a note, and publishes it as a job.",
+      "Approved drivers see it in `/drivers/jobs`: pickup area, delivery area, product, size, weight and what they earn. They don't see names, addresses or phone numbers.",
+      "The first driver to accept gets it. Only then do they see the seller's name, phone and pickup address. The seller is told by email that a driver will collect the item.",
+      "The driver collects the item and takes a photo. Now they see the buyer's address and phone.",
+      "They mark that they are on the way, and the buyer is notified.",
+      "They deliver with the buyer's 6-digit code, or with a photo if the buyer allowed leaving it at the door.",
+      "Every step moves the same order the buyer and seller see. After delivery, the seller's payout wait begins as usual."
+     ]
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Rule",
+      "How it works"
+     ],
+     "rows": [
+      [
+       "Jobs at the same time",
+       "Up to 3 per driver, provisional"
+      ],
+      [
+       "Own orders",
+       "A driver can't take an order they are buying or selling"
+      ],
+      [
+       "Giving a job back",
+       "Possible until pickup. The job returns to the board"
+      ],
+      [
+       "Withdrawing a job",
+       "Operations can do it until pickup. The driver is told by email"
+      ],
+      [
+       "Problem during the job",
+       "The driver picks a reason and the order becomes a failed delivery"
+      ],
+      [
+       "Failed after pickup",
+       "The driver keeps the item. Operations retries with the same driver, or publishes it again once the seller has the item back"
+      ],
+      [
+       "Contact details",
+       "They disappear for the driver when the job ends"
+      ]
+     ]
+    },
+    {
+     "type": "h",
+     "text": "What a driver earns"
+    },
+    {
+     "type": "p",
+     "text": "The driver gets 80% of the delivery fee. This is a provisional decision from 21 December 2026. The amount is fixed when the job is published."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Delivery",
+      "Fee (AED)",
+      "Driver (AED)",
+      "Platform (AED)"
+     ],
+     "rows": [
+      [
+       "Small",
+       "25",
+       "20",
+       "5"
+      ],
+      [
+       "Medium",
+       "35",
+       "28",
+       "7"
+      ],
+      [
+       "Large",
+       "60",
+       "48",
+       "12"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Paying drivers is not built yet. The proposal is that approved extras, such as a helper or stairs, go entirely to the driver, with one payment a week. The tariffs and the payment method (bank transfer or Stripe) are still to be defined."
+    }
+   ]
+  },
+  {
+   "id": "k-problems",
+   "title": "Cancellations and problems",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "An order can be cancelled until the item is collected. After that, only operations can refund it."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Situation",
+      "The money",
+      "The item"
+     ],
+     "rows": [
+      [
+       "Buyer cancels before pickup",
+       "Full refund",
+       "Goes back on sale"
+      ],
+      [
+       "Seller cancels before pickup",
+       "Full refund",
+       "Moves to drafts"
+      ],
+      [
+       "Delivery fails",
+       "Stays on hold",
+       "Operations reschedules or refunds"
+      ],
+      [
+       "Buyer reports a problem",
+       "Frozen",
+       "Operations decides"
+      ],
+      [
+       "The bank opens a chargeback",
+       "Frozen, if the seller hasn't been paid",
+       "Settled in Stripe"
+      ]
+     ]
+    },
+    {
+     "type": "list",
+     "items": [
+      "Reporting a problem. The buyer can do it from delivery until the payout is released. They choose a reason, describe it and can add up to 5 photos. The seller answers once, and operations pays the seller or refunds.",
+      "Confirming it arrived. If the buyer confirms, the payout is released right away and they can no longer report a problem."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "The agreed rule for failed deliveries is that whoever causes the delay pays. The system doesn't charge that automatically: operations handles it."
+    }
+   ]
+  },
+  {
+   "id": "k-agreements",
+   "title": "Agreements and terms",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "None of our own agreements is in force on the site today. The rules on this page are built into the system and explained in the FAQ, but no user formally accepts them."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Document",
+      "For whom",
+      "Status"
+     ],
+     "rows": [
+      [
+       "Terms and conditions",
+       "Buyers and sellers",
+       "Doesn't exist. The footer link goes nowhere"
+      ],
+      [
+       "Privacy policy",
+       "Everyone",
+       "Doesn't exist. Needed before opening driver applications"
+      ],
+      [
+       "Driver Partner Agreement",
+       "Drivers",
+       "Draft of 10 December 2026, not published"
+      ],
+      [
+       "Stripe terms",
+       "Sellers",
+       "Shown by Stripe during payout sign-up"
+      ],
+      [
+       "Agreement with Quiqup",
+       "The platform",
+       "They still have to confirm pickups from sellers' homes, and their rates"
+      ]
+     ]
+    },
+    {
+     "type": "h",
+     "text": "What is left to close in the driver agreement"
+    },
+    {
+     "type": "list",
+     "items": [
+      "The liability cap per item, shown as “AED X”.",
+      "Tariffs for a failed trip, helper, stairs and waiting.",
+      "How drivers get paid.",
+      "The legal review and the Arabic version."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "The system is ready for drivers to accept it: it stores the version, date, time and IP address. A new version has to be accepted again before taking more jobs."
+    },
+    {
+     "type": "h",
+     "text": "Rules already applied"
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Rule",
+      "Value"
+     ],
+     "rows": [
+      [
+       "Sales fee",
+       "9% of the product, provisional"
+      ],
+      [
+       "Seller payout",
+       "48 hours after delivery; 72 for their first 3 sales"
+      ],
+      [
+       "Time to pay",
+       "30 minutes for a direct purchase; 24 hours for offers and auctions"
+      ],
+      [
+       "Offer validity",
+       "48 hours"
+      ],
+      [
+       "Leave at the door",
+       "Up to AED 500"
+      ],
+      [
+       "Block for not paying",
+       "3 strikes in 180 days"
+      ],
+      [
+       "Change-of-mind returns",
+       "Not available"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k-operations",
+   "title": "Operations and automation",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Deadlines run on their own; deliveries and conflicts are handled by a person."
+    },
+    {
+     "type": "list",
+     "items": [
+      "Operations, from `/ops`: quotes deliveries, schedules pickups, publishes jobs, moves manual deliveries forward, releases payouts early, refunds, resolves reports and reviews drivers. Every status change stays in the order's history.",
+      "The system, every 5 minutes: closes auctions, expires unpaid orders, pays sellers whose wait is over and tells bidders who lost first place.",
+      "Emails go out from uaeresell.com in English or Arabic. They cover each order step, offers, auctions, quotes, driver reviews and cancelled jobs.",
+      "Operations gets an email for each problem report and each driver application, only if `OPS_EMAIL` is set in Vercel. It takes a single address.",
+      "Drivers don't get a notice when a new job is published: they have to check the board."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k-missing",
+   "title": "What is missing",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "The most urgent items before launch are one complete real purchase and the legal texts."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Pending",
+      "What unblocks it"
+     ],
+     "rows": [
+      [
+       "Real purchase end to end",
+       "Confirm the Stripe Connect setup and run the test"
+      ],
+      [
+       "Holding third-party money",
+       "Confirm with Stripe UAE that it is allowed and for how long"
+      ],
+      [
+       "Terms and privacy",
+       "Writing and legal review"
+      ],
+      [
+       "Approving drivers",
+       "Final agreement"
+      ],
+      [
+       "First real driver job",
+       "An approved driver and a paid courier order"
+      ],
+      [
+       "Driver payouts",
+       "Define the payment method and extras tariffs"
+      ],
+      [
+       "Quiqup",
+       "Credentials, card, rates and confirmation of home pickups"
+      ],
+      [
+       "Distance pricing",
+       "Approve the pricing proposal and the 4 Dubai zones"
+      ],
+      [
+       "5% VAT",
+       "Define who invoices the delivery and the fee"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "The current status of each item is in the Roadmap tab."
+    }
+   ]
+  }
+ ]
+}

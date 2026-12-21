@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getAdminUserId } from "@/lib/auth/admin";
-import { getOwnDriverStatus } from "@/lib/db/driver-queries";
+import { getAccountNav } from "@/lib/auth/account-nav";
 import { AccountShell } from "@/components/account/account-shell";
 
 export default async function OpsLayout({
@@ -11,7 +11,7 @@ export default async function OpsLayout({
   const adminId = await getAdminUserId();
   if (!adminId) notFound();
   return (
-    <AccountShell isAdmin isDriver={Boolean(await getOwnDriverStatus())}>
+    <AccountShell {...await getAccountNav()}>
       {children}
     </AccountShell>
   );

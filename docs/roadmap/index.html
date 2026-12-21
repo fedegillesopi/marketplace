@@ -43,7 +43,12 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--emerald); outl
 .logo svg { width: 34px; height: 34px; flex-shrink: 0; }
 .logo .uae { color: var(--saffron); }
 .logo .resell { color: var(--cream); }
-.topbar .tag { color: var(--cream); font-size: 14px; font-weight: 300; opacity: 0.9; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { font: inherit; font-size: 14px; font-weight: 500; color: var(--cream); background: transparent; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; white-space: nowrap; }
+.tabs button:hover { background: rgba(250, 246, 238, 0.14); }
+.tabs button[aria-selected="true"] { background: var(--cream); color: var(--pine); }
+.tabs button:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+@media (max-width: 520px) { .topbar .inner { flex-wrap: wrap; gap: 10px; padding-block: 12px; } .tabs { width: 100%; } .tabs button { flex: 1; } }
 
 .hero { background: var(--white); border-bottom: 1px solid var(--sand-line); }
 .hero .inner { padding-block: 28px 24px; display: flex; flex-direction: column; gap: 10px; }
@@ -75,7 +80,7 @@ main .inner { padding-block: 28px 56px; display: flex; flex-direction: column; g
 .s-pending { color: var(--wait-fg); background: var(--wait-bg); }
 
 .blocker-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.blocker { padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; border-inline-start: 4px solid var(--block-fg); }
+.blocker { padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .blocker .what { font-weight: 600; color: var(--pine); }
 .blocker .where { font-size: 12px; color: var(--text-2); }
 .blocker .fix { font-size: 14px; background: var(--muted-bg); border-radius: 8px; padding: 8px 10px; }
@@ -135,6 +140,13 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--muted-bg);
 .risk { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
 .risk .title { font-weight: 600; color: var(--pine); }
 .risk .mitigation { font-size: 14px; color: var(--text-2); }
+.prose { max-width: 72ch; }
+.sub { font-size: 17px; font-weight: 600; color: var(--pine); margin-top: 8px; }
+.steps { margin: 0; padding-inline-start: 24px; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+.steps b { font-weight: 600; color: var(--pine); }
+.diagram { padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 620px; max-width: 760px; height: auto; margin: 0 auto; font-family: var(--font); }
+@media (max-width: 520px) { .section-title { scroll-margin-top: 124px; } }
 .two-col { display: grid; gap: 40px; grid-template-columns: 1fr; }
 .empty { padding: 20px; color: var(--text-2); border-style: dashed; box-shadow: none; }
 
@@ -156,10 +168,14 @@ footer .note { font-size: 14px; font-weight: 300; color: #B6B6B6; }
       <span><span class="uae">uae</span><span class="resell">resell</span></span>
       <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">UAE Resell</span>
     </span>
-    <span class="tag">Product roadmap</span>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-roadmap" aria-controls="view-roadmap" aria-selected="true">Roadmap</button>
+      <button type="button" role="tab" id="tab-guide" aria-controls="view-guide" aria-selected="false" tabindex="-1">How it works</button>
+    </div>
   </div>
 </header>
 
+<div id="view-roadmap" role="tabpanel" aria-labelledby="tab-roadmap">
 <section class="hero gutter">
   <div class="inner">
     <span class="overline">Off Plan International · Marketplace</span>
@@ -227,6 +243,24 @@ footer .note { font-size: 14px; font-weight: 300; color: #B6B6B6; }
     </section>
   </div>
 </main>
+</div>
+
+<div id="view-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+<section class="hero gutter">
+  <div class="inner">
+    <span class="overline">Off Plan International · Marketplace</span>
+    <h1>How UAE Resell works</h1>
+    <p class="lead">From listing an item to paying the seller: orders, Stripe, deliveries, drivers and the rules in place.</p>
+    <div class="meta" id="guide-meta"><span>Loading…</span></div>
+    <nav class="jump" id="guide-nav" aria-label="Guide sections"></nav>
+  </div>
+</section>
+<main class="gutter">
+  <div class="inner" id="guide"></div>
+</main>
+</div>
+
+<template id="diagram-order"><svg viewBox="0 40 760 568" role="img" aria-label="Order stages, from waiting for payment to completed. The seller is paid at the end, after delivery." font-size="13"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6B64"/></marker></defs><g fill="none" stroke="#5B6B64" stroke-width="1.25"><path d="M244 112V136" marker-end="url(#arr)"/><path d="M244 192V216" marker-end="url(#arr)"/><path d="M244 272V296" marker-end="url(#arr)"/><path d="M244 352V376" marker-end="url(#arr)"/><path d="M244 432V456" marker-end="url(#arr)"/><path d="M244 512V536" marker-end="url(#arr)"/><path d="M424 84H500" marker-end="url(#arr)"/><path d="M424 164H462V204H500" marker-end="url(#arr)"/><path d="M424 404H500" marker-end="url(#arr)"/><path d="M424 484H500" marker-end="url(#arr)"/><path d="M424 244H462V204"/><path d="M64 164H40V484H64" stroke-dasharray="4 4" marker-end="url(#arr)"/></g><text x="28" y="324" transform="rotate(-90 28 324)" text-anchor="middle" font-size="12" fill="#5B6B64">in-person pickup</text><rect x="64" y="56" width="360" height="56" rx="8" fill="#FFFFFF" stroke="#D9CDB4" stroke-width="1.25"/><text x="80" y="80" font-weight="600" fill="#063A30">1. Waiting for payment</text><text x="80" y="99" font-size="12" fill="#5B6B64">Chooses delivery and pays by card</text><rect x="64" y="136" width="360" height="56" rx="8" fill="#FFFFFF" stroke="#D9CDB4" stroke-width="1.25"/><text x="80" y="160" font-weight="600" fill="#063A30">2. Paid</text><text x="80" y="179" font-size="12" fill="#5B6B64">Stripe confirms and the money is held</text><rect x="64" y="216" width="360" height="56" rx="8" fill="#FFFFFF" stroke="#D9CDB4" stroke-width="1.25"/><text x="80" y="240" font-weight="600" fill="#063A30">3. Awaiting pickup</text><text x="80" y="259" font-size="12" fill="#5B6B64">Courier scheduled or driver assigned</text><rect x="64" y="296" width="360" height="56" rx="8" fill="#FFFFFF" stroke="#D9CDB4" stroke-width="1.25"/><text x="80" y="320" font-weight="600" fill="#063A30">4. Picked up</text><text x="80" y="339" font-size="12" fill="#5B6B64">The courier or driver has the item</text><rect x="64" y="376" width="360" height="56" rx="8" fill="#FFFFFF" stroke="#D9CDB4" stroke-width="1.25"/><text x="80" y="400" font-weight="600" fill="#063A30">5. Out for delivery</text><text x="80" y="419" font-size="12" fill="#5B6B64">On the way to the buyer</text><rect x="64" y="456" width="360" height="56" rx="8" fill="#FFFFFF" stroke="#D9CDB4" stroke-width="1.25"/><text x="80" y="480" font-weight="600" fill="#063A30">6. Delivered</text><text x="80" y="499" font-size="12" fill="#5B6B64">The 48 or 72 hour wait begins</text><rect x="64" y="536" width="360" height="56" rx="8" fill="#D6EBE3" stroke="#0B5D4B" stroke-width="2"/><text x="80" y="560" font-weight="600" fill="#063A30">7. Completed</text><text x="80" y="579" font-size="12" fill="#5B6B64">91% of the price goes to the seller</text><rect x="500" y="56" width="236" height="56" rx="8" fill="#FAF6EE" stroke="#D9CDB4" stroke-width="1.25"/><text x="516" y="80" font-weight="600" fill="#063A30">Payment expired</text><text x="516" y="99" font-size="12" fill="#5B6B64">Nothing is charged</text><rect x="500" y="176" width="236" height="56" rx="8" fill="#FAF6EE" stroke="#D9CDB4" stroke-width="1.25"/><text x="516" y="200" font-weight="600" fill="#063A30">Cancelled</text><text x="516" y="219" font-size="12" fill="#5B6B64">Full refund to the buyer</text><rect x="500" y="376" width="236" height="56" rx="8" fill="#FAF6EE" stroke="#D9CDB4" stroke-width="1.25"/><text x="516" y="400" font-weight="600" fill="#063A30">Failed delivery</text><text x="516" y="419" font-size="12" fill="#5B6B64">Retried or refunded</text><rect x="500" y="456" width="236" height="56" rx="8" fill="#FAF6EE" stroke="#D9CDB4" stroke-width="1.25"/><text x="516" y="480" font-weight="600" fill="#063A30">Disputed</text><text x="516" y="499" font-size="12" fill="#5B6B64">Payout frozen until resolved</text></svg></template>
 
 <footer class="gutter">
   <div class="inner">
@@ -494,5 +528,80 @@ footer .note { font-size: 14px; font-weight: 300; color: #B6B6B6; }
       render();
     })
     .catch(showUnavailable);
+
+  const TABS = ["roadmap", "guide"];
+  const GUIDE_HASH = "#how-it-works";
+  function selectTab(name) {
+    for (const key of TABS) {
+      const on = key === name;
+      $("view-" + key).hidden = !on;
+      $("tab-" + key).setAttribute("aria-selected", String(on));
+      $("tab-" + key).tabIndex = on ? 0 : -1;
+    }
+  }
+  function followHash() {
+    const hash = location.hash;
+    const guide = hash === GUIDE_HASH || hash.startsWith("#k-");
+    selectTab(guide ? "guide" : "roadmap");
+    const target = hash.length > 1 && hash !== GUIDE_HASH ? $(hash.slice(1)) : null;
+    if (target) target.scrollIntoView();
+  }
+  TABS.forEach((name, index) => {
+    const tab = $("tab-" + name);
+    tab.addEventListener("click", () => {
+      history.replaceState(null, "", name === "guide" ? GUIDE_HASH : "#roadmap");
+      selectTab(name);
+      window.scrollTo(0, 0);
+    });
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const next = $("tab-" + TABS[(index + 1) % TABS.length]);
+      next.focus();
+      next.click();
+    });
+  });
+  window.addEventListener("hashchange", followHash);
+  followHash();
+
+  function lead(text) {
+    const match = /^([^.:`]{3,40})\. (.+)$/s.exec(text);
+    return match ? [el("b", { text: match[1] + ". " }), rich(match[2])] : rich(text);
+  }
+  function guideBlock(block, sectionId, index) {
+    if (block.type === "h") return el("h3", { class: "sub", text: block.text });
+    if (block.type === "steps" || block.type === "list") {
+      const named = block.items.every((item) => /^[^.:`]{3,40}\. ./.test(item));
+      return el(block.type === "steps" ? "ol" : "ul", { class: "steps" }, block.items.map((item) => el("li", {}, named ? lead(item) : rich(item))));
+    }
+    if (block.type === "table") {
+      const id = sectionId + "-t" + index;
+      return { id, block };
+    }
+    if (block.type === "diagram") return el("div", { class: "card diagram", tabindex: "0", role: "group", "aria-label": "Order diagram" }, $("diagram-" + block.name).content.cloneNode(true));
+    return el("p", { class: "prose" }, rich(block.text));
+  }
+  fetch("knowledge.json", { cache: "no-store" })
+    .then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    })
+    .then((data) => {
+      $("guide-meta").replaceChildren(el("span", { text: "Updated " + formatDate(data.updatedAt) }));
+      for (const section of data.sections) {
+        $("guide-nav").append(el("a", { href: "#" + section.id, text: section.title }));
+        const box = el("section", { class: "section", "aria-labelledby": section.id }, el("h2", { id: section.id, class: "section-title", text: section.title }));
+        $("guide").append(box);
+        section.blocks.forEach((block, index) => {
+          const node = guideBlock(block, section.id, index);
+          if (node instanceof Node) { box.append(node); return; }
+          box.append(el("div", { class: "card table-wrap", id: node.id }));
+          table(node.id, node.block.headers, node.block.rows.map((row) => row.map((cell) => rich(cell))));
+        });
+      }
+      if (location.hash.startsWith("#k-")) followHash();
+    })
+    .catch(() => {
+      $("guide-meta").replaceChildren(el("span", { text: "This guide could not load. Reload the page to try again." }));
+    });
 })();
 </script>

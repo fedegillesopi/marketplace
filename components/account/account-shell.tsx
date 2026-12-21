@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Package,
   PlusCircle,
+  Route,
   ShieldCheck,
   ShoppingBag,
   Store,
@@ -67,10 +68,8 @@ const GROUPS: Group[] = [
   },
 ];
 
-const DRIVING: Group = {
-  key: "driving",
-  items: [{ href: "/drivers/apply", key: "driverApplication", icon: Car }],
-};
+const DRIVER_JOBS: Item = { href: "/drivers/jobs", key: "driverJobs", icon: Route };
+const DRIVER_APPLICATION: Item = { href: "/drivers/apply", key: "driverApplication", icon: Car };
 
 const ADMIN: Group = {
   key: "admin",
@@ -86,10 +85,12 @@ const BARE_ROUTES = [/\/checkout$/, /\/receipt$/];
 export function AccountShell({
   isAdmin,
   isDriver,
+  canSeeJobs,
   children,
 }: {
   isAdmin: boolean;
   isDriver: boolean;
+  canSeeJobs: boolean;
   children: React.ReactNode;
 }) {
   const t = useTranslations("account.nav");
@@ -114,7 +115,11 @@ export function AccountShell({
 
   if (BARE_ROUTES.some((re) => re.test(pathname))) return <>{children}</>;
 
-  const groups = [...GROUPS, ...(isDriver ? [DRIVING] : []), ...(isAdmin ? [ADMIN] : [])];
+  const driving: Group = {
+    key: "driving",
+    items: canSeeJobs ? [DRIVER_JOBS, DRIVER_APPLICATION] : [DRIVER_APPLICATION],
+  };
+  const groups = [...GROUPS, ...(isDriver ? [driving] : []), ...(isAdmin ? [ADMIN] : [])];
   const active = (item: Item) =>
     item.match ? item.match(pathname, from) : pathname === item.href || pathname.startsWith(`${item.href}/`);
   const current = groups.flatMap((group) => group.items).find(active);

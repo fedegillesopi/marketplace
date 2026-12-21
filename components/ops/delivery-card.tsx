@@ -46,10 +46,15 @@ export async function DeliveryCard({ item }: { item: OpsDelivery }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {provider ? (
+        {item.job?.status === "open" ? (
+          <Badge variant="warning">{t("onBoard")}</Badge>
+        ) : provider && item.lane !== "needs_courier" ? (
           <Badge variant={PROVIDER_VARIANT[provider]}>{t(`providers.${provider}`)}</Badge>
         ) : (
           <Badge variant="warning">{t("unassigned")}</Badge>
+        )}
+        {item.job?.driver && (
+          <Badge variant="secondary" className="font-normal">{item.job.driver.full_name}</Badge>
         )}
         {item.delivery?.courier_state && (
           <Badge variant="secondary" className="font-normal">{item.delivery.courier_state.replaceAll("_", " ")}</Badge>

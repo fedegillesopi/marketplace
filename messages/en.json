@@ -386,7 +386,6 @@
       "lateTotal": "Late",
       "activeQuiqup": "With Quiqup",
       "activeManual": "Handled by hand",
-      "driversSoon": "Own drivers coming soon",
       "unassigned": "No courier",
       "unknownArea": "Area not set",
       "leaveAtDoor": "Leave at door",
@@ -412,7 +411,9 @@
         "in_transit": "Collected or out for delivery.",
         "problems": "Failed deliveries, disputes and courier issues.",
         "delivered": "Delivered in the last 7 days."
-      }
+      },
+      "onBoard": "On the job board",
+      "activeDrivers": "Our drivers"
     },
     "drivers": {
       "title": "Drivers",
@@ -455,6 +456,21 @@
         "paused": "Pause this driver?",
         "removed": "Close this driver account? The driver can't apply again."
       }
+    },
+    "job": {
+      "title": "Our own drivers",
+      "pay": "Driver earns AED {pay, number} of the AED {fee, number} delivery fee",
+      "waiting": "On the board, waiting for a driver to take it.",
+      "driverHasItem": "The driver still has the item. Move the order to Out for delivery to retry with them, or to Awaiting pickup once the seller has it back.",
+      "pickupPhoto": "View pickup photo",
+      "withdraw": "Withdraw job",
+      "withdrawConfirm": "Take this job off the board?",
+      "withdrawAcceptedConfirm": "A driver has already accepted this job. Withdraw it and let them know by email?",
+      "withdrawn": "Job withdrawn",
+      "note": "Note for drivers (optional)",
+      "noteHint": "Every approved driver sees it. Don't include addresses, names or phone numbers.",
+      "publish": "Publish job for AED {pay, number}",
+      "published": "Published on the job board"
     }
   },
   "auction": {
@@ -950,7 +966,8 @@
         "operations": "Orders",
         "deliveries": "Delivery portal",
         "driverApplication": "Driver application",
-        "drivers": "Drivers"
+        "drivers": "Drivers",
+        "driverJobs": "Delivery jobs"
       },
       "open": "Open menu",
       "close": "Close menu"
@@ -1248,6 +1265,103 @@
       "expiryInvalid": "Enter an expiry date from today onwards first.",
       "noteRequired": "Write a note for the driver.",
       "ownApplication": "You can't review your own application.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "jobs": {
+      "title": "Delivery jobs",
+      "subtitle": "Pick the deliveries you want to do. The first driver to accept gets the job.",
+      "activeTitle": "Your jobs",
+      "openTitle": "Available jobs",
+      "openEmpty": "No jobs right now. Check again later.",
+      "pastTitle": "Past jobs",
+      "viewApplication": "View my application",
+      "areaUnknown": "Area not set",
+      "leaveAtDoor": "Can be left at the door",
+      "handOver": "Hand over with the buyer's code",
+      "inMyAreas": "In your areas",
+      "youEarn": "You earn",
+      "openJob": "Open job",
+      "accept": "Accept job",
+      "acceptConfirm": "Accept this delivery for AED {pay}?",
+      "accepted": "The job is yours",
+      "pickupTitle": "Collect from",
+      "dropoffTitle": "Deliver to",
+      "pickupHint": "Call the seller to agree a time. When you have the item, check it matches the product and take a photo.",
+      "confirmPickup": "Take photo and confirm pickup",
+      "pickedUp": "Pickup confirmed",
+      "release": "I can't do it",
+      "releaseConfirm": "Give this job back? Another driver will be able to take it.",
+      "released": "The job is back on the board",
+      "startHint": "Tap when you leave for the buyer. We'll let them know you're on the way.",
+      "start": "Start delivery",
+      "started": "The buyer knows you're on the way",
+      "codeLabel": "Buyer's 6-digit code",
+      "codeHint": "Ask the buyer for the code on their order page.",
+      "confirmDelivery": "Confirm delivery",
+      "doorHint": "The buyer allows leaving it at the door. Take a photo that shows the item and the door.",
+      "doorPhoto": "Take door photo and confirm",
+      "deliveredDone": "Delivery completed",
+      "problem": "I have a problem",
+      "problemReason": "What happened?",
+      "problemChoose": "Choose a reason",
+      "problemNote": "Details for our team",
+      "keepItem": "Keep the item safe. Our team will contact you about what to do with it.",
+      "problemSend": "Report and stop the delivery",
+      "problemSent": "Our team has your report",
+      "cancel": "Back",
+      "onHold": "This order is on hold. Our team will contact you.",
+      "photoUnreadable": "We couldn't read that photo. Try another one.",
+      "photoFailed": "The photo didn't upload. Check your connection and try again.",
+      "steps": {
+        "accepted": "Step 1 of 3: collect the item",
+        "picked_up": "Step 2 of 3: go to the buyer",
+        "out_for_delivery": "Step 3 of 3: hand it over"
+      },
+      "closed": {
+        "delivered": "You completed this delivery.",
+        "failed": "This delivery couldn't be completed. Our team is looking into it.",
+        "cancelled": "This delivery was cancelled."
+      },
+      "statuses": {
+        "open": "On the board",
+        "accepted": "Accepted",
+        "picked_up": "Collected",
+        "out_for_delivery": "On the way",
+        "delivered": "Delivered",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "reasons": {
+        "seller_unavailable": "The seller isn't available",
+        "item_not_ready": "The item isn't ready",
+        "item_mismatch": "The item doesn't match the product",
+        "buyer_unavailable": "The buyer isn't available",
+        "wrong_address": "The address is wrong",
+        "refused": "The buyer refused it",
+        "vehicle_issue": "Problem with my vehicle",
+        "other": "Something else"
+      },
+      "blockers": {
+        "notApproved": "You can take jobs once your driver account is approved and active.",
+        "documentsExpired": "One of your documents is missing or has expired. Update it to take new jobs.",
+        "agreementMissing": "Accept the current driver agreement to take jobs."
+      }
+    },
+    "jobErrors": {
+      "unauthorized": "Log in again to continue.",
+      "rateLimited": "Too many attempts. Wait a minute and try again.",
+      "invalid": "Check the details and try again.",
+      "taken": "This job is no longer available.",
+      "ownOrder": "You can't deliver an order you're buying or selling.",
+      "tooManyJobs": "Finish one of your current jobs before taking another.",
+      "changed": "This job changed. We've updated the page.",
+      "photoMissing": "The photo didn't arrive. Take it again.",
+      "codeWrong": "That code isn't correct.",
+      "codeLocked": "Too many wrong codes. Contact our team to finish this delivery.",
+      "noteRequired": "Tell us what happened.",
+      "notApproved": "You can take jobs once your driver account is approved and active.",
+      "documentsExpired": "One of your documents is missing or has expired. Update it to take new jobs.",
+      "agreementMissing": "Accept the current driver agreement to take jobs.",
       "generic": "Something went wrong. Please try again."
     }
   }

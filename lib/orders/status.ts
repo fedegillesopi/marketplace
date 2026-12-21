@@ -15,7 +15,7 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export type OrderActorRole = "buyer" | "seller" | "admin" | "system";
+export type OrderActorRole = "buyer" | "seller" | "admin" | "system" | "driver";
 
 export const ORDER_PROGRESS: OrderStatus[] = [
   "paid",

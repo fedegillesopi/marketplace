@@ -20,6 +20,8 @@ import type { OrderStatus } from "@/lib/orders/status";
 
 type Props = {
   orderId: string;
+  jobActive: boolean;
+  pickupScheduled: boolean;
   status: OrderStatus;
   method: "courier" | "local_pickup";
   quotePending: boolean;
@@ -37,6 +39,8 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export function DeliveryActions({
   orderId,
+  jobActive,
+  pickupScheduled,
   status,
   method,
   quotePending,
@@ -127,7 +131,8 @@ export function DeliveryActions({
         </div>
       )}
       {quiqupEnabled &&
-        (status === "paid" || status === "delivery_failed") &&
+        !jobActive &&
+        (status === "paid" || status === "delivery_failed" || (status === "awaiting_pickup" && !pickupScheduled)) &&
         (!courierOrderId || quiqupRebookable) && (
           <div className="space-y-2">
             <Button disabled={pending} onClick={() => run(() => opsBookQuiqup(orderId))}>
@@ -138,7 +143,7 @@ export function DeliveryActions({
           </div>
         )}
 
-      {!courierOrderId && SCHEDULABLE.includes(status) && (
+      {!courierOrderId && !jobActive && SCHEDULABLE.includes(status) && (
         <div className="space-y-2">
           <Label htmlFor="ops-pickup-at">{t("schedulePickup")}</Label>
           <div className="flex flex-col gap-2 sm:flex-row">

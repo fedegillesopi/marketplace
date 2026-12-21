@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { orderReference } from "@/lib/stripe";
 import { localePath } from "./order-emails";
 import { getRecipient, sendEmail, type Recipient } from "./send";
 
@@ -40,6 +41,31 @@ export async function notifyDriverReviewed(driverId: string, status: ReviewStatu
       title,
       paragraphs: note && status !== "approved" ? [body, `${copy.note}: ${note}`] : [body],
       button: { label: copy.button, url: localePath(to.locale, "/drivers/apply") },
+    },
+  });
+}
+
+const CANCELLED_COPY = {
+  en: ["A delivery was cancelled", "The order below is no longer going ahead with you. If you haven't collected it, you don't need to. If you already have it, reply to this email.", "Order", "See available jobs"],
+  ar: ["تم إلغاء توصيلة", "لم تعد التوصيلة أدناه معك. إذا لم تستلمها بعد فلا حاجة لذلك، وإذا كانت معك فردّ على هذه الرسالة.", "الطلب", "عرض التوصيلات المتاحة"],
+} as const;
+
+export async function notifyDriverJobCancelled(driverId: string, orderId: string) {
+  const to = await getRecipient(driverId);
+  if (!to) return;
+  const [title, body, label, button] = CANCELLED_COPY[to.locale];
+  const reference = orderReference(orderId);
+  await sendEmail({
+    to,
+    type: "driver_job_cancelled",
+    subject: `${title}: ${reference}`,
+    content: {
+      locale: to.locale,
+      preheader: body,
+      title,
+      paragraphs: [body],
+      rows: [[label, reference]],
+      button: { label: button, url: localePath(to.locale, "/drivers/jobs") },
     },
   });
 }

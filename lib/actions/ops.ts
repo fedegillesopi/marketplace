@@ -12,6 +12,7 @@ import {
 } from "@/lib/orders/service";
 import { manualTransitionsFrom, ORDER_STATUSES } from "@/lib/orders/status";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { hasActiveJob } from "@/lib/drivers/job-sync";
 import { calculateFees } from "@/lib/marketplace";
 import type { OrderDelivery } from "@/lib/db/types";
 import { notifyDeliveryQuote } from "@/lib/email/order-emails";
@@ -242,6 +243,9 @@ export async function opsScheduleCourierPickup(
   if (!["paid", "awaiting_pickup", "delivery_failed"].includes(order.status)) {
     return { error: "The courier pickup can no longer be scheduled" };
   }
+  if (await hasActiveJob(order.id)) {
+    return { error: "This order is on the driver job board. Withdraw the job first." };
+  }
 
   const db = createAdminClient();
   const pickupAt = new Date(parsed.data.pickupAt).toISOString();
@@ -253,12 +257,12 @@ export async function opsScheduleCourierPickup(
   const actor = { id: adminId, role: "admin" as const };
   const note = `Courier pickup scheduled for ${pickupAt}`;
   if (order.status === "awaiting_pickup") {
-    await db.from("orders").update({ courier_pickup_at: pickupAt }).eq("id", order.id);
+    await db.from("orders").update({ courier_pickup_at: pickupAt, courier_provider: "manual" }).eq("id", order.id);
     await recordOrderEvent(order.id, order.status, order.status, actor, note);
   } else {
     const result = await transitionOrder(order, "awaiting_pickup", actor, {
       note,
-      fields: { courier_pickup_at: pickupAt },
+      fields: { courier_pickup_at: pickupAt, courier_provider: "manual" },
     });
     if (!result.ok) return { error: result.error };
   }

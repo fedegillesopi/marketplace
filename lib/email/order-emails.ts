@@ -357,6 +357,23 @@ function sellerEmail(order: OrderInfo, status: OrderStatus, to: Recipient, repor
           },
         };
       }
+      if (!order.courier_pickup_at && order.courier_provider === "driver") {
+        return {
+          subject: ar ? `سيستلم أحد سائقينا ${title}` : `One of our drivers will collect ${title}`,
+          content: {
+            locale: to.locale,
+            preheader: ar ? "جهّز المنتج مغلفًا." : "Please have the item packed and ready.",
+            title: ar ? "تم تعيين سائق" : "A driver took your delivery",
+            paragraphs: [
+              ar
+                ? "سيستلم أحد سائقي UAE Resell المنتج من عنوان الاستلام الخاص بك. سيتصل بك للاتفاق على موعد وسيلتقط صورة للمنتج عند استلامه. جهّز المنتج مغلفًا."
+                : "A UAE Resell driver will collect the item from your pickup address. They will call you to agree a time and take a photo of the item when they collect it. Please have it packed and ready.",
+            ],
+            rows,
+            button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
+          },
+        };
+      }
       if (!order.courier_pickup_at) return null;
       return {
         subject: ar ? `تم تحديد موعد الاستلام: ${title}` : `Pickup scheduled: ${title}`,

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminUserId } from "@/lib/auth/admin";
+import { ACTIVE_JOB_STATUSES, type DeliveryJob } from "@/lib/drivers/job-rules";
 import type { OrderStatus } from "@/lib/orders/status";
 import type {
   ListingPickup,
@@ -13,6 +14,18 @@ import { signedProofUrl } from "./order-queries";
 
 const ORDER_DETAILS =
   "*, listing:listing_id(id, title, location, item_size, weight_band, allows_local_pickup, images:listing_images(url, order)), buyer:buyer_id(id, full_name, phone), seller:seller_id(id, full_name, phone, stripe_account_id)";
+
+const OPS_JOB = "*, driver:driver_id(user_id, full_name, phone, vehicle_type, vehicle_plate)";
+
+export type OpsJob = DeliveryJob & {
+  driver: {
+    user_id: string;
+    full_name: string;
+    phone: string;
+    vehicle_type: string;
+    vehicle_plate: string;
+  } | null;
+};
 
 export type OpsOrder = OrderWithDetails & {
   listing:
@@ -62,6 +75,8 @@ export async function getOrderForOps(
   pickup: ListingPickup | null;
   delivery: OrderDelivery | null;
   proofPhotoUrl: string | null;
+  job: OpsJob | null;
+  pickupPhotoUrl: string | null;
 } | null> {
   if (!(await getAdminUserId())) return null;
   const db = createAdminClient();
@@ -73,7 +88,7 @@ export async function getOrderForOps(
   const order = data as unknown as OpsOrder | null;
   if (!order) return null;
 
-  const [{ data: events }, { data: pickup }, { data: delivery }] =
+  const [{ data: events }, { data: pickup }, { data: delivery }, { data: jobRow }] =
     await Promise.all([
       db
         .from("order_events")
@@ -90,7 +105,15 @@ export async function getOrderForOps(
         .select("*")
         .eq("order_id", orderId)
         .maybeSingle(),
+      db
+        .from("delivery_jobs")
+        .select(OPS_JOB)
+        .eq("order_id", orderId)
+        .order("published_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
+  const job = (jobRow as unknown as OpsJob | null) ?? null;
   const typedDelivery = (delivery as OrderDelivery | null) ?? null;
 
   return {
@@ -101,6 +124,8 @@ export async function getOrderForOps(
     proofPhotoUrl: typedDelivery?.proof_photo_path
       ? await signedProofUrl(typedDelivery.proof_photo_path)
       : null,
+    job,
+    pickupPhotoUrl: job?.pickup_photo_path ? await signedProofUrl(job.pickup_photo_path) : null,
   };
 }
 
@@ -131,13 +156,14 @@ export type DeliveryLane = "needs_courier" | "scheduled" | "in_transit" | "probl
 
 export type OpsDelivery = OpsOrder & {
   delivery: OrderDelivery | null;
+  job: OpsJob | null;
   lane: DeliveryLane;
   late: boolean;
 };
 
 const LATE_ASSIGN_HOURS = 12;
 
-function laneFor(order: OpsOrder, delivery: OrderDelivery | null): DeliveryLane {
+function laneFor(order: OpsOrder, delivery: OrderDelivery | null, job: OpsJob | null): DeliveryLane {
   if (order.status === "delivered" || order.status === "completed") return "delivered";
   if (
     order.status === "delivery_failed" ||
@@ -147,7 +173,10 @@ function laneFor(order: OpsOrder, delivery: OrderDelivery | null): DeliveryLane 
     return "problems";
   }
   if (order.status === "picked_up" || order.status === "out_for_delivery") return "in_transit";
-  if (order.status === "awaiting_pickup") return "scheduled";
+  if (order.status === "awaiting_pickup") {
+    const waiting = job ? job.status === "open" : order.courier_provider !== "quiqup" && !order.courier_pickup_at;
+    return waiting ? "needs_courier" : "scheduled";
+  }
   return "needs_courier";
 }
 
@@ -181,10 +210,12 @@ export async function listDeliveriesForOps(): Promise<OpsDelivery[]> {
   const orders = [...((open || []) as unknown as OpsOrder[]), ...((recent || []) as unknown as OpsOrder[])];
   if (orders.length === 0) return [];
 
-  const { data: deliveries } = await db
-    .from("order_deliveries")
-    .select("*")
-    .in("order_id", orders.map((order) => order.id));
+  const orderIds = orders.map((order) => order.id);
+  const [{ data: deliveries }, { data: jobs }] = await Promise.all([
+    db.from("order_deliveries").select("*").in("order_id", orderIds),
+    db.from("delivery_jobs").select(OPS_JOB).in("order_id", orderIds).in("status", ACTIVE_JOB_STATUSES),
+  ]);
+  const jobByOrder = new Map(((jobs || []) as unknown as OpsJob[]).map((job) => [job.order_id, job]));
   const byOrder = new Map(
     ((deliveries || []) as OrderDelivery[]).map((delivery) => [delivery.order_id, delivery]),
   );
@@ -192,7 +223,8 @@ export async function listDeliveriesForOps(): Promise<OpsDelivery[]> {
   const now = Date.now();
   return orders.map((order) => {
     const delivery = byOrder.get(order.id) ?? null;
-    const lane = laneFor(order, delivery);
+    const job = jobByOrder.get(order.id) ?? null;
+    const lane = laneFor(order, delivery, job);
     const late =
       (lane === "needs_courier" &&
         Boolean(order.paid_at) &&
@@ -200,6 +232,6 @@ export async function listDeliveriesForOps(): Promise<OpsDelivery[]> {
       (lane === "scheduled" &&
         Boolean(order.courier_pickup_at) &&
         new Date(order.courier_pickup_at as string).getTime() < now);
-    return { ...order, delivery, lane, late };
+    return { ...order, delivery, job, lane, late };
   });
 }

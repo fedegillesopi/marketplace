@@ -1,6 +1,6 @@
 {
   "meta": {
-    "branch": "feature/driver-onboarding",
+    "branch": "feature/driver-jobs",
     "updatedAt": "2026-12-21"
   },
   "phases": [
@@ -310,21 +310,24 @@
       "id": "delivery-portal-admin",
       "phase": "p2",
       "order": 4.55,
-      "title": "Delivery portal for admins (first layout)",
+      "title": "Delivery portal for admins",
       "status": "in_progress",
-      "summary": "A board in the operations panel with every courier delivery by stage: needs a courier, pickup scheduled, in transit, problems and delivered in the last 7 days. It shows who handles each one (Quiqup, manual, later our own drivers) and flags late ones.",
+      "summary": "A board in the operations panel with every courier delivery by stage: needs a courier, pickup scheduled, in transit, problems and delivered in the last 7 days. It shows who handles each one (Quiqup, manual or our own drivers) and flags late ones.",
       "howToTest": [
         "Sign in as an admin and open `/ops/deliveries` (also under Operations in the account side menu).",
         "A paid courier order with no courier shows under Needs a courier; after 12 hours it gets a Late badge.",
         "Book it with Quiqup or schedule the pickup: it moves to Pickup scheduled, with the provider badge.",
         "Tap a card to open the order in operations."
       ],
-      "missing": [
-        "Publishing an order as a job for our own drivers."
-      ],
       "refs": "How it works: https://claude.ai/artifact/4mXk94sTpLmtYWxrgkizQ2 · branch dev",
       "done": [
-        "Drivers section to review applications (`/ops/drivers`)."
+        "Drivers section to review applications (`/ops/drivers`).",
+        "Publish an order as a driver job, withdraw it and follow it from the order page.",
+        "Own-driver deliveries on the board, with the name of the driver."
+      ],
+      "missing": [
+        "Check the board with real courier orders. There are none yet.",
+        "Apply migration 025."
       ]
     },
     {
@@ -335,10 +338,12 @@
       "status": "in_progress",
       "summary": "A portal where we list deliveries and our own verified drivers take them, alongside Quiqup. We check each driver and their vehicle type. Operations chooses Quiqup or our own driver for each order.",
       "missing": [
+        "Apply migration 025 before deploying the job board.",
+        "Run the first real job: it needs an approved driver and a paid courier order.",
         "Test asking for changes from a second account (an admin can't review their own application).",
         "Publish the final driver agreement. No driver can be approved until then.",
         "Phone verification by SMS.",
-        "Job board: drivers pick jobs, with pickup and delivery steps.",
+        "Tell drivers when a new job is published.",
         "Earnings and weekly payouts."
       ],
       "blockedBy": [
@@ -351,17 +356,22 @@
           "fix": "Publish it before opening the driver page to the public, because it collects identity documents."
         }
       ],
-      "refs": "plan in docs/PLAN_DRIVER_HUB.md",
+      "refs": "plan in docs/PLAN_DRIVER_HUB.md · migration 025 · branch feature/driver-jobs",
       "done": [
         "Driver page and application: details, vehicle, areas, hours, documents with expiry dates.",
         "Review in operations: approve, ask for changes, pause or close, with history and emails.",
-        "Migration 024 applied. Full application tested against the live database on 2026-12-21: details, 8 documents, send, edit, resend and the operations view."
+        "Migration 024 applied. Full application tested against the live database on 2026-12-21: details, 8 documents, send, edit, resend and the operations view.",
+        "Job board: drivers pick jobs, see addresses and phones only when they need them, and move the order through pickup and delivery with photos or the buyer's code.",
+        "Job rules, permissions and order changes tested on a local copy of the database (54 checks)."
       ],
       "howToTest": [
         "Open `/drivers`, create an account or log in, and fill in the application.",
         "Upload the documents and send the application.",
         "As an admin, open `/ops/drivers`, review it and ask for changes.",
-        "Check that the driver sees the note and can send it again."
+        "Check that the driver sees the note and can send it again.",
+        "Once a driver is approved: open a paid courier order in `/ops` and publish it as a job.",
+        "As the driver, open `/drivers/jobs`, accept it, take the pickup photo, start the delivery and enter the buyer's code.",
+        "Check that the order moves forward for the buyer and the seller."
       ]
     },
     {
@@ -697,6 +707,13 @@
     }
   ],
   "log": [
+    {
+      "id": "2026-12-21-job-board",
+      "date": "2026-12-21",
+      "order": 5,
+      "title": "Job board for our own drivers",
+      "detail": "Operations publishes a delivery and an approved driver picks it, collects it with a photo and delivers it with the buyer's code. It opens once the driver agreement is published. The knowledge base is now the How it works tab of this page."
+    },
     {
       "id": "2026-12-21-knowledge-base",
       "date": "2026-12-21",

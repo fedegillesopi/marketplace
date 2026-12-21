@@ -10,7 +10,9 @@ import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { OrderActions } from "@/components/ops/order-actions";
 import { DeliveryActions } from "@/components/ops/delivery-actions";
-import { quiqupCanRebook, quiqupConfigured } from "@/lib/couriers/quiqup";
+import { DriverJobPanel } from "@/components/ops/driver-job-panel";
+import { ACTIVE_JOB_STATUSES, PUBLISHABLE_ORDER_STATUSES, driverPay } from "@/lib/drivers/job-rules";
+import { quiqupCanRebook, quiqupConfigured, quiqupIsHandling } from "@/lib/couriers/quiqup";
 import { getAdminUserId } from "@/lib/auth/admin";
 import { ProblemReportCard } from "@/components/orders/problem-report-card";
 import { ProblemResolution } from "@/components/ops/problem-resolution";
@@ -29,7 +31,15 @@ export default async function OpsOrderPage({ params }: Props) {
   const result = await getOrderForOps(id);
   if (!result) notFound();
 
-  const { order, events, pickup, delivery, proofPhotoUrl } = result;
+  const { order, events, pickup, delivery, proofPhotoUrl, job, pickupPhotoUrl } = result;
+  const jobActive = Boolean(job && ACTIVE_JOB_STATUSES.includes(job.status));
+  const canPublishJob =
+    !jobActive &&
+    delivery?.method === "courier" &&
+    PUBLISHABLE_ORDER_STATUSES.includes(order.status) &&
+    !(order.status === "awaiting_pickup" && order.courier_pickup_at) &&
+    !(order.status === "delivery_failed" && job?.status === "failed" && job.picked_up_at) &&
+    !quiqupIsHandling(delivery);
   const problemReport = await getProblemReportForOps(order.id);
   const t = await getTranslations("ops");
   const ot = await getTranslations("orders");
@@ -159,7 +169,16 @@ export default async function OpsOrderPage({ params }: Props) {
                 className="max-h-64 rounded-2 object-cover"
               />
             )}
+            <DriverJobPanel
+              orderId={order.id}
+              job={job}
+              pickupPhotoUrl={pickupPhotoUrl}
+              canPublish={canPublishJob}
+              pay={driverPay(Number(order.delivery_fee))}
+            />
             <DeliveryActions
+              jobActive={jobActive}
+              pickupScheduled={Boolean(order.courier_pickup_at)}
               orderId={order.id}
               status={order.status}
               method={delivery.method}

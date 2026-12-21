@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyOrderEvent } from "@/lib/email/order-emails";
+import { syncDeliveryJob } from "@/lib/drivers/job-sync";
 import { getStripe, orderReference, platformMetadata } from "@/lib/stripe";
 import {
   NEW_SELLER_PAYOUT_HOLD_HOURS,
@@ -94,6 +95,7 @@ export async function transitionOrder(
     await resolveProblemReport(order.id, to === "completed" ? "released" : "refunded", actor);
   }
 
+  await syncDeliveryJob(order.id, to);
   await recordOrderEvent(order.id, order.status, to, actor, options.note);
   return { ok: true };
 }

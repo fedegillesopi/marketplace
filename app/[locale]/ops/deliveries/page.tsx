@@ -25,6 +25,7 @@ export default async function OpsDeliveriesPage() {
   >;
   const late = items.filter((item) => item.late).length;
   const quiqup = items.filter((item) => item.courier_provider === "quiqup" && item.lane !== "delivered").length;
+  const drivers = items.filter((item) => item.job && item.lane !== "delivered").length;
   const manual = items.filter((item) => item.courier_provider === "manual" && item.lane !== "delivered").length;
 
   return (
@@ -34,7 +35,7 @@ export default async function OpsDeliveriesPage() {
         <p className="text-sm text-text-secondary">{t("subtitle")}</p>
       </div>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <div className="rounded-2 border border-sand-line bg-others-white p-4">
           <p className="text-xs uppercase tracking-wider text-text-secondary">{t("lanes.needs_courier")}</p>
           <p className="text-2xl font-bold tabular-nums text-text-primary">{byLane.needs_courier.length}</p>
@@ -50,7 +51,10 @@ export default async function OpsDeliveriesPage() {
         <div className="rounded-2 border border-sand-line bg-others-white p-4">
           <p className="text-xs uppercase tracking-wider text-text-secondary">{t("activeManual")}</p>
           <p className="text-2xl font-bold tabular-nums text-text-primary">{manual}</p>
-          <p className="text-xs text-text-secondary">{t("driversSoon")}</p>
+        </div>
+        <div className="rounded-2 border border-sand-line bg-others-white p-4">
+          <p className="text-xs uppercase tracking-wider text-text-secondary">{t("activeDrivers")}</p>
+          <p className="text-2xl font-bold tabular-nums text-text-primary">{drivers}</p>
         </div>
       </section>
 

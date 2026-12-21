@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { orderReference } from "@/lib/stripe";
 import { transitionOrder } from "@/lib/orders/service";
 import type { OrderStatus } from "@/lib/orders/status";
+import { hasActiveJob } from "@/lib/drivers/job-sync";
 import type { Order, OrderDelivery } from "@/lib/db/types";
 
 const SYSTEM = { id: null, role: "system" as const };
@@ -47,6 +48,10 @@ export function quiqupConfigured(): boolean {
 }
 
 const REBOOKABLE_STATES = ["delivery_failed", "collection_failed", "cancelled"];
+
+export function quiqupIsHandling(delivery: { courier_order_id: string | null; courier_state: string | null }): boolean {
+  return Boolean(delivery.courier_order_id) && !REBOOKABLE_STATES.includes(delivery.courier_state ?? "");
+}
 
 export function quiqupCanRebook(status: OrderStatus, courierState: string | null): boolean {
   return status === "delivery_failed" && courierState !== null && REBOOKABLE_STATES.includes(courierState);
@@ -105,8 +110,11 @@ export async function bookQuiqupShipment(
   if (rebooking && !quiqupCanRebook(order.status, delivery.courier_state)) {
     return { ok: false, error: "This order is already booked with a courier" };
   }
-  if (!["paid", "delivery_failed"].includes(order.status)) {
+  if (!["paid", "awaiting_pickup", "delivery_failed"].includes(order.status)) {
     return { ok: false, error: "Only paid orders can be booked with Quiqup" };
+  }
+  if (order.status === "awaiting_pickup" && order.courier_pickup_at) {
+    return { ok: false, error: "A courier pickup is already scheduled for this order" };
   }
   if (order.stripe_refund_id) {
     return { ok: false, error: "This order is being refunded" };
@@ -161,6 +169,11 @@ export async function bookQuiqupShipment(
       })
       .eq("order_id", order.id)
       .eq("courier_order_id", bookingUuid);
+
+  if (await hasActiveJob(order.id)) {
+    await releaseClaim();
+    return { ok: false, error: "This order is on the driver job board. Withdraw the job first." };
+  }
 
   let created: Record<string, unknown>;
   try {

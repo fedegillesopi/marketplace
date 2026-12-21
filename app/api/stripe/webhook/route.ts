@@ -4,6 +4,7 @@ import { getStripe, orderReference, platformMetadata } from "@/lib/stripe";
 import { toMinorUnits } from "@/lib/marketplace";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordOrderEvent } from "@/lib/orders/service";
+import { syncDeliveryJob } from "@/lib/drivers/job-sync";
 import type { Order } from "@/lib/db/types";
 import type { OrderStatus } from "@/lib/orders/status";
 
@@ -110,6 +111,7 @@ async function setStatus(
   if (error) throw error;
   if (!data) return false;
 
+  await syncDeliveryJob(order.id, to);
   await recordOrderEvent(order.id, order.status, to, SYSTEM, note);
   return true;
 }

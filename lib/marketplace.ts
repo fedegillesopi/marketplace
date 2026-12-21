@@ -12,6 +12,8 @@ export const DELIVERY_METHODS = ["courier", "local_pickup"] as const;
 export const DELIVERY_FLAT_FEES_AED = { small: 25, medium: 35, large: 60 } as const;
 export const MANUAL_QUOTE_WEIGHT_BANDS = ["over_50kg"] as const;
 export const HANDOVER_CODE_MAX_ATTEMPTS = 5;
+export const DRIVER_SHARE_RATE = 0.8;
+export const DRIVER_MAX_ACTIVE_JOBS = 3;
 export const QUOTE_RESPONSE_HOURS = 24;
 export const PAYMENT_DEADLINE_MAX_HOURS = 72;
 
