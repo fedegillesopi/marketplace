@@ -185,6 +185,26 @@ function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient, report
         },
       };
     case "completed":
+      if (report?.resolution === "released") {
+        return {
+          subject: ar ? `تمت مراجعة بلاغك: ${title}` : `Your report was reviewed: ${title}`,
+          content: {
+            locale: to.locale,
+            preheader: ar ? "أغلقنا البلاغ وحوّلنا الدفعة للبائع." : "We closed the report and paid the seller.",
+            title: ar ? "تمت مراجعة بلاغك" : "Your report was reviewed",
+            paragraphs: [
+              ar
+                ? "راجع فريقنا البلاغ والصور ورد البائع، وقررنا تحويل الدفعة للبائع. أُغلق البلاغ."
+                : "Our team reviewed your report, the photos and the seller's response, and decided to release the payment to the seller. The report is now closed.",
+              ar
+                ? "إذا كانت لديك أسئلة، رد على هذا البريد الإلكتروني."
+                : "If you have questions, reply to this email.",
+            ],
+            rows,
+            button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
+          },
+        };
+      }
       return {
         subject: ar ? `كيف كانت تجربتك مع ${title}؟` : `How did it go with ${title}?`,
         content: {
@@ -238,26 +258,6 @@ function buyerEmail(order: OrderInfo, status: OrderStatus, to: Recipient, report
               : "Thanks for letting us know. We've stopped the seller's payout and our team will review your report and photos. The seller may add a response, and we'll email you the outcome.",
           ],
           rows: [...rows, [ar ? "السبب" : "Reason", reasonLabel(report.reason, to.locale)]],
-          button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
-        },
-      };
-    case "completed":
-      if (report?.resolution !== "released") return null;
-      return {
-        subject: ar ? `تمت مراجعة بلاغك: ${title}` : `Your report was reviewed: ${title}`,
-        content: {
-          locale: to.locale,
-          preheader: ar ? "أغلقنا البلاغ وحوّلنا الدفعة للبائع." : "We closed the report and paid the seller.",
-          title: ar ? "تمت مراجعة بلاغك" : "Your report was reviewed",
-          paragraphs: [
-            ar
-              ? "راجع فريقنا البلاغ والصور ورد البائع، وقررنا تحويل الدفعة للبائع. أُغلق البلاغ."
-              : "Our team reviewed your report, the photos and the seller's response, and decided to release the payment to the seller. The report is now closed.",
-            ar
-              ? "إذا كانت لديك أسئلة، رد على هذا البريد الإلكتروني."
-              : "If you have questions, reply to this email.",
-          ],
-          rows,
           button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
         },
       };
