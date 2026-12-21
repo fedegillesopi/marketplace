@@ -19,8 +19,9 @@ import { signUpWithEmail } from "@/lib/actions/auth";
 
 export function SignUpEmailForm({
   className,
+  next = "/",
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & { next?: string }) {
   const t = useTranslations("auth");
   const ct = useTranslations("common");
   const [email, setEmail] = useState("");
@@ -34,7 +35,7 @@ export function SignUpEmailForm({
     setIsLoading(true);
     setError(null);
 
-    const result = await signUpWithEmail(email, locale);
+    const result = await signUpWithEmail(email, locale, next);
 
     if (result?.error) {
       setError(result.rateLimited ? t("tooManyAttempts") : t("genericError"));
@@ -42,7 +43,10 @@ export function SignUpEmailForm({
       return;
     }
 
-    router.push(`/auth/signup/check-email?email=${encodeURIComponent(email)}`);
+    router.push({
+      pathname: "/auth/signup/check-email",
+      query: next === "/" ? { email } : { email, next },
+    });
   };
 
   return (
@@ -93,7 +97,9 @@ export function SignUpEmailForm({
           </Button>
           <div className="mt-4 text-center text-sm">
             {t("haveAccount")}{" "}
-            <Link href="/auth/login" className="underline underline-offset-4">
+            <Link
+              href={next === "/" ? "/auth/login" : { pathname: "/auth/login", query: { next } }}
+              className="underline underline-offset-4">
               {ct("login")}
             </Link>
           </div>

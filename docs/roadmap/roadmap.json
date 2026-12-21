@@ -1,6 +1,6 @@
 {
   "meta": {
-    "branch": "fix/security-audit",
+    "branch": "feature/driver-onboarding",
     "updatedAt": "2026-12-21"
   },
   "phases": [
@@ -185,7 +185,7 @@
       "id": "email",
       "blockedBy": [],
       "missing": [
-        "Outbid email for auctions."
+        "Set `OPS_EMAIL` in Vercel so operations gets problem reports and new driver applications."
       ],
       "order": 6,
       "phase": "p1",
@@ -199,7 +199,8 @@
         "Delivery quote ready email.",
         "Every email is tagged `platform: uae_resell` in Resend.",
         "Supabase sends its auth emails through Resend with the UAE Resell templates (set up 2026-12-17).",
-        "App email variables set in Vercel (sender and reply-to info@uaeresell.com)."
+        "App email variables set in Vercel (sender and reply-to info@uaeresell.com).",
+        "Outbid email for auctions."
       ],
       "howToTest": [
         "Sign up with a new email on uaeresell.com and once on `/ar`: the email comes from noreply@uaeresell.com with the UAE Resell header, in the right language.",
@@ -319,31 +320,49 @@
         "Tap a card to open the order in operations."
       ],
       "missing": [
-        "A Drivers tab to review and approve our own drivers (comes with the driver sign-up).",
-        "Assigning a job to one of our drivers from the board."
+        "Publishing an order as a job for our own drivers."
       ],
-      "refs": "How it works: https://claude.ai/artifact/4mXk94sTpLmtYWxrgkizQ2 · branch dev"
+      "refs": "How it works: https://claude.ai/artifact/4mXk94sTpLmtYWxrgkizQ2 · branch dev",
+      "done": [
+        "Drivers section to review applications (`/ops/drivers`)."
+      ]
     },
     {
       "id": "driver-hub",
       "phase": "p2",
       "order": 4.6,
       "title": "Delivery portal (own drivers)",
-      "status": "pending",
+      "status": "in_progress",
       "summary": "A portal where we list deliveries and our own verified drivers take them, alongside Quiqup. We check each driver and their vehicle type. Operations chooses Quiqup or our own driver for each order.",
       "missing": [
-        "Driver sign-up with documents and agreement acceptance.",
-        "Review and approval in operations.",
-        "Job board, pickup and delivery steps.",
+        "Test asking for changes from a second account (an admin can't review their own application).",
+        "Publish the final driver agreement. No driver can be approved until then.",
+        "Phone verification by SMS.",
+        "Job board: drivers pick jobs, with pickup and delivery steps.",
         "Earnings and weekly payouts."
       ],
       "blockedBy": [
         {
           "what": "Open points in the driver agreement",
-          "fix": "confirm the driver share (80%), the liability cap per item (AED X), failed-trip and extras tariffs, the SMS provider for phone codes, how drivers get paid (IBAN or Stripe), and get a legal review and the Arabic version."
+          "fix": "set the liability cap per item (AED X), the failed-trip and extras tariffs, the SMS provider for phone codes and how drivers get paid (IBAN or Stripe), and get a legal review and the Arabic version. The driver share is 80% for now."
+        },
+        {
+          "what": "No privacy policy published",
+          "fix": "Publish it before opening the driver page to the public, because it collects identity documents."
         }
       ],
-      "refs": "plan in docs/PLAN_DRIVER_HUB.md"
+      "refs": "plan in docs/PLAN_DRIVER_HUB.md",
+      "done": [
+        "Driver page and application: details, vehicle, areas, hours, documents with expiry dates.",
+        "Review in operations: approve, ask for changes, pause or close, with history and emails.",
+        "Migration 024 applied. Full application tested against the live database on 2026-12-21: details, 8 documents, send, edit, resend and the operations view."
+      ],
+      "howToTest": [
+        "Open `/drivers`, create an account or log in, and fill in the application.",
+        "Upload the documents and send the application.",
+        "As an admin, open `/ops/drivers`, review it and ask for changes.",
+        "Check that the driver sees the note and can send it again."
+      ]
     },
     {
       "id": "map",
@@ -435,19 +454,29 @@
       "id": "disputes",
       "order": 3,
       "phase": "p3",
-      "status": "pending",
-      "summary": "Report with photos within 48 h, which freezes the payout until operations resolves it.",
-      "title": "Problem reports and disputes"
+      "status": "in_progress",
+      "summary": "Report with photos before the payout is released, which freezes it until operations resolves it.",
+      "title": "Problem reports and disputes",
+      "done": [
+        "Buyer reports a problem from the order, with a reason and up to 5 photos; the payout freezes.",
+        "Seller can respond once.",
+        "Operations releases the payout or refunds, which closes the report.",
+        "Buyer can confirm receipt, which releases the payout early."
+      ],
+      "missing": [
+        "Test it with a real delivered order.",
+        "Align the time limit: the FAQ says 48 h, but it stays open until the payout is released (72 h for new sellers)."
+      ]
     },
     {
       "done": [
         "Migration 023: order_ratings table (public read, no user writes, insert guard trigger) and user_rating_summary().",
         "Rating form and given/received ratings on the completed order page, open for 30 days after the payout.",
         "Seller block on the product page with average, count and up to 5 recent comments.",
-        "Email invite to rate: new buyer email on completion and a line in the seller payout email."
+        "Email invite to rate: new buyer email on completion and a line in the seller payout email.",
+        "Migration 023 applied (2026-12-21)."
       ],
       "howToTest": [
-        "Apply migration 023.",
         "Complete an order (release the payout from ops) and open it as the buyer: rate the seller with stars and a comment.",
         "Open the same order as the seller: see the rating received and rate the buyer.",
         "Open the product page and check the seller average, count and comment.",
@@ -455,7 +484,7 @@
       ],
       "id": "ratings",
       "missing": [
-        "Apply migration 023 in Supabase."
+        "Test it with a completed order."
       ],
       "order": 4,
       "phase": "p3",
@@ -473,8 +502,7 @@
       "summary": "Emails at every order step are built; they go live once Resend is configured in Vercel.",
       "title": "Emails at every step",
       "missing": [
-        "Configure Resend in Vercel.",
-        "Outbid notice."
+        "Confirm the emails arrive during the first real purchase."
       ]
     },
     {
@@ -525,16 +553,16 @@
         "Seller email when the auction ends with no bids, below the reserve or unpaid.",
         "Anti-sniping: a bid in the last 2 minutes extends the auction to 2 minutes from that bid.",
         "Bids are validated in the database (amount limits, start time) and no longer reveal other bidders.",
-        "3 or more strikes in 180 days block bidding, Buy now and offers; a second-chance buyer who doesn't pay gets no strike."
+        "3 or more strikes in 180 days block bidding, Buy now and offers; a second-chance buyer who doesn't pay gets no strike.",
+        "Migration 021 applied (2026-12-21)."
       ],
       "howToTest": [
-        "Apply migration 021.",
         "Bid from account A, then outbid from account B: A gets the outbid email.",
         "Bid in the last 2 minutes: the countdown jumps back to 2 minutes for everyone.",
         "Insert 3 rows in user_strikes for a test user: bidding, Buy now and making an offer show the restriction message."
       ],
       "missing": [
-        "Apply migration 021_auction_improvements.sql in Supabase."
+        "Test it with two accounts."
       ],
       "order": 4,
       "phase": "p4",
@@ -670,6 +698,27 @@
   ],
   "log": [
     {
+      "id": "2026-12-21-knowledge-base",
+      "date": "2026-12-21",
+      "order": 4,
+      "title": "Knowledge base",
+      "detail": "One document explains how the platform works: sales, Stripe, deliveries, drivers, rules and agreements."
+    },
+    {
+      "id": "2026-12-21-driver-test",
+      "date": "2026-12-21",
+      "order": 3,
+      "title": "Driver application tested",
+      "detail": "Migrations 019 to 024 are applied and a full driver application works from start to review. Drivers will pick their own jobs and earn 80% of the delivery fee for now."
+    },
+    {
+      "id": "2026-12-21-drivers",
+      "date": "2026-12-21",
+      "order": 2,
+      "title": "Driver application and review",
+      "detail": "Drivers can apply with their documents and operations can review them. Pending: migration 024 and the final agreement."
+    },
+    {
       "id": "2026-12-21-photo-upload",
       "date": "2026-12-21",
       "order": 1,
@@ -783,6 +832,16 @@
   ],
   "decisions": [
     {
+      "topic": "Driver jobs",
+      "decision": "Drivers pick their own jobs from a board; the first to accept gets it.",
+      "date": "2026-12-21"
+    },
+    {
+      "topic": "Driver pay",
+      "decision": "80% of the delivery fee for now, shown before the driver accepts. To be reviewed with the delivery prices.",
+      "date": "2026-12-21"
+    },
+    {
       "topic": "Couriers",
       "decision": "Quiqup for standard deliveries, plus our own drivers in parallel for furniture and anything Quiqup doesn't cover. Operations picks the courier per order.",
       "date": "2026-12-16"
@@ -880,6 +939,10 @@
     {
       "rule": "Payment deadline",
       "value": "24 h to pay after winning an auction or having an offer accepted. Offers stay open 48 h."
+    },
+    {
+      "rule": "Driver share",
+      "value": "80% of the delivery fee (provisional)."
     }
   ],
   "questions": [
@@ -1009,7 +1072,7 @@
       "name": "Own drivers",
       "purpose": "Furniture and jobs Quiqup doesn't take",
       "phase": "2",
-      "status": "Planned; agreement and onboarding checklist drafted"
+      "status": "Applications and review built; job board and final agreement pending"
     }
   ]
 }
