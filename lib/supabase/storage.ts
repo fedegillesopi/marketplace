@@ -22,26 +22,6 @@ export function imageObjectName(type: keyof typeof IMAGE_MIME_TYPES): string {
   return `${randomUUID()}.${IMAGE_MIME_TYPES[type]}`;
 }
 
-export async function uploadImage(file: File, path: string) {
-  const supabase = await createDbClient();
-
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, file, {
-      cacheControl: "3600",
-      contentType: file.type,
-      upsert: false,
-    });
-
-  if (error) throw error;
-
-  const {
-    data: { publicUrl },
-  } = supabase.storage.from(BUCKET).getPublicUrl(data.path);
-
-  return publicUrl;
-}
-
 export async function deleteImage(path: string) {
   const supabase = await createDbClient();
 
