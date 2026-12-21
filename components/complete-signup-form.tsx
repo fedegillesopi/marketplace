@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,9 +62,11 @@ export function CompleteSignUpForm({
 
     try {
       const supabase = createClient();
+      const { data: current } = await supabase.auth.getUser();
+      const next = safeNextPath(current.user?.user_metadata?.signup_next);
       const { data, error } = await supabase.auth.updateUser({
         password,
-        data: { full_name: fullName },
+        data: { full_name: fullName, signup_next: null },
       });
 
       if (error) throw error;
@@ -73,7 +76,7 @@ export function CompleteSignUpForm({
           .update({ full_name: fullName.trim() })
           .eq("id", data.user.id);
       }
-      router.push("/");
+      router.push(next);
     } catch (error: unknown) {
       console.error("completeSignUp error:", error);
       setError(t("genericError"));

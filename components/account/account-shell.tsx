@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Banknote,
+  BadgeCheck,
+  Car,
   ClipboardList,
   LayoutGrid,
   Menu,
@@ -65,17 +67,31 @@ const GROUPS: Group[] = [
   },
 ];
 
+const DRIVING: Group = {
+  key: "driving",
+  items: [{ href: "/drivers/apply", key: "driverApplication", icon: Car }],
+};
+
 const ADMIN: Group = {
   key: "admin",
   items: [
     { href: "/ops", key: "operations", icon: ClipboardList, match: (p) => p === "/ops" || p.startsWith("/ops/orders") },
     { href: "/ops/deliveries", key: "deliveries", icon: ShieldCheck },
+    { href: "/ops/drivers", key: "drivers", icon: BadgeCheck },
   ],
 };
 
 const BARE_ROUTES = [/\/checkout$/, /\/receipt$/];
 
-export function AccountShell({ isAdmin, children }: { isAdmin: boolean; children: React.ReactNode }) {
+export function AccountShell({
+  isAdmin,
+  isDriver,
+  children,
+}: {
+  isAdmin: boolean;
+  isDriver: boolean;
+  children: React.ReactNode;
+}) {
   const t = useTranslations("account.nav");
   const pathname = usePathname();
   const from = useSearchParams().get("from");
@@ -98,7 +114,7 @@ export function AccountShell({ isAdmin, children }: { isAdmin: boolean; children
 
   if (BARE_ROUTES.some((re) => re.test(pathname))) return <>{children}</>;
 
-  const groups = isAdmin ? [...GROUPS, ADMIN] : GROUPS;
+  const groups = [...GROUPS, ...(isDriver ? [DRIVING] : []), ...(isAdmin ? [ADMIN] : [])];
   const active = (item: Item) =>
     item.match ? item.match(pathname, from) : pathname === item.href || pathname.startsWith(`${item.href}/`);
   const current = groups.flatMap((group) => group.items).find(active);

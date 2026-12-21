@@ -3,11 +3,16 @@
 import { z } from "zod/v4";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { routing } from "@/i18n/routing";
 
 const emailSchema = z.email().max(254);
 
-export async function signUpWithEmail(rawEmail: string, rawLocale: string = "en") {
+export async function signUpWithEmail(
+  rawEmail: string,
+  rawLocale: string = "en",
+  rawNext: string = "/",
+) {
   const parsedEmail = emailSchema.safeParse(String(rawEmail ?? "").trim().toLowerCase());
   if (!parsedEmail.success) return { error: "Enter a valid email" };
   const email = parsedEmail.data;
@@ -30,7 +35,7 @@ export async function signUpWithEmail(rawEmail: string, rawLocale: string = "en"
     password: tempPassword,
     options: {
       emailRedirectTo: `${siteUrl}/${locale}/auth/callback`,
-      data: { locale },
+      data: { locale, signup_next: safeNextPath(rawNext) },
     },
   });
 

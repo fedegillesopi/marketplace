@@ -2,6 +2,14 @@
 
 Fecha: 2026-12-16. Basado en "Driver Onboarding Checklist" y "Driver Partner Agreement" (versión 10/12/2026).
 
+## Estado (2026-12-21)
+
+Paso 1 construido en la rama `feature/driver-onboarding`: `/drivers`, `/drivers/apply`, `/ops/drivers`, migración `024_drivers.sql`. Falta:
+
+- **Contrato:** la versión final se publica en `DRIVER_AGREEMENT` (`lib/drivers/rules.ts`, `version` y `url`). Mientras sea `null` se pueden enviar solicitudes, pero no aprobar conductores.
+- **Teléfono:** no se verifica por SMS (falta proveedor).
+- **Difusión:** `/drivers` no está enlazada en el sitio y lleva `noindex`. Antes de abrirla hace falta una política de privacidad publicada, porque se piden documentos de identidad.
+
 ## Contexto
 
 Las entregas por courier tienen tres proveedores posibles por orden (`orders.courier_provider`, migración 018):
@@ -14,7 +22,7 @@ Quiqup cubre los envíos estándar; los conductores propios cubren lo que Quiqup
 
 Precio de cada envío y parte del conductor: ver `docs/PLAN_DELIVERY_PRICING.md`.
 
-## Cuentas de conductores (propuesta, 2026-12-17)
+## Cuentas de conductores (implementado)
 
 - El conductor es un usuario normal de UAE Resell: mismo signup, login y Supabase Auth. Lo que lo hace conductor es su fila en `drivers`.
 - Entrada: landing pública `/drivers` ("Drive with UAE Resell") → `/drivers/apply`. Sin cuenta, se registra ahí con el signup de siempre y sigue a la solicitud; con cuenta, inicia sesión y completa.
@@ -51,7 +59,7 @@ Precio de cada envío y parte del conductor: ver `docs/PLAN_DELIVERY_PRICING.md`
 - `driver_earnings` por trabajo: monto, extras, deducciones con motivo, estado (`pending`, `approved`, `paid`).
 - Pago semanal por transferencia al IBAN (operaciones exporta el lote y lo marca pagado), o por Stripe Connect (ver preguntas).
 
-## Datos nuevos (migración 019, a definir)
+## Datos nuevos (`024_drivers.sql`; `delivery_jobs` y `driver_earnings` pendientes)
 
 `drivers`, `driver_documents`, `driver_agreements`, `delivery_jobs`, `driver_earnings`, bucket `driver-documents`. Todas con RLS: el conductor ve lo suyo; los trabajos disponibles se ven sin datos personales; las direcciones solo después de aceptar (vista o RPC).
 

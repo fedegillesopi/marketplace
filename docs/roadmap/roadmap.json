@@ -1,6 +1,6 @@
 {
   "meta": {
-    "branch": "fix/security-audit",
+    "branch": "feature/driver-onboarding",
     "updatedAt": "2026-12-21"
   },
   "phases": [
@@ -329,11 +329,12 @@
       "phase": "p2",
       "order": 4.6,
       "title": "Delivery portal (own drivers)",
-      "status": "pending",
+      "status": "in_progress",
       "summary": "A portal where we list deliveries and our own verified drivers take them, alongside Quiqup. We check each driver and their vehicle type. Operations chooses Quiqup or our own driver for each order.",
       "missing": [
-        "Driver sign-up with documents and agreement acceptance.",
-        "Review and approval in operations.",
+        "Apply migration 024 in Supabase and test a full application.",
+        "Publish the final driver agreement. No driver can be approved until then.",
+        "Phone verification by SMS.",
         "Job board, pickup and delivery steps.",
         "Earnings and weekly payouts."
       ],
@@ -341,9 +342,23 @@
         {
           "what": "Open points in the driver agreement",
           "fix": "confirm the driver share (80%), the liability cap per item (AED X), failed-trip and extras tariffs, the SMS provider for phone codes, how drivers get paid (IBAN or Stripe), and get a legal review and the Arabic version."
+        },
+        {
+          "what": "No privacy policy published",
+          "fix": "Publish it before opening the driver page to the public, because it collects identity documents."
         }
       ],
-      "refs": "plan in docs/PLAN_DRIVER_HUB.md"
+      "refs": "plan in docs/PLAN_DRIVER_HUB.md",
+      "done": [
+        "Driver page and application: details, vehicle, areas, hours, documents with expiry dates.",
+        "Review in operations: approve, ask for changes, pause or close, with history and emails."
+      ],
+      "howToTest": [
+        "Open `/drivers`, create an account or log in, and fill in the application.",
+        "Upload the documents and send the application.",
+        "As an admin, open `/ops/drivers`, review it and ask for changes.",
+        "Check that the driver sees the note and can send it again."
+      ]
     },
     {
       "id": "map",
@@ -669,6 +684,13 @@
     }
   ],
   "log": [
+    {
+      "id": "2026-12-21-drivers",
+      "date": "2026-12-21",
+      "order": 2,
+      "title": "Driver application and review",
+      "detail": "Drivers can apply with their documents and operations can review them. Pending: migration 024 and the final agreement."
+    },
     {
       "id": "2026-12-21-photo-upload",
       "date": "2026-12-21",
