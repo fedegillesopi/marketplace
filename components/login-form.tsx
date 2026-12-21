@@ -19,8 +19,9 @@ import type { AuthError } from "@supabase/supabase-js";
 
 export function LoginForm({
   className,
+  next = "/",
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & { next?: string }) {
   const t = useTranslations("auth");
   const ct = useTranslations("common");
   const [email, setEmail] = useState("");
@@ -41,7 +42,7 @@ export function LoginForm({
         password,
       });
       if (error) throw error;
-      router.push("/");
+      router.push(next);
     } catch (error: unknown) {
       const code = (error as AuthError | null)?.code;
       setError(
@@ -97,7 +98,9 @@ export function LoginForm({
             </div>
             <div className="mt-4 text-center text-sm">
               {t("noAccount")}{" "}
-              <Link href="/auth/signup" className="underline underline-offset-4">
+              <Link
+                href={next === "/" ? "/auth/signup" : { pathname: "/auth/signup", query: { next } }}
+                className="underline underline-offset-4">
                 {ct("signup")}
               </Link>
             </div>

@@ -14,13 +14,13 @@ import { signUpWithEmail } from "@/lib/actions/auth";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-export function CheckEmailCard({ email }: { email: string }) {
+export function CheckEmailCard({ email, next = "/" }: { email: string; next?: string }) {
   const ct = useTranslations("common");
   const [resent, setResent] = useState(false);
   const locale = useLocale();
 
   const handleResend = async () => {
-    await signUpWithEmail(email, locale);
+    await signUpWithEmail(email, locale, next);
     setResent(true);
   };
 
@@ -56,7 +56,9 @@ export function CheckEmailCard({ email }: { email: string }) {
         </Button>
         <p className="text-sm text-muted-foreground">
           {ct("wrongEmail")}{" "}
-          <Link href="/auth/signup" className="underline underline-offset-4">
+          <Link
+            href={next === "/" ? "/auth/signup" : { pathname: "/auth/signup", query: { next } }}
+            className="underline underline-offset-4">
             {ct("goBack")}
           </Link>
         </p>

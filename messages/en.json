@@ -413,6 +413,48 @@
         "problems": "Failed deliveries, disputes and courier issues.",
         "delivered": "Delivered in the last 7 days."
       }
+    },
+    "drivers": {
+      "title": "Drivers",
+      "subtitle": "Review applications and documents from our own drivers.",
+      "all": "All",
+      "empty": "No drivers here.",
+      "areaCount": "{count, plural, one {# area} other {# areas}}",
+      "documentExpired": "Expired document",
+      "documentExpiring": "Expires soon",
+      "documents": "Documents",
+      "details": "Details",
+      "review": "Review",
+      "history": "History",
+      "email": "Email",
+      "hours": "Hours",
+      "yes": "Yes",
+      "no": "No",
+      "notUploaded": "Not uploaded",
+      "cannotApprove": "This driver can't be approved yet:",
+      "noActions": "Nothing to review right now.",
+      "note": "Note for the driver",
+      "noteHint": "Required to ask for changes, pause or close. The driver sees it and gets it by email.",
+      "updated": "Driver updated",
+      "blockers": {
+        "missing": "{count, plural, one {# required document is missing} other {# required documents are missing}}",
+        "expired": "{count, plural, one {# document has expired} other {# documents have expired}}",
+        "agreementUnavailable": "The driver agreement isn't published yet",
+        "agreementMissing": "The driver hasn't accepted the current agreement",
+        "own": "You can't review your own application"
+      },
+      "actions": {
+        "approved": "Approve",
+        "rejected": "Ask for changes",
+        "paused": "Pause",
+        "removed": "Close driver account"
+      },
+      "confirm": {
+        "approved": "Approve this driver?",
+        "rejected": "Send the application back with your note?",
+        "paused": "Pause this driver?",
+        "removed": "Close this driver account? The driver can't apply again."
+      }
     }
   },
   "auction": {
@@ -893,7 +935,8 @@
         "account": "Account",
         "buying": "Buying",
         "selling": "Selling",
-        "admin": "Operations"
+        "admin": "Operations",
+        "driving": "Driving"
       },
       "items": {
         "home": "My account",
@@ -905,7 +948,9 @@
         "sales": "Sales",
         "payouts": "Payouts",
         "operations": "Orders",
-        "deliveries": "Delivery portal"
+        "deliveries": "Delivery portal",
+        "driverApplication": "Driver application",
+        "drivers": "Drivers"
       },
       "open": "Open menu",
       "close": "Close menu"
@@ -1016,6 +1061,194 @@
       "window_closed": "The rating period for this order has ended.",
       "already_rated": "You already rated this order.",
       "failed": "We couldn't save your rating. Please try again."
+    }
+  },
+  "drivers": {
+    "landing": {
+      "metaTitle": "Drive with UAE Resell",
+      "eyebrow": "Drivers",
+      "title": "Drive with UAE Resell",
+      "intro": "Collect items from sellers and deliver them to buyers across Dubai. Send your application online and our team will review it.",
+      "areasTitle": "Choose your areas",
+      "areasBody": "Tell us the parts of Dubai where you want to work, and the days and hours that suit you.",
+      "privacyTitle": "Private documents",
+      "privacyBody": "Your documents are stored privately. Only you and our operations team can see them.",
+      "accountTitle": "One account",
+      "accountBody": "Use your UAE Resell account. You can keep buying and selling as usual.",
+      "stepsTitle": "How to apply",
+      "stepsBody": "Have your Emirates ID, driving licence, vehicle registration and insurance ready.",
+      "apply": "Go to my application",
+      "createAccount": "Create an account",
+      "haveAccount": "I already have an account",
+      "step1Title": "Tell us about you",
+      "step1Body": "Your details, your vehicle, and when and where you can work.",
+      "step2Title": "Upload your documents",
+      "step2Body": "Photos from your phone or PDF files. You can stop and continue later.",
+      "step3Title": "We review it",
+      "step3Body": "We email you when your application is approved or if something needs to change."
+    },
+    "apply": {
+      "title": "Driver application",
+      "subtitle": "Deliver for UAE Resell with your own vehicle.",
+      "detailsTitle": "Your details",
+      "detailsBody": "Save this part first. Then you can upload your documents.",
+      "documentsTitle": "Documents",
+      "documentsBody": "Photos or PDF files up to 5 MB. Fill in the expiry date before you upload. Only you and our operations team can see them.",
+      "agreementTitle": "Driver agreement",
+      "agreementPending": "The agreement isn't available yet. You can send your application now; you'll need to accept the agreement here before we can approve you.",
+      "agreementAcceptedOn": "You accepted the agreement on {date}.",
+      "readAgreement": "Read the Driver Partner Agreement",
+      "agreementCheckbox": "I have read and accept the Driver Partner Agreement.",
+      "acceptAgreement": "Accept",
+      "agreementAccepted": "Agreement accepted",
+      "submit": "Send application",
+      "submitted": "Application sent",
+      "documentsLeft": "{count, plural, one {# document left to upload or renew} other {# documents left to upload or renew}}",
+      "readyToSend": "Everything is ready to send.",
+      "sentOn": "Sent on {date}",
+      "reopen": "Edit my application",
+      "reopened": "You can edit your application now",
+      "reopenConfirm": "Edit your application? You'll need to send it again for review.",
+      "reopenApprovedConfirm": "Edit your application? You'll stop being an approved driver until we review it again.",
+      "statusBody": {
+        "draft": "Finish your application and send it.",
+        "applied": "We're reviewing your application. We'll email you when there's news.",
+        "approved": "You're approved. We'll let you know when you can start taking deliveries.",
+        "rejected": "Your application needs changes. Fix what the note says and send it again.",
+        "paused": "Your driver account is paused. You won't receive deliveries for now.",
+        "removed": "Your driver account is closed. You can still buy and sell on UAE Resell."
+      }
+    },
+    "statuses": {
+      "draft": "Draft",
+      "applied": "In review",
+      "approved": "Approved",
+      "rejected": "Needs changes",
+      "paused": "Paused",
+      "removed": "Closed"
+    },
+    "form": {
+      "aboutYou": "About you",
+      "full_name": "Full name",
+      "fullNameHint": "As it appears on your Emirates ID.",
+      "phone": "Phone",
+      "operator_type": "I work as",
+      "operatorTypes": {
+        "individual": "Individual",
+        "company": "Company"
+      },
+      "company_name": "Company name",
+      "trade_licence_number": "Trade licence number",
+      "company_contact": "Contact person",
+      "vehicle": "Vehicle",
+      "vehicle_type": "Vehicle type",
+      "vehicleTypes": {
+        "motorbike": "Motorbike",
+        "car": "Car",
+        "van": "Van",
+        "pickup": "Pickup",
+        "truck": "Truck"
+      },
+      "vehicle_plate": "Plate number",
+      "availability": "Where and when",
+      "areas": "Areas",
+      "allAreas": "Select all",
+      "clearAreas": "Clear all",
+      "days": "Days",
+      "weekDays": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      },
+      "available_from": "From",
+      "available_to": "Until",
+      "accepts_same_day": "I can do same-day deliveries",
+      "uses_helpers": "I work with helpers",
+      "payment": "Payment",
+      "iban": "IBAN",
+      "ibanHint": "UAE bank account where you want to be paid.",
+      "trn": "TRN (optional)",
+      "trnHint": "Only if you're registered for VAT.",
+      "save": "Save changes",
+      "saveAndContinue": "Save and continue",
+      "saved": "Details saved",
+      "invalid": {
+        "full_name": "Enter your full name.",
+        "phone": "Enter a valid phone number.",
+        "operator_type": "Choose how you work.",
+        "company_name": "Enter the company name.",
+        "trade_licence_number": "Enter the trade licence number.",
+        "company_contact": "Enter the contact person.",
+        "vehicle_type": "Choose your vehicle type.",
+        "vehicle_plate": "Enter the plate number.",
+        "areas": "Choose at least one area.",
+        "days": "Choose at least one day.",
+        "available_from": "Enter a valid start time.",
+        "available_to": "The end time must be later than the start time.",
+        "accepts_same_day": "Check the same-day option.",
+        "uses_helpers": "Check the helpers option.",
+        "iban": "Enter a valid UAE IBAN. It starts with AE and has 23 characters.",
+        "trn": "The TRN has 15 digits."
+      }
+    },
+    "documents": {
+      "types": {
+        "selfie": "Selfie",
+        "emirates_id_front": "Emirates ID, front",
+        "emirates_id_back": "Emirates ID, back",
+        "driving_licence": "UAE driving licence",
+        "vehicle_registration": "Vehicle registration card",
+        "vehicle_insurance": "Vehicle insurance",
+        "vehicle_photo_outside": "Vehicle photo, outside",
+        "vehicle_photo_cargo": "Vehicle photo, cargo space",
+        "trade_licence": "Trade licence",
+        "goods_insurance": "Goods in transit insurance",
+        "transport_permit": "Transport permit"
+      },
+      "hints": {
+        "selfie": "Your face clearly visible, without sunglasses.",
+        "emirates_id_front": "The whole card, easy to read.",
+        "emirates_id_back": "The whole card, easy to read.",
+        "driving_licence": "It must be valid.",
+        "vehicle_registration": "The card for the vehicle you'll use.",
+        "vehicle_insurance": "The current policy.",
+        "vehicle_photo_outside": "The whole vehicle with the plate visible.",
+        "vehicle_photo_cargo": "The space or box where the items go.",
+        "trade_licence": "The company's current licence.",
+        "goods_insurance": "If you have a policy that covers the items you carry.",
+        "transport_permit": "If your vehicle or activity needs one."
+      },
+      "optional": "Optional",
+      "expiresOn": "Expiry date",
+      "expiresOnDate": "Expires {date}",
+      "noExpiry": "Uploaded",
+      "expired": "This document has expired. Upload a new one.",
+      "view": "View file",
+      "upload": "Upload",
+      "replace": "Replace",
+      "uploaded": "Document uploaded",
+      "tooLarge": "The file is larger than 5 MB.",
+      "unreadable": "We couldn't read that file. Use JPG, PNG, WebP or PDF.",
+      "uploadFailed": "The file couldn't be uploaded. Please try again."
+    },
+    "errors": {
+      "unauthorized": "Log in again to continue.",
+      "rateLimited": "Too many attempts. Wait a minute and try again.",
+      "invalid": "Check the details and try again.",
+      "locked": "This application can't be edited right now. Reload the page.",
+      "changed": "The application changed. Reload the page and try again.",
+      "documentsIncomplete": "Some required documents are missing.",
+      "documentsExpired": "Some documents have expired.",
+      "agreementMissing": "The driver hasn't accepted the current agreement.",
+      "agreementUnavailable": "The driver agreement isn't published yet.",
+      "expiryInvalid": "Enter an expiry date from today onwards first.",
+      "noteRequired": "Write a note for the driver.",
+      "ownApplication": "You can't review your own application.",
+      "generic": "Something went wrong. Please try again."
     }
   }
 }

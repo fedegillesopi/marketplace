@@ -26,6 +26,7 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `lib/db/` | `queries.ts`, `chat-queries.ts` (RPC), `order-queries.ts`, `ops-queries.ts` (service role), `types.ts`, `schema.ts` (Zod) |
 | `lib/orders/` | `status.ts` (estados y transiciones), `service.ts` (server-only: transiciones, liberar pago, reembolsos), `create.ts` (crear orden pendiente y su checkout) |
 | `lib/auctions/service.ts` | Server-only: crear, cerrar y volver a publicar subastas; ganadores que no pagan |
+| `lib/drivers/rules.ts` | Conductores propios: estados, documentos, validación y versión vigente del contrato (`DRIVER_AGREEMENT`) |
 | `lib/marketplace.ts` | Reglas de negocio: comisión, retenciones, leave at door, límites, zonas de Dubai y tarifas de entrega provisorias (`quoteDelivery`) |
 | `lib/supabase/` | `server.ts` (`createClient`, `createDbClient`), `client.ts`, `storage.ts`, `admin.ts` (service role, solo servidor) |
 | `lib/stripe.ts` | `getStripe()` lazy, `platformMetadata()`, `orderReference()` |
@@ -34,7 +35,7 @@ La documentación funcional viva es `docs/CONTEXT.md`: leerla antes de trabajar 
 | `supabase/templates/` | Plantillas de los emails de auth de Supabase (generadas con `pnpm emails:auth`) y pasos para configurar el SMTP de Resend |
 | `i18n/` | `routing.ts` (`en`/`ar`, `localePrefix: "as-needed"`, `localeDetection: false`), `navigation.ts`, `request.ts` |
 | `messages/{en,ar}.json` | Traducciones; toda clave nueva va en los dos |
-| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–023) |
+| `supabase/migrations/` | SQL numerado `NNN_nombre.sql` (001–024) |
 | `tailwind.config.ts`, `app/globals.css` | Tokens del design system |
 | `public/brand/` | Logos. Los vigentes son `svg/uae-resell-mark*.svg`; el resto es el branding anterior |
 | `.opencode/agents/` | Agentes originales de opencode (los de Claude están en `.claude/agents/`) |
