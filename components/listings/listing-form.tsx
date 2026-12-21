@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/select";
 import { ImageUpload } from "./image-upload";
 import { createListing, updateListing } from "@/lib/actions/listings";
+import { InvalidImageError, prepareListingImage } from "@/lib/images";
+import { createClient } from "@/lib/supabase/client";
 import { listingFormSchema } from "@/lib/db/schema";
 import type { Category } from "@/lib/db/types";
 import { DUBAI_AREAS } from "@/lib/constants";
@@ -81,6 +83,39 @@ type FormValues = {
   allows_local_pickup: boolean;
 };
 
+class ImageUploadError extends Error {}
+
+async function uploadListingImages(files: File[]): Promise<string[]> {
+  if (files.length === 0) return [];
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new ImageUploadError();
+
+  const paths: string[] = [];
+  try {
+    for (const file of files) {
+      const image = await prepareListingImage(file);
+      const path = `${user.id}/${crypto.randomUUID()}.jpg`;
+      const { error } = await supabase.storage
+        .from("listing-images")
+        .upload(path, image, { contentType: image.type, upsert: false });
+      if (error) throw new ImageUploadError(error.message);
+      paths.push(path);
+    }
+  } catch (err) {
+    await removeListingImages(paths);
+    throw err;
+  }
+  return paths;
+}
+
+async function removeListingImages(paths: string[]) {
+  if (paths.length === 0) return;
+  await createClient().storage.from("listing-images").remove(paths);
+}
+
 export function ListingForm({ categories, subcategories, initialData }: Props) {
   const t = useTranslations("common");
   const ft = useTranslations("listingForm");
@@ -89,6 +124,7 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [removedImages, setRemovedImages] = useState<string[]>([]);
+  const [newImages, setNewImages] = useState<File[]>([]);
 
   const {
     register,
@@ -141,13 +177,9 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
         formData.append("removedImages", JSON.stringify(removedImages));
       }
 
-      const imageInput = document.querySelector<HTMLInputElement>(
-        'input[name="images"]',
-      );
-      if (imageInput?.files && imageInput.files.length > 0) {
-        for (const file of Array.from(imageInput.files)) {
-          formData.append("images", file);
-        }
+      const imagePaths = await uploadListingImages(newImages);
+      if (imagePaths.length > 0) {
+        formData.append("imagePaths", JSON.stringify(imagePaths));
       }
 
       let result;
@@ -158,6 +190,7 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
       }
 
       if (result && typeof result === "object" && "error" in result) {
+        await removeListingImages(imagePaths);
         const err = result.error;
         const msg =
           typeof err === "string" ? err : "Please check the form fields for errors";
@@ -168,7 +201,9 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
       toast.success(isEditing ? t("listingUpdated") : t("listingCreated"));
       router.push("/dashboard");
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "An error occurred");
+      if (err instanceof InvalidImageError) setServerError(ft("imageInvalid"));
+      else if (err instanceof ImageUploadError) setServerError(ft("imageUploadFailed"));
+      else setServerError(err instanceof Error ? err.message : "An error occurred");
     } finally {
       setIsPending(false);
     }
@@ -500,25 +535,7 @@ export function ListingForm({ categories, subcategories, initialData }: Props) {
             {ft("maxImages", { count: MAX_LISTING_IMAGES })}
           </p>
           <ImageUpload
-            onChange={(files) => {
-              const dt = new DataTransfer();
-              files.forEach((f) => dt.items.add(f));
-
-              const existing = document.querySelector<HTMLInputElement>(
-                'input[name="images"]',
-              );
-              if (existing) {
-                existing.files = dt.files;
-              } else {
-                const input = document.createElement("input");
-                input.type = "file";
-                input.name = "images";
-                input.multiple = true;
-                input.files = dt.files;
-                input.className = "hidden";
-                document.body.appendChild(input);
-              }
-            }}
+            onChange={setNewImages}
             onRemoveExisting={(url) => setRemovedImages((prev: string[]) => [...prev, url])}
             existingImages={initialData?.images?.map((img) => img.url)}
             maxImages={MAX_LISTING_IMAGES}

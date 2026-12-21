@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { InvalidImageError, prepareAvatar } from "@/lib/images";
 import { updateProfile } from "@/lib/actions/profile";
 import { Loader2, Camera, X } from "lucide-react";
 import Image from "next/image";
@@ -49,7 +50,7 @@ export function ProfileForm({ profile }: Props) {
     try {
       const formData = new FormData(e.currentTarget);
       if (avatarFile) {
-        formData.set("avatar", avatarFile);
+        formData.set("avatar", await prepareAvatar(avatarFile));
       } else if (profile?.avatar_url && !avatarPreview) {
         formData.set("remove_avatar", "true");
       }
@@ -60,7 +61,8 @@ export function ProfileForm({ profile }: Props) {
         setSuccess(true);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
+      if (err instanceof InvalidImageError) setError(pt("photoInvalid"));
+      else setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
       setIsLoading(false);
     }

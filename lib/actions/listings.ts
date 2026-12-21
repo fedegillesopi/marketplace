@@ -4,12 +4,6 @@ import { revalidatePath } from "next/cache";
 import { createClient, createDbClient } from "@/lib/supabase/server";
 import { listingFormSchema } from "@/lib/db/schema";
 import { z } from "zod/v4";
-import {
-  MAX_IMAGE_BYTES,
-  imageObjectName,
-  isAllowedImageType,
-  uploadImage,
-} from "@/lib/supabase/storage";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { MAX_LISTING_IMAGES } from "@/lib/marketplace";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -62,8 +56,36 @@ function parseRemovedImages(raw: FormDataEntryValue | null): string[] | null {
   }
 }
 
-function countImages(files: File[]): number {
-  return files.filter((file) => file.size > 0).length;
+const imagePathsSchema = z.array(z.string().max(200)).max(MAX_LISTING_IMAGES);
+const IMAGE_NAME = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg$/;
+
+function parseImagePaths(raw: FormDataEntryValue | null, userId: string): string[] | null {
+  if (raw === null || raw === "") return [];
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = imagePathsSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success) return null;
+    const prefix = `${userId}/`;
+    const valid = parsed.data.every(
+      (path) => path.startsWith(prefix) && IMAGE_NAME.test(path.slice(prefix.length)),
+    );
+    return valid ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function saveImages(db: SupabaseClient, listingId: string, paths: string[]) {
+  if (paths.length === 0) return null;
+  const bucket = db.storage.from("listing-images");
+  const { error } = await db.from("listing_images").insert(
+    paths.map((path, order) => ({
+      listing_id: listingId,
+      url: bucket.getPublicUrl(path).data.publicUrl,
+      order,
+    })),
+  );
+  return error;
 }
 
 async function savePickup(
@@ -81,30 +103,6 @@ async function savePickup(
   return error;
 }
 
-function validateImage(file: File): string | null {
-  if (file.size === 0) return null;
-  if (!isAllowedImageType(file.type)) {
-    return "Invalid file type. Allowed: JPEG, PNG, WebP";
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    return "Each image must be 5MB or less";
-  }
-  return null;
-}
-
-function validateImages(files: File[]): string | null {
-  for (const file of files) {
-    const error = validateImage(file);
-    if (error) return error;
-  }
-  return null;
-}
-
-function imagePath(userId: string, listingId: string, file: File): string {
-  if (!isAllowedImageType(file.type)) throw new Error("Invalid image type");
-  return `${userId}/${listingId}/${imageObjectName(file.type)}`;
-}
-
 export async function createListing(formData: FormData) {
   const supabase = await createClient();
 
@@ -120,7 +118,7 @@ export async function createListing(formData: FormData) {
 
   const rawData: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
-    if (key !== "images") {
+    if (key !== "imagePaths") {
       rawData[key] = value;
     }
   }
@@ -131,14 +129,8 @@ export async function createListing(formData: FormData) {
     return { error: firstIssue?.message || "Invalid form data" };
   }
 
-  const imageFiles = (formData.getAll("images") as File[]).filter(
-    (file) => typeof file === "object" && file.size > 0,
-  );
-  if (countImages(imageFiles) > MAX_LISTING_IMAGES) {
-    return { error: `You can upload up to ${MAX_LISTING_IMAGES} images` };
-  }
-  const imagesError = validateImages(imageFiles);
-  if (imagesError) return { error: imagesError };
+  const imagePaths = parseImagePaths(formData.get("imagePaths"), user.id);
+  if (!imagePaths) return { error: "Invalid image list" };
 
   const db = await createDbClient();
   const values = splitListingValues(parsed.data);
@@ -165,31 +157,8 @@ export async function createListing(formData: FormData) {
     }
   }
 
-  if (imageFiles.length > 0) {
-    const imageUrls: { listing_id: string; url: string; order: number }[] = [];
-
-    for (let i = 0; i < imageFiles.length; i++) {
-      const file = imageFiles[i];
-      if (file.size === 0) continue;
-
-      const path = imagePath(user.id, listing.id, file);
-      const publicUrl = await uploadImage(file, path);
-
-      imageUrls.push({
-        listing_id: listing.id,
-        url: publicUrl,
-        order: i,
-      });
-    }
-
-    if (imageUrls.length > 0) {
-      const { error: imgError } = await db
-        .from("listing_images")
-        .insert(imageUrls);
-
-      if (imgError) return { error: imgError.message };
-    }
-  }
+  const imagesError = await saveImages(db, listing.id, imagePaths);
+  if (imagesError) return { error: imagesError.message };
 
   revalidatePath("/listings");
   revalidatePath("/dashboard");
@@ -211,7 +180,7 @@ export async function updateListing(id: string, formData: FormData) {
 
   const rawData: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
-    if (key !== "images" && key !== "removedImages") {
+    if (key !== "imagePaths" && key !== "removedImages") {
       rawData[key] = value;
     }
   }
@@ -250,15 +219,11 @@ export async function updateListing(id: string, formData: FormData) {
     .eq("listing_id", id);
   const existingUrls = (existingImages ?? []).map((image) => image.url as string);
   const removedUrls = existingUrls.filter((url) => requestedRemovals.includes(url));
-  const imageFiles = (formData.getAll("images") as File[]).filter(
-    (file) => typeof file === "object" && file.size > 0,
-  );
-  const newImages = countImages(imageFiles);
-  if (existingUrls.length - removedUrls.length + newImages > MAX_LISTING_IMAGES) {
+  const imagePaths = parseImagePaths(formData.get("imagePaths"), user.id);
+  if (!imagePaths) return { error: "Invalid image list" };
+  if (existingUrls.length - removedUrls.length + imagePaths.length > MAX_LISTING_IMAGES) {
     return { error: `You can upload up to ${MAX_LISTING_IMAGES} images` };
   }
-  const imagesError = validateImages(imageFiles);
-  if (imagesError) return { error: imagesError };
 
   const { data: updated, error } = await db
     .from("listings")
@@ -290,31 +255,8 @@ export async function updateListing(id: string, formData: FormData) {
     await db.storage.from("listing-images").remove(removedUrls.map(getStoragePath));
   }
 
-  if (imageFiles.length > 0) {
-    const imageUrls: { listing_id: string; url: string; order: number }[] = [];
-
-    for (let i = 0; i < imageFiles.length; i++) {
-      const file = imageFiles[i];
-      if (file.size === 0) continue;
-
-      const path = imagePath(user.id, id, file);
-      const publicUrl = await uploadImage(file, path);
-
-      imageUrls.push({
-        listing_id: id,
-        url: publicUrl,
-        order: i,
-      });
-    }
-
-    if (imageUrls.length > 0) {
-      const { error: imgError } = await db
-        .from("listing_images")
-        .insert(imageUrls);
-
-      if (imgError) return { error: imgError.message };
-    }
-  }
+  const imagesError = await saveImages(db, id, imagePaths);
+  if (imagesError) return { error: imagesError.message };
 
   revalidatePath(`/listings/${id}`);
   revalidatePath("/listings");
