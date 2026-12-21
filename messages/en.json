@@ -158,7 +158,8 @@
     "subtitle": "Manage your personal information",
     "address": "Address",
     "addressPlaceholder": "Enter your address in Dubai",
-    "saved": "Profile updated successfully"
+    "saved": "Profile updated successfully",
+    "photoInvalid": "We couldn't read that photo. Use JPG, PNG or WebP."
   },
   "chat": {
     "title": "Messages",
@@ -268,7 +269,9 @@
     "days": "{count} days",
     "bothHint": "Buy it now disappears once the first bid is placed.",
     "allowsLocalPickup": "Allow in-person pickup",
-    "allowsLocalPickupHint": "The buyer can collect the item at your pickup address. They only see it after paying."
+    "allowsLocalPickupHint": "The buyer can collect the item at your pickup address. They only see it after paying.",
+    "imageInvalid": "We couldn't read one of the photos. Use JPG, PNG or WebP.",
+    "imageUploadFailed": "A photo couldn't be uploaded. Please try again."
   },
   "orders": {
     "title": "Orders",
