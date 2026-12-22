@@ -19,10 +19,10 @@ export async function Footer() {
                   {t("live_support")}
                 </p>
                 <a
-                  href="mailto:sales@offplaninternational.com?subject=Off%20Plan%20Site%20Contact"
+                  href="mailto:info@uaeresell.com?subject=UAE%20Resell%20support"
                   className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
-                  sales@offplaninternational.com
+                  info@uaeresell.com
                 </a>
               </div>
             </div>
