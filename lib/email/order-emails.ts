@@ -335,8 +335,8 @@ function sellerEmail(order: OrderInfo, status: OrderStatus, to: Recipient, repor
           rows: [...rows, [ar ? "ستحصل على" : "You receive", money(order.seller_amount)]],
           button: { label: ar ? "عرض الطلب" : "View order", url: orderUrl },
           footnote: ar
-            ? "لاستلام أموالك تحتاج إلى حساب استلام مدفوعات. يمكنك إعداده من لوحة التحكم."
-            : "To receive the money you need a payout account. You can set it up from your dashboard.",
+            ? "لاستلام أموالك، أضف بياناتك البنكية في قسم المدفوعات بلوحة التحكم."
+            : "To receive the money, add your bank details under Payouts in your dashboard.",
         },
       };
     case "awaiting_pickup":

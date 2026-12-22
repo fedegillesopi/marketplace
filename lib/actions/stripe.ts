@@ -53,44 +53,6 @@ export async function createStripeAccount() {
   return { accountId: account.id };
 }
 
-export async function createOnboardingLink() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: "Unauthorized" };
-
-  const { data: profile } = await createAdminClient()
-    .from("profiles")
-    .select("stripe_account_id")
-    .eq("id", user.id)
-    .single();
-
-  const accountId = profile?.stripe_account_id as string | null | undefined;
-  if (!accountId) return { error: "Connect a payout account first" };
-
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
-  try {
-    await getStripe().accounts.update(accountId, {
-      metadata: platformMetadata({ user_id: user.id }),
-      settings: { payouts: { schedule: { interval: "daily" } } },
-    });
-  } catch (err) {
-    console.error("Payout schedule update failed:", err);
-  }
-
-  const accountLink = await getStripe().accountLinks.create({
-    account: accountId,
-    refresh_url: `${origin}/dashboard/stripe`,
-    return_url: `${origin}/dashboard/stripe/success`,
-    type: "account_onboarding",
-  });
-
-  return { url: accountLink.url };
-}
-
 export async function getStripeStatus() {
   const supabase = await createClient();
   const {
@@ -119,4 +81,39 @@ export async function getStripeStatus() {
     payoutsEnabled: account.payouts_enabled,
     detailsSubmitted: account.details_submitted,
   };
+}
+
+/**
+ * Client secret for Stripe's embedded Connect components, so a seller enters
+ * their ID and bank details on our own payouts page instead of being sent to
+ * a Stripe-hosted page. The connected account is still created and verified
+ * by Stripe; nothing sensitive passes through UAE Resell.
+ */
+export async function createPayoutSession(): Promise<{ clientSecret: string } | { error: string }> {
+  const created = await createStripeAccount();
+  if ("error" in created) return { error: created.error ?? "Could not create a payout account" };
+
+  try {
+    const session = await getStripe().accountSessions.create({
+      account: created.accountId,
+      components: {
+        account_onboarding: {
+          enabled: true,
+          features: { external_account_collection: true },
+        },
+        account_management: {
+          enabled: true,
+          features: { external_account_collection: true },
+        },
+        notification_banner: {
+          enabled: true,
+          features: { external_account_collection: true },
+        },
+      },
+    });
+    return { clientSecret: session.client_secret };
+  } catch (err) {
+    console.error("Account session failed:", err);
+    return { error: "Payout setup is unavailable right now. Please try again." };
+  }
 }

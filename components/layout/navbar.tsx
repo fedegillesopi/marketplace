@@ -155,11 +155,11 @@ export function Navbar() {
 
         <div className="flex justify-center">
           <div className="relative w-full max-w-md">
-            <Search className="absolute left-2 top-1/2 h-6 w-6 -translate-y-1/2 text-text-secondary" />
+            <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-secondary" />
             <input
               type="text"
               placeholder="Search..."
-              className="w-full rounded-none border border-transparent bg-cream py-2 pl-8 pr-2 text-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-sand"
+              className="w-full rounded-full border border-transparent bg-cream py-2 pl-10 pr-4 text-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-sand"
             />
           </div>
         </div>

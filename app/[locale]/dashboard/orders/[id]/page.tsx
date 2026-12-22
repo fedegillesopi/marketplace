@@ -26,6 +26,7 @@ import { getMyProblemReport } from "@/lib/db/problem-report-queries";
 import { runPageMaintenance } from "@/lib/auctions/service";
 import { isCancellable } from "@/lib/orders/status";
 import { orderReference } from "@/lib/stripe";
+import { getStripeStatus } from "@/lib/actions/stripe";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -84,7 +85,15 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
     order.delivered_at || order.status === "disputed" ? getMyProblemReport(order.id) : Promise.resolve(null),
   ]);
 
-  const needsPayoutAccount = role === "seller" && !sellerProfile?.stripe_account_id && order.status !== "awaiting_payment";
+  const payoutStatus =
+    role === "seller" && sellerProfile?.stripe_account_id && !order.released_at && order.status !== "awaiting_payment"
+      ? await getStripeStatus().catch(() => null)
+      : null;
+  const needsPayoutAccount =
+    role === "seller" &&
+    !order.released_at &&
+    order.status !== "awaiting_payment" &&
+    (!sellerProfile?.stripe_account_id || (payoutStatus !== null && "connected" in payoutStatus && !payoutStatus.payoutsEnabled));
   const image = order.listing?.images?.slice().sort((a, b) => a.order - b.order)[0];
   const lastEvent = events.at(-1);
   const statusAt = lastEvent?.created_at ?? order.created_at;

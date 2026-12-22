@@ -133,6 +133,12 @@ export async function Footer() {
                 >
                   {mt("about")}
                 </Link>
+                <Link
+                  href="/drivers"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
+                >
+                  {t("drive_with_us")}
+                </Link>
               </div>
             </div>
           </div>
