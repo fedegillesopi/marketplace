@@ -32,7 +32,7 @@ export async function Footer() {
               </p>
               <div className="flex items-center gap-3 text-others-white">
                 <a
-                  href="https://www.instagram.com/offplaninternational/"
+                  href="https://www.instagram.com/uae.resell/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-others-white hover:text-sand"

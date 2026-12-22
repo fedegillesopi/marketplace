@@ -34,12 +34,12 @@ const FOOTER = {
   en: {
     tagline: "Buy and sell pre-owned in Dubai, with your payment held until delivery.",
     linkHint: "If the button doesn't work, copy this link into your browser:",
-    company: "UAE Resell, a marketplace by Off Plan International.",
+    company: "UAE Resell, Dubai.",
   },
   ar: {
     tagline: "بيع وشراء المستعمل في دبي، مع الاحتفاظ بدفعتك حتى التسليم.",
     linkHint: "إذا لم يعمل الزر، انسخ هذا الرابط في متصفحك:",
-    company: "UAE Resell، سوق من Off Plan International.",
+    company: "UAE Resell، دبي.",
   },
 } as const;
 
