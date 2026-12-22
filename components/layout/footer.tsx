@@ -19,10 +19,10 @@ export async function Footer() {
                   {t("live_support")}
                 </p>
                 <a
-                  href="mailto:sales@offplaninternational.com?subject=Off%20Plan%20Site%20Contact"
+                  href="mailto:info@uaeresell.com?subject=UAE%20Resell%20support"
                   className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
-                  sales@offplaninternational.com
+                  info@uaeresell.com
                 </a>
               </div>
             </div>
@@ -32,7 +32,7 @@ export async function Footer() {
               </p>
               <div className="flex items-center gap-3 text-others-white">
                 <a
-                  href="https://www.instagram.com/offplaninternational/"
+                  href="https://www.instagram.com/uae.resell/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-others-white hover:text-sand"
@@ -132,6 +132,12 @@ export async function Footer() {
                   className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
                 >
                   {mt("about")}
+                </Link>
+                <Link
+                  href="/drivers"
+                  className="font-heading text-base font-light text-others-white no-underline hover:text-sand hover:underline"
+                >
+                  {t("drive_with_us")}
                 </Link>
               </div>
             </div>

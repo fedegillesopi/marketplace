@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { ConnectButton } from "@/components/stripe/connect-button";
-import { SellerStatus } from "@/components/stripe/seller-status";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTranslations } from "next-intl/server";
+import { CheckCircle, Clock } from "lucide-react";
+import { getStripeStatus } from "@/lib/actions/stripe";
+import { PayoutSetup } from "@/components/stripe/payout-setup";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AccountPage } from "@/components/account/account-page";
 
 export default async function StripeDashboardPage() {
@@ -17,16 +18,36 @@ export default async function StripeDashboardPage() {
     redirect("/auth/login");
   }
 
+  const status = await getStripeStatus().catch(() => null);
+  const ready = Boolean(status && "connected" in status && status.connected && status.payoutsEnabled);
+  const submitted = Boolean(status && "connected" in status && status.connected && status.detailsSubmitted);
+
   return (
-    <AccountPage title={t("payments")} subtitle={t("getStartedDescription")}>
-      <div className="grid gap-6 md:grid-cols-2">
-        <SellerStatus />
+    <AccountPage title={t("payoutsTitle")} subtitle={t("payoutsSubtitle")}>
+      <div className="space-y-6">
+        {ready ? (
+          <div className="flex items-start gap-3 rounded-1 bg-primary-light p-4">
+            <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary-main" />
+            <div>
+              <p className="font-medium text-text-primary">{t("payoutsReadyTitle")}</p>
+              <p className="text-sm text-text-secondary">{t("payoutsReadyDescription")}</p>
+            </div>
+          </div>
+        ) : submitted ? (
+          <div className="flex items-start gap-3 rounded-1 bg-sand/50 p-4">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-text-primary" />
+            <p className="text-sm text-text-primary">{t("payoutsInReview")}</p>
+          </div>
+        ) : null}
+
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">{t("getStarted")}</CardTitle>
+            <CardTitle className="text-lg">
+              {ready ? t("payoutsManageTitle") : t("payoutsSetupTitle")}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <ConnectButton />
+            <PayoutSetup mode={ready ? "manage" : "onboarding"} />
           </CardContent>
         </Card>
       </div>

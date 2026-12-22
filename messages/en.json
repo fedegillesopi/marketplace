@@ -194,7 +194,8 @@
     "faq": "FAQ",
     "other_links": "Other Links",
     "market_news": "Market News",
-    "copyright": "© 2026 Off Plan International. All rights reserved."
+    "copyright": "© 2026 OPI trading as UAE Resell. All Rights Reserved.",
+    "drive_with_us": "Drive with us"
   },
   "stripe": {
     "connectTitle": "Payment Account",
@@ -223,7 +224,15 @@
     "payments": "Payments",
     "purchaseSuccess": "Payment received",
     "purchaseSuccessDescription": "Your purchase is confirmed. It may take a few seconds to appear in your history.",
-    "viewOrders": "View orders"
+    "viewOrders": "View orders",
+    "payoutsTitle": "Payouts",
+    "payoutsSubtitle": "Add your bank details to get paid for your sales. Our payments partner Stripe verifies your ID and keeps your details secure. Listing is free; a platform fee applies only when an item sells.",
+    "payoutsSetupTitle": "Set up payouts",
+    "payoutsManageTitle": "Bank details",
+    "payoutsReadyTitle": "You're ready to get paid",
+    "payoutsReadyDescription": "After each sale's hold period we send your money to your bank. You can change your bank details below.",
+    "payoutsInReview": "Thanks, your details are being checked. This usually takes a few minutes. We'll let you know here if anything else is needed.",
+    "payoutsUnavailable": "Payout setup is unavailable right now. Please try again later or contact support."
   },
   "listingForm": {
     "titlePlaceholder": "e.g. iPhone 15 Pro Max 256GB",
@@ -314,7 +323,7 @@
     "payoutPolicy": "Your payout is released 48 hours after delivery (72 hours for your first three sales), unless a problem is reported.",
     "payoutScheduled": "Payout scheduled after {date}.",
     "payoutReleased": "Payout released on {date}.",
-    "connectToGetPaid": "Set up a payout account so we can pay you for this sale.",
+    "connectToGetPaid": "Add your bank details so we can pay you for this sale.",
     "connectCta": "Set up payouts",
     "pickupAddress": "Pickup address",
     "pickupWindow": "Pickup window",
@@ -821,7 +830,7 @@
       "nowBody": "The buyer pays us, a courier handles the handover, and the seller is paid once the item is delivered.",
       "missionTitle": "Making pre-owned the easy choice",
       "missionBody": "When someone in Dubai needs something, we want them to check UAE Resell first, and to sell it here in minutes when they're done with it.",
-      "opiBody1": "UAE Resell is built by Off Plan International, a team that has spent years helping people settle into life in the UAE.",
+      "opiBody1": "UAE Resell is built by a team that has spent years helping people settle into life in the UAE.",
       "opiBody2": "We know how often things change hands here: new jobs, new flats, growing families. We built the marketplace we wanted to use ourselves.",
       "valuesTitle": "What we care about",
       "value1Title": "Fair to sellers",
@@ -837,7 +846,7 @@
     "sellerTitle": "Sales statement",
     "print": "Print or save as PDF",
     "backToOrder": "Back to order",
-    "issuer": "UAE Resell, a marketplace by Off Plan International",
+    "issuer": "OPI trading as UAE Resell",
     "issuedOn": "Issued on {date}",
     "billedTo": "Billed to",
     "paidTo": "Paid to",
